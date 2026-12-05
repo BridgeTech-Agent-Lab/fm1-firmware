@@ -2,6 +2,14 @@
 
 BoarO is the first instrument built on the shared FM-1 event and audio framework. Phase 2 runs on a Linux host. Recall Toro, Tuba or Bass while playing a monophonic line, or edit Variable and return to those settings after another recall. Live Filter and MASTER stay under player control in all four modes.
 
+## Open the BoarO panel
+
+Run `make panel` on a Linux desktop with Python 3, Tkinter and a display. The panel opens in Variable. Select **Toro**, **Tuba** or **Bass** to recall that sound and open its performance view. Drag **Big Filter** to adjust live brightness or **MASTER** to change gain. Each fixed voicing parameter shows its recalled value and a dimmed **fixed** label. Glide, Decay and performance Octave remain available.
+
+Click and hold a pedal or play the computer keys `A W S E D F T G Y H U J` for C2 through B2. A dot and the note readout identify the most recently held key. Release it to see the previous held key. Select **Variable** to reopen page 1 with your edits restored. **Pitch & loudness** and **Filter & contour** give access to all 14 voicing parameters. Use Tab to focus the controls and the arrow keys to move a focused slider.
+
+The panel drives one native BoarO voice and displays its effective settings. Use the score renderer below for audible WAV output. Run `make test-panel` with a display to exercise the graphical controls. A headless Linux runner with Tkinter and Xvfb can use `xvfb-run -a make test-panel`.
+
 ## Build and test the host prototype
 
 From the repository root, use GCC 12.2.0, GNU Make 4.3, the C standard library and libm. The command-line tests also use Python 3 and its standard library. All test inputs and oscillators are generated locally. The build works offline with no audio device or sample library.
@@ -11,7 +19,7 @@ make all test probe
 make sanitize
 ```
 
-`make test` checks the shared scheduler, BoarO state and audio, and score input. `make probe` writes a two-second original phrase through all four modes to `build/boaro-probe.wav` as 48 kHz, signed 16-bit mono PCM. The renderer reports peak, RMS, final mode, Filter, MASTER and the three switch states on standard error. `make sanitize` repeats host checks with GCC's AddressSanitizer and UndefinedBehaviorSanitizer runtimes.
+`make test` checks the shared scheduler, BoarO state and audio, score input, and the panel session. The graphical tests also run when Tkinter and a display are available. `make probe` writes a two-second original phrase through all four modes to `build/boaro-probe.wav` as 48 kHz, signed 16-bit mono PCM. The renderer reports peak, RMS, final mode, Filter, MASTER and the three switch states on standard error. `make sanitize` repeats host checks with GCC's AddressSanitizer and UndefinedBehaviorSanitizer runtimes.
 
 For a repeat build, start in a clean checkout or point `BUILD` at a fresh directory. This keeps earlier objects and changes in compiler flags out of the result.
 
@@ -59,7 +67,8 @@ sha256sum build/reference/boaro-probe.wav
 | --- | --- |
 | `framework/instrument.{h,c}` | Shared, versioned render contract and validation of sample-offset events |
 | `products/boaro/` | Logical control schema, preset and Variable state, mono synthesis and pickup |
-| `tools/boaro_probe.c` | Host rendering through the shared instrument interface |
+| `tools/boaro_probe.c` | Host score renderer and interactive panel event dispatcher |
+| `tools/boaro_panel.py`, `tools/boaro_session.py` | Graphical host panel and its connection to a native BoarO voice |
 | `tests/host/` | Original framework, state and signal fixtures |
 | `docs/architecture.md` | Control IDs and units, note and filter behavior, and instrument extension guide |
 | `docs/decisions/` | Sponsor scope, reference interpretation and Phase 1–2 decisions |
