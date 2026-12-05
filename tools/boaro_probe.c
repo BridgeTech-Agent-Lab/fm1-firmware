@@ -62,9 +62,32 @@ static int score_line(char *line, size_t capacity)
     return length || c != EOF;
 }
 
+static const char whitespace[] = " \t\r";
+
+/* Continue tokenizing one score or panel command after its action word. */
+static bool read_event(const char *action, FmEvent *event)
+{
+    const char *id = strtok(NULL, whitespace);
+    const char *argument = strtok(NULL, whitespace);
+    unsigned long index;
+    if (!action || !unsigned_value(id, UINT16_MAX, &index) || strtok(NULL, whitespace))
+        return false;
+    event->id = (uint16_t)index;
+    if (strcmp(action, "off") == 0 && !argument) {
+        event->type = FM_NOTE_OFF;
+        event->value = 0;
+    } else if (strcmp(action, "on") == 0 && float_value(argument, &event->value)) {
+        event->type = FM_NOTE_ON;
+    } else if (strcmp(action, "set") == 0 && float_value(argument, &event->value)) {
+        event->type = FM_PARAMETER;
+    } else {
+        return false;
+    }
+    return true;
+}
+
 static bool read_score(FmEvent *score, size_t *count, size_t frames)
 {
-    const char whitespace[] = " \t\r";
     size_t line_number = 0;
     char line[256];
     int result;
@@ -75,25 +98,13 @@ static bool read_score(FmEvent *score, size_t *count, size_t frames)
         char *frame = strtok(line, whitespace);
         if (!frame)
             continue;
-        char *action = strtok(NULL, whitespace);
-        char *id = strtok(NULL, whitespace);
-        char *argument = strtok(NULL, whitespace);
-        unsigned long offset, index;
-        if (!action || *count == MAX_SCORE_EVENTS ||
-            !unsigned_value(frame, frames - 1, &offset) ||
-            !unsigned_value(id, UINT16_MAX, &index) ||
-            (*count && offset < score[*count - 1].offset) || strtok(NULL, whitespace))
+        unsigned long offset;
+        if (*count == MAX_SCORE_EVENTS || !unsigned_value(frame, frames - 1, &offset) ||
+            (*count && offset < score[*count - 1].offset))
             goto invalid;
-        FmEvent event = { .offset = offset, .id = (uint16_t)index };
-        if (strcmp(action, "off") == 0 && !argument) {
-            event.type = FM_NOTE_OFF;
-        } else if (strcmp(action, "on") == 0 && float_value(argument, &event.value)) {
-            event.type = FM_NOTE_ON;
-        } else if (strcmp(action, "set") == 0 && float_value(argument, &event.value)) {
-            event.type = FM_PARAMETER;
-        } else {
+        FmEvent event = { .offset = offset };
+        if (!read_event(strtok(NULL, whitespace), &event))
             goto invalid;
-        }
         score[(*count)++] = event;
     }
     if (result == 0)
@@ -102,6 +113,41 @@ static bool read_score(FmEvent *score, size_t *count, size_t frames)
 invalid:
     fprintf(stderr, "Invalid score at line %zu\n", line_number);
     return false;
+}
+
+/* Panel protocol: active MIDI note (-1 at rest), then effective values in
+ * --controls order. Send one snapshot at startup and after every valid event. */
+static bool write_panel_state(const Boaro *voice, const FmInstrument *instrument)
+{
+    printf("%d", boaro_active_note(voice));
+    for (size_t i = 0; i < instrument->parameter_count; ++i) {
+        float value;
+        if (!boaro_get_parameter(voice, instrument->parameters[i].id, &value))
+            return false;
+        printf(" %.9g", value);
+    }
+    putchar('\n');
+    return fflush(stdout) == 0 && !ferror(stdout);
+}
+
+static bool run_panel(const Boaro *voice, const FmInstrument *instrument)
+{
+    char line[256];
+    int result;
+    if (!write_panel_state(voice, instrument))
+        return false;
+    while ((result = score_line(line, sizeof(line))) > 0) {
+        FmEvent event = {0};
+        float sample;
+        if (!read_event(strtok(line, whitespace), &event) ||
+            !fm_render_block(instrument, &sample, 1, &event, 1)) {
+            if (puts("error") == EOF || fflush(stdout) == EOF)
+                return false;
+        } else if (!write_panel_state(voice, instrument)) {
+            return false;
+        }
+    }
+    return result == 0;
 }
 
 static void little_endian(unsigned long value, unsigned bytes)
@@ -179,6 +225,8 @@ int main(int argc, char **argv)
     if (!boaro_init(&voice, RATE))
         return EXIT_FAILURE;
     FmInstrument instrument = boaro_instrument(&voice);
+    if (argc == 2 && strcmp(argv[1], "--panel") == 0)
+        return run_panel(&voice, &instrument) ? EXIT_SUCCESS : EXIT_FAILURE;
     if (argc == 2 && strcmp(argv[1], "--controls") == 0) {
         printf("BoarO logical schema v%d\nid\tname\tunit\tmin\tmax\tinitial\n", BOARO_PATCH_VERSION);
         for (size_t i = 0; i < instrument.parameter_count; ++i) {
@@ -195,7 +243,7 @@ int main(int argc, char **argv)
     if (argc != 1) {
         if (argc != 3 || strcmp(argv[1], "--score") != 0 ||
             !unsigned_value(argv[2], MAX_FRAMES, &frames) || frames == 0) {
-            fputs("Usage: boaro-probe [--controls | --score FRAMES < score.txt]\n", stderr);
+            fputs("Usage: boaro-probe [--controls | --panel | --score FRAMES < score.txt]\n", stderr);
             return EXIT_FAILURE;
         }
         static FmEvent score[MAX_SCORE_EVENTS];
