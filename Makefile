@@ -3,7 +3,7 @@ CPPFLAGS += -I.
 CFLAGS ?= -O2
 CHECK_FLAGS = -std=c11 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off
 BUILD ?= build
-CORE = framework/instrument.c products/boaro/boaro.c
+CORE = framework/instrument.c products/boaro/boaro.c products/boaro/controls.c
 HEADERS = framework/instrument.h products/boaro/boaro.h
 
 .PHONY: all test probe sanitize
@@ -20,8 +20,13 @@ $(BUILD)/boaro-probe: tools/boaro_probe.c $(CORE) $(HEADERS) | $(BUILD)
 $(BUILD)/host-tests: tests/host/test_main.c $(CORE) $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHECK_FLAGS) $(LDFLAGS) tests/host/test_main.c $(CORE) $(LDLIBS) -lm -o $@
 
-test: $(BUILD)/host-tests
+$(BUILD)/phase2-tests: tests/host/test_phase2.c $(CORE) $(HEADERS) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHECK_FLAGS) $(LDFLAGS) tests/host/test_phase2.c $(CORE) $(LDLIBS) -lm -o $@
+
+test: $(BUILD)/host-tests $(BUILD)/phase2-tests $(BUILD)/boaro-probe
 	$(BUILD)/host-tests
+	$(BUILD)/phase2-tests
+	python3 tests/host/test_score.py $(BUILD)/boaro-probe
 
 probe: $(BUILD)/boaro-probe.wav
 
