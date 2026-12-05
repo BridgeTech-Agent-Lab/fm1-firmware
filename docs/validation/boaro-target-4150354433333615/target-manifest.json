@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "status": "blocked_before_target_link",
+  "purpose": "Offline preparation for candidate PR review",
+  "target": {
+    "model": "M-VAVE FM-1",
+    "unit_id": "4150354433333615",
+    "flash_id": "0x856014",
+    "flash_capacity_bytes": 1048576,
+    "flash_capacity": "1 MiB",
+    "chip_key": "0x980F",
+    "stock_baseline": "FM-1 016",
+    "bootloader": "Stock M-VAVE",
+    "identity_source": "Verified target manifest supplied by the requester",
+    "board_revision": null,
+    "bootloader_build_id": null
+  },
+  "source": {
+    "repository": "BridgeTech-Agent-Lab/fm1-firmware",
+    "branch": "build/boaro-target-4150354433333615",
+    "source_revision": "1311128fb8ae3a80fc50b442395651cc1ab23730",
+    "merged_validation_plan_pr": 7
+  },
+  "target_build": {
+    "device_build_toolchain_version": null,
+    "device_adapter_revision": null,
+    "sdk_revision": null,
+    "linker_script": null,
+    "linked_application": null,
+    "link_map": null,
+    "packager_version": null
+  },
+  "compiler_probe": {
+    "scope": "Freestanding compilation of framework/instrument.c",
+    "release": "pi32v2-23.1.6-2",
+    "version": "Clang 23.1.6",
+    "compiler_revision": "ecf4f2342f853ba6e18b22ea1ea50720a9b491eb",
+    "archive_sha256": "b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22",
+    "object_type": "ELF REL, JieLi PI32V2",
+    "object_sha256": "8b2f934e6206a7ac43068a25a7ef0aa55893169a5663d6e8b47e56f87bac8406",
+    "boaro_voice_compile_result": "Failed under the probe flags at products/boaro/boaro.c:3, target math.h unavailable."
+  },
+  "package": {
+    "requested_format": "firmware-only .fwsc",
+    "filename": null,
+    "size_bytes": null,
+    "sha256": null,
+    "expected_write_regions": null,
+    "effective_erase_regions": null,
+    "static_compatibility": "blocked",
+    "stock_bootloader_preservation_required": true,
+    "stock_bootloader_preservation_verified_for_package": null,
+    "reason": "No linked application or candidate package. No verified BoarO application, erase and protected-storage map for this unit was supplied or found."
+  },
+  "session": {
+    "hardware_accessed": false,
+    "actual_write_regions": [],
+    "actual_erase_regions": [],
+    "stock_bootloader_preserved_during_session": true,
+    "stock_or_infekt_backups_accessed_or_modified": false,
+    "hardware_cases": "not_run",
+    "next_gate": "Human PR review of an actual candidate. A hardware action requires separate explicit authorization after package review."
+  }
+}
