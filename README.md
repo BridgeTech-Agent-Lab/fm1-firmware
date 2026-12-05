@@ -1,22 +1,46 @@
 # FM-1 Firmware
 
-Reusable firmware platform and instrument targets for the M-VAVE FM-1.
+BoarO is the first instrument built on the shared FM-1 event and audio framework. Phase 2 runs on a Linux host. Recall Toro, Tuba or Bass while playing a monophonic line, or edit Variable and return to those settings after another recall. Live Filter and MASTER stay under player control in all four modes.
 
-Initial product target: BoarO.
+## Build and test the host prototype
 
-## Run the Phase 1 host probe
-
-From the repository root on Linux, use GCC 12.2.0, GNU Make 4.3, the standard C library and libm. The host build works offline with no audio device or sample library.
+From the repository root, use GCC 12.2.0, GNU Make 4.3, the C standard library and libm. The command-line tests also use Python 3 and its standard library. All test inputs and oscillators are generated locally. The build works offline with no audio device or sample library.
 
 ```sh
 make all test probe
+make sanitize
 ```
 
-`make all` builds `build/boaro-probe`. `make test` runs the automated framework and voice checks. `make probe` renders an original half-second, 48 kHz, signed 16-bit mono WAV to `build/boaro-probe.wav`. Run `./build/boaro-probe > /tmp/boaro.wav` to render it again. The program writes peak and RMS for the floating-point signal to standard error. The synthetic WAV is a development fixture.
+`make test` checks the shared scheduler, BoarO state and audio, and score input. `make probe` writes a two-second original phrase through all four modes to `build/boaro-probe.wav` as 48 kHz, signed 16-bit mono PCM. The renderer reports peak, RMS, final mode, Filter, MASTER and the three switch states on standard error. `make sanitize` repeats host checks with GCC's AddressSanitizer and UndefinedBehaviorSanitizer runtimes.
 
-To check memory access and undefined behavior on a native Linux host with GCC's sanitizer runtimes, run `make sanitize`. Set `BUILD` to a new directory for a clean build or a compiler change, for example `make BUILD=build/recheck all test probe`.
+For a repeat build, start in a clean checkout or point `BUILD` at a fresh directory. This keeps earlier objects and changes in compiler flags out of the result.
 
-### Pinned development environment
+```sh
+make BUILD=build/recheck all test probe
+cmp build/boaro-probe.wav build/recheck/boaro-probe.wav
+```
+
+## Play a score on the host
+
+The score reader accepts absolute sample frames, starting at zero. At 48 kHz, frame 24,000 is half a second. This one-second score sets Variable's stored cutoff, plays a note, recalls Toro under the held key, opens live Filter, then returns to the edited Variable and releases the note.
+
+```sh
+./build/boaro-probe --controls
+./build/boaro-probe --score 48000 > build/phrase.wav <<'SCORE'
+0 set 4 0.35
+0 on 45 0.8
+12000 set 17 1
+18000 set 1 0.85
+30000 set 17 0
+36000 off 45
+SCORE
+```
+
+Use `FRAME on KEY VELOCITY`, `FRAME off KEY`, or `FRAME set ID VALUE`. Keys run from 0 to 127, and note-on velocity is greater than 0 and at most 1. The `--controls` listing supplies each parameter's name, ID, units and bounds. Keep rows in chronological order. Equal-frame rows execute in file order. Blank lines are accepted. A `#` starts a comment. Each line may contain up to 255 bytes before the newline.
+
+`--score FRAMES` accepts 1–2,880,000 frames (up to 60 seconds), up to 4,096 events, and up to 128 events per aligned 64-frame block. Include enough frames after the last note-off to hear the release. The WAV stream goes to standard output, and diagnostics go to standard error.
+
+## Pinned development environment
 
 The reference userland is the Linux/amd64 official GCC 12.2.0 image with GNU Make 4.3, GNU ld 2.35.2 and glibc 2.31. The digest selects the specific amd64 manifest. On an amd64 Linux machine with Docker, run the following in a clean checkout. Pulling the image is the only network step for the host build.
 
@@ -29,19 +53,16 @@ docker run --rm --platform linux/amd64 --network none \
 sha256sum build/reference/boaro-probe.wav
 ```
 
-For the compile-only check with the pinned PI32V2 compiler, follow the [FM-1 target toolchain instructions](docs/target-foundations.md).
-
-## Repository map
+## Source guide
 
 | Path | Purpose |
 | --- | --- |
-| `framework/instrument.{h,c}` | Versioned event and parameter contract, whole-block validation and sample-offset dispatch |
-| `products/boaro/boaro.{h,c}` | Caller-owned mono voice, held keys and three probe controls |
-| `tools/boaro_probe.c` | Scripted render through the framework's public entry point |
-| `tests/host/test_main.c` | Original event fixtures and host assertions |
-| `platform/fm1/` | Compile-only target toolchain check |
-| `docs/architecture.md` | Extension guide and design assumptions |
-| `docs/target-foundations.md` | Foundation comparison, toolchain provenance and device gates |
-| `docs/decisions/` | Sponsor authorization and Phase 1 feasibility result |
+| `framework/instrument.{h,c}` | Shared, versioned render contract and validation of sample-offset events |
+| `products/boaro/` | Logical control schema, preset and Variable state, mono synthesis and pickup |
+| `tools/boaro_probe.c` | Host rendering through the shared instrument interface |
+| `tests/host/` | Original framework, state and signal fixtures |
+| `docs/architecture.md` | Control IDs and units, note and filter behavior, and instrument extension guide |
+| `docs/decisions/` | Sponsor scope, reference interpretation and Phase 1–2 decisions |
+| `docs/target-foundations.md` | Phase 1 target-toolchain study and later device gates |
 
-The [Phase 1 feasibility report](docs/decisions/boaro-phase1-result.md) records verification evidence, open risks and the next sponsor vote. The [original decision](docs/decisions/boaro-cto-feasibility.md) gives the phased plan and spending limits.
+The reference recordings describe four TORO sounds and documented player actions. The host voicings and acceptance tests use original settings and synthetic events. Circuit fidelity and physical control usability remain open. Hardware validation and firmware release require separate approval after review. [Phase 2 results and open decisions](docs/decisions/boaro-phase2-result.md) · [Control and evidence guide](docs/architecture.md)
