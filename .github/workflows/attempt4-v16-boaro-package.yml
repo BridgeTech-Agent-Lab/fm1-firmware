@@ -89,9 +89,9 @@ jobs:
           counts += n
           text, n = set_string(text, "site", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware")
           counts += n
-          text, n = re.subn(r'(?m)^tagline\s*=\s*"[^"]*"\s*$', 'tagline = "BoarO V16-slot package probe"', text, count=1)
+          text, n = set_string(text, "tagline", "BoarO V16-slot package probe")
           counts += n
-          text, n = re.subn(r'(?m)^description\s*=\s*"[^"]*"\s*$', 'description = "BoarO V16-slot package probe."', text, count=1)
+          text, n = set_string(text, "description", "BoarO V16-slot package probe.")
           counts += n
           if counts != 6:
               raise SystemExit(f"metadata update count was {counts}, expected 6")
