@@ -1,6 +1,6 @@
 # Attempt 3: smallest BoarO oscillator
 
-This manually triggered workflow overlays a deliberately small BoarO application onto the pinned `fm1-base` template.
+This automatically triggered workflow copies the pinned `fm1-base` template into a `boaro/` application directory and overlays a deliberately small BoarO application there.
 
 The application contains only:
 
@@ -12,4 +12,4 @@ The application contains only:
 
 It deliberately excludes the filter, second oscillator, presets, controls, persistence, glide, and Angry/Evil styles.
 
-The workflow builds the target package, runs a matching host smoke test, verifies that the source overlay is present, and verifies that the package and manifest are nonempty. The upstream manifest's display name is not used as the Attempt‑3 acceptance signal because the pinned foundation derives that field independently of the overlay metadata. It does not flash hardware.
+The workflow invokes `tools/build.py boaro`, runs a matching host smoke test, verifies that the source overlay is present, and verifies that the package and manifest are nonempty. Building from the `boaro/` application directory is intended to give the package a BoarO-derived identity instead of the upstream `template` identity. It does not flash hardware.

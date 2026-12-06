@@ -55,14 +55,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp boaro/attempt3/app.c fm1-base/template/app.c
-          cp boaro/attempt3/app.h fm1-base/template/app.h
-          cp boaro/attempt3/basic.txt fm1-base/template/tests/basic.txt
+          cp -a fm1-base/template fm1-base/boaro
+          cp boaro/attempt3/app.c fm1-base/boaro/app.c
+          cp boaro/attempt3/app.h fm1-base/boaro/app.h
+          cp boaro/attempt3/basic.txt fm1-base/boaro/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          path = Path("fm1-base/template/fm1.toml")
+          path = Path("fm1-base/boaro/fm1.toml")
           text = path.read_text()
           text, names = re.subn(r'(?m)^name\s*=\s*"[^"]*"\s*$', 'name = "BOARO-OSC"', text, count=1)
           if names == 0:
@@ -77,11 +78,11 @@ jobs:
 
       - name: Build the target oscillator application
         working-directory: fm1-base
-        run: .venv/bin/python tools/build.py template --no-ble
+        run: .venv/bin/python tools/build.py boaro --no-ble
 
       - name: Run the oscillator host smoke test
         working-directory: fm1-base
-        run: .venv/bin/python tools/build.py template --host && template/build/host/template_host template/tests/basic.txt template/build/host
+        run: .venv/bin/python tools/build.py boaro --host && boaro/build/host/boaro_host boaro/tests/basic.txt boaro/build/host
 
       - name: Verify oscillator package
         working-directory: fm1-base
@@ -89,16 +90,16 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          packages=(template/build/*.fwsc)
+          packages=(boaro/build/*.fwsc)
           test "${#packages[@]}" -gt 0
-          test -s template/build/firmware.json
-          grep -Fq 'phase_increment' template/app.c
+          test -s boaro/build/firmware.json
+          grep -Fq 'phase_increment' boaro/app.c
           for package in "${packages[@]}"; do
             test -s "$package"
             sha256sum "$package"
           done
-          sha256sum template/build/firmware.json
-          cat template/build/firmware.json
+          sha256sum boaro/build/firmware.json
+          cat boaro/build/firmware.json
 
       - name: Upload oscillator evidence
         if: always()
@@ -106,8 +107,8 @@ jobs:
         with:
           name: attempt3-smallest-boaro-oscillator-evidence
           path: |
-            fm1-base/template/build/**/*.fwsc
-            fm1-base/template/build/**/*.json
-            fm1-base/template/build/**/*.sha256
-            fm1-base/template/build/**/*.log
+            fm1-base/boaro/build/**/*.fwsc
+            fm1-base/boaro/build/**/*.json
+            fm1-base/boaro/build/**/*.sha256
+            fm1-base/boaro/build/**/*.log
           if-no-files-found: warn
