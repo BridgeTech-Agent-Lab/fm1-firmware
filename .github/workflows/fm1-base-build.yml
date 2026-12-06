@@ -1,0 +1,74 @@
+name: fm1-base-build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/fm1-base-build.yml"
+      - "docs/fm1-base-build.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: fm1-base build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Record build inputs
+        run: |
+          {
+            echo "## fm1-base Linux build"
+            echo
+            echo "- repository: $GITHUB_REPOSITORY"
+            echo "- workflow ref: $GITHUB_REF"
+            echo "- fm1-base source revision: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680"
+            echo "- upstream repository: https://github.com/charlesvestal/fm1-base"
+            echo "- build target: template"
+            echo "- tests: tests/run_tests.sh"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pin the Linux toolchain and SDK inputs
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node,python,osv-scanner
+
+      - name: Build unchanged fm1-base template
+        run: |
+          set -euo pipefail
+          .venv/bin/python tools/build.py template
+          fwsc="$(find template/build -maxdepth 1 -name '*.fwsc' -type f | sort | head -1)"
+          if [ -z "$fwsc" ]; then
+            echo "No .fwsc artifact was produced" >&2
+            exit 1
+          fi
+          sha256sum "$fwsc" | tee "$RUNNER_TEMP/fm1-base-template.fwsc.sha256"
+          {
+            echo "### Build result"
+            echo "- artifact: $(basename "$fwsc")"
+            echo "- sha256: $(cut -d' ' -f1 "$RUNNER_TEMP/fm1-base-template.fwsc.sha256")"
+            echo "- path: $fwsc"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run host and simulator tests
+        env:
+          PYTHON: .venv/bin/python
+        run: tests/run_tests.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-base-template-fwsc
+          path: |
+            template/build/*.fwsc
+            ${{ runner.temp }}/fm1-base-template.fwsc.sha256
