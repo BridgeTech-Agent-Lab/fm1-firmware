@@ -39,6 +39,12 @@ FileNotFoundError: [Errno 2] No such file or directory: '/root/fw-AC79_AIoT_SDK/
 - The pinned revision in `tools/toolchain.lock` is `AC79NN_SDK_V1.2.1_2023-12-13` with commit `d179b4484759423312073f5fbb232501aa491047`.
 - `tools/setup_toolchain.sh` only checks out the three package files from that SDK; this environment does not have the complete checkout required by the target build.
 
+## AC79 SDK preflight
+
+- The workflow `.github/workflows/boaro-sdk-preflight.yml` now checks the complete AC79 SDK from the documented Gitee source and pinned commit before any firmware build runs.
+- It records the SDK source URL, revision, commit, directory listing, and SHA-256 manifest as GitHub Actions artifacts.
+- It does not upload the SDK tree itself, and it does not start the BoarO firmware build.
+
 ## Conclusion
 
 - There is no documented no-radio build mode that avoids the full AC79 SDK for the target package build.
