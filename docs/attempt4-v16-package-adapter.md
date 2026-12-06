@@ -7,8 +7,9 @@
 
 The adapter replaces only the decoded source `app.bin` payload inside the
 official V16 `flash.bin`, pads it to the V16 app entry size, updates the nested
-directory checksums and outer UFW checksum, and retains the official V16
-loader, flash header, and non-application regions.
+directory checksums and outer UFW checksum, retains the official V16 loader,
+flash header, and non-application regions, and carries the source application
+identity into the package wrapper.
 
 It performs no device I/O.
 
@@ -20,7 +21,7 @@ the successful Attempt 3 BoarO package. The tests verify:
 - official package identity, size, and SHA-256;
 - extraction of both stock and BoarO `app.bin` payloads;
 - byte-identical stock-package round-trip;
-- V16 identity and package size retention;
+- source application identity and package size retention;
 - updated app payload and checksums;
 - unchanged V16 flash header;
 - unchanged official update-loader entry.
@@ -30,10 +31,38 @@ The generated local candidate was:
 | Field | Value |
 | --- | --- |
 | Size | 718,196 bytes |
-| Identity | `FM-1_016` |
+| Identity | source package identity |
 | SHA-256 | `712cc5f111c81da9da9e00de94ec2f7f6290b1d14551791cc67f185438b5a559` |
 
 The candidate is an offline packaging proof only. It was not flashed and is
 not yet a release candidate. The next build must generate the BoarO target
 application specifically for the V16 slot and run this adapter in CI before
 any hardware decision.
+
+## Attempt 4 artifact result
+
+The fifth Attempt 4 run completed successfully. It compiled the oscillator
+with `FM1B_APP_END=0xA9000`, passed the host smoke test, adapted the target
+application into the official V16 package, and passed the protected-region
+checks. A subsequent artifact review found that the wrapper identity was
+`FM-1_016` while the BoarO application identity was `FM-1_1100`; that
+candidate is retained as historical evidence but is superseded for hardware.
+
+| Field | Value |
+| --- | --- |
+| Artifact | `attempt4-v16-boaro-package-evidence-5` |
+| Candidate | `boaro-v16.fwsc` |
+| Size | 718,196 bytes |
+| Identity | `FM-1_016` (superseded) |
+| SHA-256 | `c4083ab983cd6b5d8f96e669fb0a59f598df5bf93424db2cb8790d29eceb8d49` |
+| Target app image | 70,000 bytes |
+| V16 application slot | 671,676 bytes |
+| Target RAM | 25,044 bytes |
+| Target pool | 69,716 bytes |
+
+The superseded candidate retained the official V16 update loader and flash
+header, and its decoded bytes outside the V16 application interval
+`[0x4000, 0xA9000)` matched the official V16 package. The adapter now carries
+the source application's identity into the wrapper; the next CI run must
+verify the corrected `FM-1_1100` identity. No candidate is authorized for
+flashing until that run passes.

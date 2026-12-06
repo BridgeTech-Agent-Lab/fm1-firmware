@@ -44,7 +44,7 @@ def main() -> None:
     assert round_trip == stock, "stock round-trip changed bytes"
 
     candidate = replace_app(stock, boaro)
-    assert product(candidate) == "FM-1_016"
+    assert product(candidate) == product(boaro)
     assert len(candidate) == len(stock)
     assert extract_app(candidate) == boaro_app + b"\xff" * (len(stock_app) - len(boaro_app))
     assert entries(candidate)[0][-1] == "flash.bin"

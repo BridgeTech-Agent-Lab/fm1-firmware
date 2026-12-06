@@ -139,7 +139,8 @@ jobs:
           stock_bytes = stock.read_bytes()
           candidate_bytes = candidate.read_bytes()
           assert len(candidate_bytes) == len(stock_bytes) == 718196
-          assert product(candidate_bytes) == "FM-1_016"
+          source = Path("fm1-base/v16-boaro/build/template-usb.fwsc")
+          assert product(candidate_bytes) == product(source.read_bytes())
           assert hashlib.sha256(stock_bytes).hexdigest() == os.environ["STOCK_V16_SHA256"]
           stock_logical = logical_image(stock_bytes)
           candidate_logical = logical_image(candidate_bytes)

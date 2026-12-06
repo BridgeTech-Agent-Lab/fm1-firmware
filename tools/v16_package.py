@@ -193,7 +193,7 @@ def replace_app(stock_raw: bytes, source_raw: bytes) -> bytes:
     struct.pack_into("<H", header, 2, crc16(encoded_entries))
     struct.pack_into("<H", header, 0, crc16(header[2:]))
     stock_logical[:UFW_HEADER] = crypt(header)
-    return package(stock_logical, product(stock_raw))
+    return package(stock_logical, product(source_raw))
 
 
 def main() -> None:
