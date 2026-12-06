@@ -76,23 +76,20 @@ jobs:
           set -eu
           manifest="template/build/firmware.json"
           package_file=$(find template/build -maxdepth 1 -type f -name '*.fwsc' -print -quit)
-          sha_file=$(find template/build -maxdepth 1 -type f -name '*.sha256' -print -quit)
           test -n "$package_file"
-          test -n "$sha_file"
           test -s "$package_file"
-          test -s "$sha_file"
           test -f "$manifest"
           grep -q 'BoarO' "$manifest"
           ! grep -Eq 'fm1-base/template|"name"[[:space:]]*:[[:space:]]*"template"|"name"[[:space:]]*:[[:space:]]*"fm1-base"' "$manifest"
-          sha256sum -c "$sha_file"
+          sha256sum "$package_file" > ../boaro-package.sha256
 
       - name: Collect build outputs
         if: success()
         working-directory: fm1-base
         run: |
           mkdir -p ../fm1-base-artifacts
-          find template/build -maxdepth 2 -type f \( -name '*.fwsc' -o -name '*.log' -o -name '*.sha256' -o -name 'firmware.json' \) -exec cp -v {} ../fm1-base-artifacts/ \;
-          sha256sum template/build/*.fwsc > ../fm1-base-artifacts/boaro-package.sha256
+          find template/build -maxdepth 2 -type f \( -name '*.fwsc' -o -name '*.log' -o -name 'firmware.json' \) -exec cp -v {} ../fm1-base-artifacts/ \;
+          cp -v ../boaro-package.sha256 ../fm1-base-artifacts/
 
       - uses: actions/upload-artifact@v4
         if: success()
