@@ -65,6 +65,9 @@ jobs:
           path = Path("fm1-base/template/fm1.toml")
           text = path.read_text()
           text, names = re.subn(r'(?m)^name\s*=\s*"[^"]*"\s*$', 'name = "BOARO-OSC"', text, count=1)
+          if names == 0:
+              text = 'name = "BOARO-OSC"\n' + text
+              names = 1
           text, taglines = re.subn(r'(?m)^tagline\s*=\s*"[^"]*"\s*$', 'tagline = "BoarO single oscillator probe"', text, count=1)
           text, descriptions = re.subn(r'(?m)^description\s*=\s*"[^"]*"\s*$', 'description = "BoarO single oscillator target probe."', text, count=1)
           if (names, taglines, descriptions) != (1, 1, 1):
