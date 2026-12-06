@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "app.h"
 
-#include <math.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -17,9 +16,19 @@ typedef struct {
 
 static BoaroOscillator voice;
 
+static const double semitone_ratio[12] = {
+    1.0000000000, 1.0594630944, 1.1224620483, 1.1892071150,
+    1.2599210499, 1.3348398542, 1.4142135624, 1.4983070779,
+    1.5874010520, 1.6817928305, 1.7817974363, 1.8877486254
+};
+
 static double note_frequency(int note)
 {
-    return 440.0 * exp2((note - 69.0) / 12.0);
+    int octave = note / 12;
+    double frequency = 16.3515978313 * semitone_ratio[note % 12];
+    while (octave-- > 0)
+        frequency *= 2.0;
+    return frequency;
 }
 
 static void note_event(int on, int note)
@@ -93,7 +102,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             voice.envelope *= 1.0 - (1.0 / (0.030 * sample_rate));
 
         double output = saw * voice.envelope * master * 0.25;
-        int32_t sample = (int32_t)lrint(output * 8388607.0);
+        double scaled = output * 8388607.0;
+        int32_t sample = (int32_t)(scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5);
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
