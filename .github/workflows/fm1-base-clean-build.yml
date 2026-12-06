@@ -1,4 +1,4 @@
-name: fm1-base clean build
+name: fm1-base BoarO build
 
 on:
   push:
@@ -14,17 +14,24 @@ concurrency:
 
 jobs:
   build:
-    name: Build template and run host tests
+    name: Build BoarO and run host tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check out fm1-base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: charlesvestal/fm1-base
           ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
           path: fm1-base
           persist-credentials: false
           submodules: recursive
+
+      - name: Check out fm1-firmware
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: fm1-firmware
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
 
@@ -41,7 +48,19 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
-      - name: Build the template
+      - name: Overlay the BoarO template
+        run: |
+          rm -rf fm1-base/template
+          mkdir -p fm1-base/template
+          rsync -a --delete fm1-firmware/template/ fm1-base/template/
+          test -f fm1-base/template/app.c
+          test -f fm1-base/template/app.h
+          test -f fm1-base/template/fm1.toml
+          test -f fm1-base/template/tests/basic.txt
+          test -f fm1-base/template/README.md
+          test -f fm1-base/template/words.tsv
+
+      - name: Build BoarO
         working-directory: fm1-base
         run: .venv/bin/python tools/build.py template --no-ble
 
@@ -51,16 +70,30 @@ jobs:
           PYTHON: .venv/bin/python
         run: tests/run_tests.sh
 
+      - name: Verify BoarO metadata and package outputs
+        working-directory: fm1-base
+        run: |
+          set -eu
+          manifest="template/build/firmware.json"
+          package_count=$(find template/build -type f -name '*.fwsc' | wc -l)
+          test "$package_count" -gt 0
+          test -f "$manifest"
+          grep -q 'BoarO' "$manifest"
+          ! grep -Eq 'fm1-base/template|template' "$manifest"
+          test -s template/build/*.fwsc
+          test -f template/build/*.sha256
+
       - name: Collect build outputs
         if: success()
         working-directory: fm1-base
         run: |
           mkdir -p ../fm1-base-artifacts
           find template/build -maxdepth 2 -type f \( -name '*.fwsc' -o -name '*.log' -o -name '*.sha256' -o -name 'firmware.json' \) -exec cp -v {} ../fm1-base-artifacts/ \;
+          sha256sum template/build/*.fwsc > ../fm1-base-artifacts/boaro-package.sha256
 
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: fm1-base-clean-build
+          name: boaro-fwsc-package
           path: fm1-base-artifacts
-          if-no-files-found: warn
+          if-no-files-found: error
