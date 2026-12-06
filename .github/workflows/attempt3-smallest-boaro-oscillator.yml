@@ -82,7 +82,7 @@ jobs:
 
       - name: Run the oscillator host smoke test
         working-directory: fm1-base
-        run: .venv/bin/python tools/build.py boaro --host && boaro/build/host/boaro_host boaro/tests/basic.txt boaro/build/host
+        run: .venv/bin/python tools/build.py boaro --host && boaro/build/host/template_host boaro/tests/basic.txt boaro/build/host
 
       - name: Verify oscillator package
         working-directory: fm1-base
