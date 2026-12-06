@@ -1,6 +1,9 @@
 name: fm1_open official firmware build
 
 on:
+  push:
+    branches:
+      - ci/fm1-open-windows-build
   workflow_dispatch:
 
 jobs:
