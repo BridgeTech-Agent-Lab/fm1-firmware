@@ -49,6 +49,9 @@ jobs:
             echo "- tests: tests/run_tests.sh"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Install uv
+        run: tools/setup_toolchain.sh --only uv
+
       - name: Pin the Linux toolchain and SDK inputs
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node,python,osv-scanner
