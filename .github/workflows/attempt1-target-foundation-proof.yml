@@ -1,0 +1,167 @@
+name: attempt-1-target-foundation-proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    name: Build unchanged fm1-base target foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FM1_BASE_REF: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+      FM1_BASE_REPOSITORY: https://github.com/charlesvestal/fm1-base
+      REPORT: ${{ runner.temp }}/attempt1-target-foundation-report.md
+      LOG: ${{ runner.temp }}/attempt1-target-foundation-build.log
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned fm1-base recursively
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: charlesvestal/fm1-base
+          ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+          path: fm1-base
+          persist-credentials: false
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+
+      - name: Initialize evidence report
+        shell: bash
+        run: |
+          set -u
+          {
+            echo "# Attempt 1 target-foundation proof"
+            echo
+            echo "This run builds the unchanged upstream fm1-base template."
+            echo "It does not build BoarO and does not flash hardware."
+            echo
+            echo "- repository: ${GITHUB_REPOSITORY}"
+            echo "- workflow ref: ${GITHUB_REF}"
+            echo "- fm1-base repository: ${FM1_BASE_REPOSITORY}"
+            echo "- fm1-base requested revision: ${FM1_BASE_REF}"
+            echo "- runner: ${RUNNER_NAME}"
+            echo "- image: ${ImageOS:-unknown}"
+            echo
+            echo "## Initial source state"
+            git -C fm1-base status --short --branch || true
+            git -C fm1-base rev-parse HEAD || true
+            git -C fm1-base submodule status --recursive || true
+          } > "${REPORT}"
+
+      - name: Install locked host dependencies
+        working-directory: fm1-base
+        shell: bash
+        run: |
+          set -o pipefail
+          uv sync --frozen --group extras 2>&1 | tee -a "${LOG}"
+
+      - name: Install pinned target dependencies
+        working-directory: fm1-base
+        shell: bash
+        run: |
+          set -o pipefail
+          tools/setup_toolchain.sh --only jieli,ac79-sdk,node 2>&1 | tee -a "${LOG}"
+
+      - name: Record dependency state
+        shell: bash
+        run: |
+          {
+            echo
+            echo "## Dependency state"
+            echo "### fm1-base revision"
+            git -C fm1-base rev-parse HEAD
+            echo "### Submodules"
+            git -C fm1-base submodule status --recursive
+            echo "### Toolchain lock"
+            sha256sum fm1-base/tools/toolchain.lock
+            echo "### Toolchain directories"
+            find fm1-base/.toolchain -maxdepth 3 -type f -print 2>/dev/null | sort || true
+          } >> "${REPORT}"
+
+      - name: Build unchanged target foundation
+        working-directory: fm1-base
+        shell: bash
+        run: |
+          set -o pipefail
+          .venv/bin/python tools/build.py template --no-ble 2>&1 | tee -a "${LOG}"
+
+      - name: Run upstream host tests
+        working-directory: fm1-base
+        env:
+          PYTHON: .venv/bin/python
+        run: tests/run_tests.sh 2>&1 | tee -a "${LOG}"
+
+      - name: Verify and record target artifact
+        working-directory: fm1-base
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(template/build/*.fwsc)
+          test "${#packages[@]}" -gt 0
+          test -f template/build/firmware.json
+          test -s template/build/firmware.json
+          {
+            echo
+            echo "## Target artifact"
+            echo "- package count: ${#packages[@]}"
+            for package in "${packages[@]}"; do
+              echo "- package: ${package}"
+              echo "- bytes: $(wc -c < "${package}")"
+              echo "- sha256: $(sha256sum "${package}" | awk '{print $1}')"
+            done
+            echo "- firmware manifest: template/build/firmware.json"
+            echo "- manifest bytes: $(wc -c < template/build/firmware.json)"
+            echo "- manifest sha256: $(sha256sum template/build/firmware.json | awk '{print $1}')"
+            echo
+            echo "### Manifest"
+            cat template/build/firmware.json
+            echo
+            echo "### Build files"
+            find template/build -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
+          } >> "${REPORT}"
+
+      - name: Add final result to report
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo
+            echo "## Result"
+            echo "- Evidence collection reached its final step."
+            echo "- This run is a foundation proof only. It is not BoarO firmware approval."
+            echo "- No hardware operation was performed by this workflow."
+          } >> "${REPORT}"
+          cp "${REPORT}" "${GITHUB_WORKSPACE}/attempt1-target-foundation-report.md"
+          if [ -f "${LOG}" ]; then
+            cp "${LOG}" "${GITHUB_WORKSPACE}/attempt1-target-foundation-build.log"
+          else
+            : > "${GITHUB_WORKSPACE}/attempt1-target-foundation-build.log"
+          fi
+
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attempt1-target-foundation-evidence
+          path: |
+            attempt1-target-foundation-report.md
+            attempt1-target-foundation-build.log
+            fm1-base/template/build/**/*.fwsc
+            fm1-base/template/build/**/*.json
+            fm1-base/template/build/**/*.sha256
+          if-no-files-found: warn
