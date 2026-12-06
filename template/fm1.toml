@@ -1,0 +1,20 @@
+# BoarO firmware build settings (tools/build.py)
+name = "BOARO"
+id_prefix = "FM-1_12"
+usb_manufacturer = "fm1-base"
+usb_product = "BoarO FM-1"
+o2 = []
+words = "words.tsv"
+ble = true
+ble_central = true
+companion = false
+tagline = "a minimal BoarO voice on fm1-base"
+repo = "https://github.com/charlesvestal/fm1-base"
+licence = "MPL-2.0"
+credits = "Built from fm1-base with the BoarO minimal voice integration."
+author = "Charles Vestal"
+description = "BoarO is a minimal monophonic voice with two oscillators, filter, loudness and filter envelopes, and MIDI note handling on the FM-1 host simulator."
+tags = ["synth"]
+install = "https://charlesvestal.github.io/fm1-base/install/"
+site = "https://charlesvestal.github.io/fm1-base/"
+screenshot = "docs/img/screen-playing.png"
