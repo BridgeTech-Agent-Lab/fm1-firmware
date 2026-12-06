@@ -93,8 +93,8 @@ jobs:
           fi
 
           if [ "$status" -eq 0 ]; then
-            if [ ! -d "$sdk_root/$SDK_DIR/include_lib" ]; then
-              failure_reason="missing include_lib; SDK contents: $(find "$sdk_root/$SDK_DIR" -maxdepth 2 -mindepth 1 | sort | tr '\n' ' ')"
+            if [ ! -d "$sdk_root/include_lib" ]; then
+              failure_reason="missing include_lib; SDK contents: $(find "$sdk_root" -maxdepth 2 -mindepth 1 | sort | tr '\n' ' ')"
               status=1
             fi
           fi
@@ -116,15 +116,15 @@ jobs:
             echo "- commit: $SDK_COMMIT"
             echo
             echo "### Directory listing"
-            if [ -d "$sdk_root/$SDK_DIR" ]; then
-              find "$sdk_root/$SDK_DIR" -maxdepth 2 | sort
+            if [ -d "$sdk_root" ]; then
+              find "$sdk_root" -maxdepth 2 | sort
             else
               echo "$SDK_DIR not present"
             fi
             echo
             echo "### Manifest"
             if [ "$status" -eq 0 ]; then
-              find "$sdk_root/$SDK_DIR" -type f -print0 | sort -z | xargs -0 sha256sum > "$manifest"
+              find "$sdk_root" -type f -print0 | sort -z | xargs -0 sha256sum > "$manifest"
               cat "$manifest"
             else
               echo "manifest not generated"
