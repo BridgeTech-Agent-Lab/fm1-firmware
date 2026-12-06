@@ -2,7 +2,6 @@
  * Copyright (C) 2026 Charles Vestal */
 #include "fastmath.h"
 #include "app.h"
-#include <math.h>
 #include <string.h>
 
 enum {
@@ -81,11 +80,15 @@ static const char *say_a, *say_b;
 
 static const BoaroPatch *patch(const Boaro *v) { return v->mode == BOARO_VARIABLE ? &v->variable : &fixed[v->mode - 1]; }
 static int active_note(const Boaro *v) { return v->held_count ? v->held[v->held_count - 1] : -1; }
+static double absd(double x) { return x < 0.0 ? -x : x; }
+static double mind(double a, double b) { return a < b ? a : b; }
+static double maxd(double a, double b) { return a > b ? a : b; }
+static int32_t round_to_int(double x) { return (int32_t)(x < 0.0 ? x - 0.5 : x + 0.5); }
 static double note_hz(const Boaro *v, int note)
 {
     const float *p = patch(v)->value;
     double octaves = (note - 69.0) / 12.0 + p[BOARO_TUNE_CENTS] / 1200.0;
-    return 440.0 * exp2(octaves + p[BOARO_RANGE] + v->octave);
+    return 440.0 * (double)fm_exp2f((float)(octaves + p[BOARO_RANGE] + v->octave));
 }
 static void set_pitch(Boaro *v, double hz, unsigned glide_frames)
 {
@@ -105,8 +108,8 @@ static double saw(double *phase, double increment)
 }
 static double approach(double value, double target, double step)
 {
-    if (fabs(target - value) <= step + 1e-12) return target;
-    return value + copysign(step, target - value);
+    if (absd(target - value) <= step + 1e-12) return target;
+    return value + (target >= value ? step : -step);
 }
 static double contour(double level, int *attacking, double attack_step, double settled_level, double decay_step)
 {
@@ -124,10 +127,10 @@ static void apply_event(uint16_t type, uint16_t id, float value)
         switch (id) {
         case BOARO_FILTER: voice.filter = value; break;
         case BOARO_MASTER: voice.master = value; break;
-        case BOARO_MODE: voice.mode = (BoaroMode)(int)lround(value); break;
+        case BOARO_MODE: voice.mode = (BoaroMode)round_to_int(value); break;
         case BOARO_GLIDE: voice.glide = value != 0; break;
         case BOARO_DECAY: voice.decay = value != 0; break;
-        case BOARO_OCTAVE: voice.octave = (int)lround(value); break;
+        case BOARO_OCTAVE: voice.octave = round_to_int(value); break;
         default:
             if (voice.mode == BOARO_VARIABLE && id >= BOARO_EMPHASIS && id <= BOARO_CONTOUR_DECAY_MS)
                 voice.variable.value[id] = value;
@@ -150,26 +153,34 @@ static void apply_event(uint16_t type, uint16_t id, float value)
     if (next < 0) {
         voice.loudness_attacking = 0;
         voice.filter_attacking = 0;
-        set_pitch(&voice, voice.pitch_hz, 0);
+        voice.velocity = 0;
+        set_pitch(&voice, 0.0, 0);
         return;
     }
-    if (previous < 0) voice.filter_envelope = 1.0;
     voice.velocity = voice.velocities[next];
-    if (next == previous) return;
-    unsigned glide_frames = 0;
-    if (previous < 0) { voice.loudness_attacking = 1; voice.filter_attacking = 1; }
-    else if (voice.glide) glide_frames = (unsigned)lround(voice.sample_rate * patch(&voice)->value[BOARO_GLIDE_MS] / 1000.0);
-    set_pitch(&voice, note_hz(&voice, next), glide_frames);
+    if (next != previous) {
+        unsigned glide_frames = 0;
+        if (voice.glide) glide_frames = (unsigned)round_to_int(voice.sample_rate * patch(&voice)->value[BOARO_GLIDE_MS] / 1000.0);
+        if (glide_frames && previous >= 0) {
+            double start = note_hz(&voice, previous), target = note_hz(&voice, next);
+            set_pitch(&voice, start, glide_frames);
+            voice.glide_step = (target - start) / glide_frames;
+            voice.target_hz = target;
+        } else {
+            set_pitch(&voice, note_hz(&voice, next), 0);
+        }
+    }
+    voice.loudness_attacking = 1;
+    if (previous < 0) voice.filter_attacking = 1;
 }
 static void drain_midi(void)
 {
-    uint32_t pkt; int port;
+    uint32_t pkt;
+    int port;
+    (void)port;
     while (plat_midi_in(&pkt, &port)) {
-        (void)port;
-        uint16_t st = (uint16_t)((pkt >> 8) & 0xF0u);
-        uint16_t id = (uint16_t)((pkt >> 16) & 0x7Fu);
-        uint16_t d1 = (uint16_t)((pkt >> 24) & 0x7Fu);
-        if (st == 0x90u && d1) apply_event(FM_NOTE_ON, id, d1 / 127.0f);
+        uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24, id = d1;
+        if (st == 0x90u && d1) apply_event(FM_NOTE_ON, id, d2 / 127.0f);
         else if (st == 0x80u || (st == 0x90u && !d1)) apply_event(FM_NOTE_OFF, id, 0.0f);
         else if (st == 0xB0u) {
             float v = d1 / 127.0f;
@@ -180,7 +191,7 @@ static void drain_midi(void)
             case 21: apply_event(FM_PARAMETER, BOARO_FILTER, v); break;
             case 22: apply_event(FM_PARAMETER, BOARO_CUTOFF, v); break;
             case 23: apply_event(FM_PARAMETER, BOARO_EMPHASIS, v); break;
-            case 24: apply_event(FM_PARAMETER, BOARO_RANGE, roundf(v * 2.0f) - 1.0f); break;
+            case 24: apply_event(FM_PARAMETER, BOARO_RANGE, (float)(round_to_int(v * 2.0f) - 1.0f)); break;
             case 25: apply_event(FM_PARAMETER, BOARO_GLIDE_MS, 1.0f + v * 999.0f); break;
             case 26: apply_event(FM_PARAMETER, BOARO_TUNE_CENTS, (v - 0.5f) * 200.0f); break;
             case 27: apply_event(FM_PARAMETER, BOARO_BEAT_CENTS, (v - 0.5f) * 80.0f); break;
@@ -192,7 +203,7 @@ static void drain_midi(void)
             case 33: apply_event(FM_PARAMETER, BOARO_CONTOUR_AMOUNT, v); break;
             case 34: apply_event(FM_PARAMETER, BOARO_CONTOUR_ATTACK_MS, 1.0f + v * 999.0f); break;
             case 35: apply_event(FM_PARAMETER, BOARO_CONTOUR_DECAY_MS, 1.0f + v * 1999.0f); break;
-            case 36: apply_event(FM_PARAMETER, BOARO_MODE, roundf(v * 3.0f)); break;
+            case 36: apply_event(FM_PARAMETER, BOARO_MODE, (float)round_to_int(v * 3.0f)); break;
             case 37: apply_event(FM_PARAMETER, BOARO_GLIDE, v >= 0.5f); break;
             case 38: apply_event(FM_PARAMETER, BOARO_DECAY, v >= 0.5f); break;
             case 39: apply_event(FM_PARAMETER, BOARO_OCTAVE, v >= 0.5f); break;
@@ -216,8 +227,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     const float *p = patch(&voice)->value;
     double rate = voice.sample_rate;
-    double b_ratio = exp2(p[BOARO_B_INTERVAL] / 12.0 + p[BOARO_BEAT_CENTS] / 1200.0);
-    double base_hz = 80.0 * pow(50.0, voice.filter) * exp2(4.0 * (p[BOARO_CUTOFF] - 0.5));
+    double b_ratio = (double)fm_exp2f((float)(p[BOARO_B_INTERVAL] / 12.0 + p[BOARO_BEAT_CENTS] / 1200.0));
+    double base_hz = 80.0 * (double)fm_powf(50.0f, voice.filter) * (double)fm_exp2f(4.0f * (p[BOARO_CUTOFF] - 0.5f));
     double amp_attack = 1000.0 / (rate * p[BOARO_AMP_ATTACK_MS]);
     double decay_ms = voice.held_count || voice.decay ? p[BOARO_AMP_DECAY_MS] : 30.0;
     double amp_decay = 1000.0 / (rate * decay_ms);
@@ -231,16 +242,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             if (--voice.glide_remaining == 0) voice.pitch_hz = voice.target_hz;
         }
         double increment = voice.pitch_hz / rate;
-        double a = saw(&voice.phase[0], fmin(0.45, increment));
-        double b = saw(&voice.phase[1], fmin(0.45, b_ratio * increment));
+        double a = saw(&voice.phase[0], mind(0.45, increment));
+        double b = saw(&voice.phase[1], mind(0.45, b_ratio * increment));
         double mix = (1.0 - p[BOARO_MIX]) * a + p[BOARO_MIX] * b;
         voice.filter_envelope = contour(voice.filter_envelope, &voice.filter_attacking,
                                         filter_attack, 0.0, filter_decay);
-        double cutoff = base_hz * exp2(3.0 * p[BOARO_CONTOUR_AMOUNT] * voice.filter_envelope);
-        cutoff = fmax(20.0, fmin(0.40 * rate, cutoff));
-        double coefficient = -expm1(-6.283185307179586 * cutoff / rate);
+        double cutoff = base_hz * (double)fm_exp2f(3.0f * p[BOARO_CONTOUR_AMOUNT] * (float)voice.filter_envelope);
+        cutoff = maxd(20.0, mind(0.40 * rate, cutoff));
+        double coefficient = (double)fm_expf((float)(-6.283185307179586 * cutoff / rate)) - 1.0;
         double input = mix - 2.8 * p[BOARO_EMPHASIS] * voice.poles[3];
-        double stage = fmax(-1.0, fmin(1.0, input));
+        double stage = maxd(-1.0, mind(1.0, input));
         for (int pole = 0; pole < 4; ++pole) {
             voice.poles[pole] += coefficient * (stage - voice.poles[pole]);
             stage = voice.poles[pole];
@@ -248,7 +259,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         voice.envelope = contour(voice.envelope, &voice.loudness_attacking,
                                  amp_attack, sustain, amp_decay);
         double s = stage * voice.envelope * voice.velocity * voice.master * (master_q12 / 4096.0);
-        int32_t sample = (int32_t)lrint(s * 8388607.0);
+        int32_t sample = (int32_t)round_to_int(s * 8388607.0);
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
@@ -263,10 +274,10 @@ int app_expect(const char *what, int *got)
     if (!strcmp(what, "note")) *got = active_note(&voice);
     else if (!strcmp(what, "mode")) *got = (int)voice.mode;
     else if (!strcmp(what, "held")) *got = (int)voice.held_count;
-    else if (!strcmp(what, "filter")) *got = (int)lrintf(voice.filter * 1000.0f);
-    else if (!strcmp(what, "master")) *got = (int)lrintf(voice.master * 1000.0f);
-    else if (!strcmp(what, "env")) *got = (int)lrint(voice.envelope * 1000.0);
-    else if (!strcmp(what, "filter_env")) *got = voice.held_count ? 1 : (int)lrint(voice.filter_envelope * 1000.0);
+    else if (!strcmp(what, "filter")) *got = (int)round_to_int(voice.filter * 1000.0f);
+    else if (!strcmp(what, "master")) *got = (int)round_to_int(voice.master * 1000.0f);
+    else if (!strcmp(what, "env")) *got = (int)round_to_int(voice.envelope * 1000.0);
+    else if (!strcmp(what, "filter_env")) *got = voice.held_count ? 1 : (int)round_to_int(voice.filter_envelope * 1000.0);
     else if (!strcmp(what, "app_name")) *got = (int)strlen(APP_NAME);
     else if (!strcmp(what, "said_a")) *got = say_a ? (int)strlen(say_a) : 0;
     else if (!strcmp(what, "said_b")) *got = say_b ? (int)strlen(say_b) : 0;
