@@ -1,0 +1,29 @@
+name: fm1-linux-repro
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'docs/validation/fm1-linux-repro-blocker.md'
+      - '.github/workflows/fm1-linux-repro.yml'
+
+jobs:
+  document-blocker:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record verified inputs
+        run: |
+          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ## FM-1 Linux reproduction status
+
+          - Target repository: `BridgeTech-Agent-Lab/fm1-firmware`
+          - Target branch: `main`
+          - Target branch head at start of run: `1f2245eb4a58cafce39e443442394953a79837eb`
+          - Official firmware source of truth: `m-vave/fm1_open`
+          - Pinned fm1_open source revision: `4c7496daac04a95ff10d1afdcc8f9ead2dbabc41`
+          - Linux/container reference: `maxfridbe/mvave-fm1`
+          - Verified blocker: official upstream build requires Windows x64 JieLi toolchain 2.5.3; the Linux container reference states it is not for `fm1_open`
+          - Result: blocked before build; no substitute compiler used
+          EOF
