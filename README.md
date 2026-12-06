@@ -1,5 +1,7 @@
 # FM-1 Firmware
 
+NOTICE: project on indefinite (if not permanent) hold. This is considered a failed project. See [POST-MORTEM](boaro-postmortem.md)
+
 BoarO is the first instrument built on the shared FM-1 event and audio framework. Phase 2 runs on a Linux host. Recall Toro, Tuba or Bass while playing a monophonic line, or edit Variable and return to those settings after another recall. Live Filter and MASTER stay under player control in all four modes.
 
 ## Open the BoarO panel
