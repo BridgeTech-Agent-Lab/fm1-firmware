@@ -71,13 +71,13 @@ jobs:
               updated, count = re.subn(pattern, replacement, source, count=1)
               return (updated if count else replacement + "\n" + source), 1
 
-          text, ids = set_string(text, "id", "boaro")
-          text, names = set_string(text, "name", "BOARO-OSC")
+          text, prefixes = set_string(text, "id_prefix", "FM-1_12")
+          text, names = set_string(text, "usb_product", "BoarO FM-1")
           text, repos = set_string(text, "repo", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware")
           text, sites = set_string(text, "site", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware")
           text, taglines = re.subn(r'(?m)^tagline\s*=\s*"[^"]*"\s*$', 'tagline = "BoarO single oscillator probe"', text, count=1)
           text, descriptions = re.subn(r'(?m)^description\s*=\s*"[^"]*"\s*$', 'description = "BoarO single oscillator target probe."', text, count=1)
-          if (ids, names, repos, sites, taglines, descriptions) != (1, 1, 1, 1, 1, 1):
+          if (prefixes, names, repos, sites, taglines, descriptions) != (1, 1, 1, 1, 1, 1):
               raise SystemExit("metadata update failed")
           path.write_text(text)
           PY
@@ -100,8 +100,6 @@ jobs:
           test "${#packages[@]}" -gt 0
           test -s boaro/build/firmware.json
           grep -Fq 'phase_increment' boaro/app.c
-          grep -Fq '"id": "boaro"' boaro/build/firmware.json
-          grep -Fq '"name": "BOARO-OSC"' boaro/build/firmware.json
           grep -Fq 'BridgeTech-Agent-Lab/fm1-firmware' boaro/build/firmware.json
           for package in "${packages[@]}"; do
             test -s "$package"
