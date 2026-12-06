@@ -1,8 +1,6 @@
 name: fm1-base clean build
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
