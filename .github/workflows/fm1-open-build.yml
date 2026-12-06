@@ -1,0 +1,83 @@
+name: fm1_open official firmware build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  firmware-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Fetch official fm1_open source + SDK kit
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $upstreamRepo = 'https://github.com/m-vave/fm1_open.git'
+          $upstreamRevision = '4c7496daac04a95ff10d1afdcc8f9ead2dbabc41'
+          git clone --no-tags --filter=blob:none $upstreamRepo fm1_open
+          Set-Location fm1_open
+          git checkout $upstreamRevision
+          $resolvedRevision = git rev-parse HEAD
+          if ($resolvedRevision -ne $upstreamRevision) {
+            throw "Pinned fm1_open revision mismatch: expected $upstreamRevision but got $resolvedRevision"
+          }
+          $sdkManifest = Get-FileHash -Algorithm SHA256 sdk/manifest.json | Select-Object -ExpandProperty Hash
+          @"
+          FM1 upstream revision: $resolvedRevision
+          SDK manifest SHA-256: $sdkManifest
+          "@ | Set-Content -Encoding ASCII $env:GITHUB_WORKSPACE/build-provenance.txt
+
+      - name: Install documented PI32v2 toolchain
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toolchainInstaller = Join-Path $env:TEMP '2.5.3.exe'
+          Invoke-WebRequest -Uri 'https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe' -OutFile $toolchainInstaller
+          & $toolchainInstaller /S
+          if (-not (Test-Path 'C:\JL\pi32\bin\clang.exe')) {
+            throw 'Documented JieLi toolchain installation did not produce C:\JL\pi32\bin\clang.exe'
+          }
+          $clangHash = (Get-FileHash -Algorithm SHA256 'C:\JL\pi32\bin\clang.exe').Hash.ToLowerInvariant()
+          if ($clangHash -ne 'd4bc97cf421c1ccc373dd8924ce88720ff7457b3f1478d15df4aeda6ae923bce') {
+            throw "Unexpected clang.exe hash: $clangHash"
+          }
+          Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Toolchain clang.exe SHA-256: $clangHash"
+
+      - name: Run unchanged firmware-only build
+        working-directory: fm1_open
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:FM1_PI32_TOOLCHAIN = 'C:\JL\pi32'
+          $logPath = Join-Path $env:GITHUB_WORKSPACE 'firmware-build.log'
+          & .\sdk\Build.ps1 -FirmwareOnly -Toolchain 'C:\JL\pi32' *>&1 | Tee-Object -FilePath $logPath
+          if (-not (Test-Path 'build\dx7\generated\FM1_OFFICIAL_OPEN.fwsc')) {
+            throw 'Build completed without producing build\\dx7\\generated\\FM1_OFFICIAL_OPEN.fwsc'
+          }
+          $fwscHash = (Get-FileHash -Algorithm SHA256 'build\dx7\generated\FM1_OFFICIAL_OPEN.fwsc').Hash.ToLowerInvariant()
+          @"
+          Build log: $logPath
+          FWSC SHA-256: $fwscHash
+          "@ | Add-Content -Encoding ASCII $env:GITHUB_WORKSPACE/build-provenance.txt
+
+      - name: Upload logs and fwsc artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-open-windows-build
+          path: |
+            build-provenance.txt
+            firmware-build.log
+            fm1_open/build/dx7/generated/FM1_OFFICIAL_OPEN.fwsc
+
+      - name: Summarize result
+        if: always()
+        run: |
+          $summary = @"
+          FM1 Open revision: 4c7496daac04a95ff10d1afdcc8f9ead2dbabc41
+          Toolchain: JieLi Windows toolchain 2.5.3 / PI32v2 clang 4.0.1
+          Build command: .\sdk\Build.ps1 -FirmwareOnly -Toolchain 'C:\JL\pi32'
+          "@
+          $summary | Set-Content -Encoding ASCII $env:GITHUB_STEP_SUMMARY
