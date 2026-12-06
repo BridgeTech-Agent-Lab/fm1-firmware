@@ -20,11 +20,15 @@ $(BUILD)/boaro-probe: tools/boaro_probe.c $(CORE) $(HEADERS) | $(BUILD)
 $(BUILD)/host-tests: tests/host/test_main.c $(CORE) $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHECK_FLAGS) $(LDFLAGS) tests/host/test_main.c $(CORE) $(LDLIBS) -lm -o $@
 
+$(BUILD)/minimal-voice-tests: tests/host/test_minimal_voice.c $(CORE) $(HEADERS) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHECK_FLAGS) $(LDFLAGS) tests/host/test_minimal_voice.c $(CORE) $(LDLIBS) -lm -o $@
+
 $(BUILD)/phase2-tests: tests/host/test_phase2.c $(CORE) $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHECK_FLAGS) $(LDFLAGS) tests/host/test_phase2.c $(CORE) $(LDLIBS) -lm -o $@
 
-test: $(BUILD)/host-tests $(BUILD)/phase2-tests $(BUILD)/boaro-probe
+test: $(BUILD)/host-tests $(BUILD)/minimal-voice-tests $(BUILD)/phase2-tests $(BUILD)/boaro-probe
 	$(BUILD)/host-tests
+	$(BUILD)/minimal-voice-tests
 	$(BUILD)/phase2-tests
 	python3 tests/host/test_score.py $(BUILD)/boaro-probe
 	python3 -B tests/host/test_panel.py $(BUILD)/boaro-probe
