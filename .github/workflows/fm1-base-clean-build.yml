@@ -1,0 +1,66 @@
+name: fm1-base clean build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build template and run host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: charlesvestal/fm1-base
+          ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+          path: fm1-base
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+
+      - name: Python packages (uv.lock, hash-checked)
+        working-directory: fm1-base
+        run: uv sync --frozen --group extras
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: fm1-base/.toolchain/downloads
+          key: tools-${{ runner.os }}-${{ hashFiles('fm1-base/tools/toolchain.lock') }}
+
+      - name: The pinned toolchain, SDK files, Node
+        working-directory: fm1-base
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
+
+      - name: Build the template
+        working-directory: fm1-base
+        run: .venv/bin/python tools/build.py template --no-ble
+
+      - name: Host tests
+        working-directory: fm1-base
+        env:
+          PYTHON: .venv/bin/python
+        run: tests/run_tests.sh
+
+      - name: Collect build outputs
+        if: success()
+        working-directory: fm1-base
+        run: |
+          mkdir -p ../fm1-base-artifacts
+          find template/build -maxdepth 2 -type f \( -name '*.fwsc' -o -name '*.log' -o -name '*.sha256' -o -name 'firmware.json' \) -exec cp -v {} ../fm1-base-artifacts/ \;
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: fm1-base-clean-build
+          path: fm1-base-artifacts
+          if-no-files-found: warn
