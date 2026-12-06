@@ -12,4 +12,4 @@ The application contains only:
 
 It deliberately excludes the filter, second oscillator, presets, controls, persistence, glide, and Angry/Evil styles.
 
-The workflow invokes `tools/build.py boaro`, runs a matching host smoke test, verifies that the source overlay is present, and verifies that the package and manifest are nonempty. Building from the `boaro/` application directory is intended to give the package a BoarO-derived identity instead of the upstream `template` identity. It does not flash hardware.
+The workflow invokes `tools/build.py boaro`, explicitly sets the application `id`, `name`, repository, and site metadata to BoarO values, runs a matching host smoke test, and verifies those values in the generated manifest. It does not flash hardware.
