@@ -36,6 +36,7 @@ jobs:
           fetch-depth: 1
 
       - name: Record build inputs
+        working-directory: fm1-base
         run: |
           {
             echo "## fm1-base Linux build"
@@ -50,6 +51,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install uv
+        working-directory: fm1-base
         run: tools/setup_toolchain.sh --only uv
 
       - name: Pin the Linux toolchain and SDK inputs
