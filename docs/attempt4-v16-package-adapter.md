@@ -64,5 +64,22 @@ The superseded candidate retained the official V16 update loader and flash
 header, and its decoded bytes outside the V16 application interval
 `[0x4000, 0xA9000)` matched the official V16 package. The adapter now carries
 the source application's identity into the wrapper; the next CI run must
-verify the corrected `FM-1_1100` identity. No candidate is authorized for
-flashing until that run passes.
+verify the corrected `FM-1_1100` identity. No candidate from run 5 is
+authorized for flashing.
+
+## Attempt 4 artifact 6 result
+
+Artifact 6 passed the corrected identity and packaging review:
+
+| Field | Value |
+| --- | --- |
+| Artifact | `attempt4-v16-boaro-package-evidence-6` |
+| Candidate | `boaro-v16.fwsc` |
+| Size | 718,196 bytes |
+| Identity | `FM-1_1100` |
+| SHA-256 | `7610a6d4312924dacb8dfe63c939f3276600aae485360842126eb0e014761f1b` |
+
+The target binary contains the same `FM-1_1100` identity. The official V16
+loader entry, V16 flash header, and all decoded bytes outside
+`[0x4000, 0xA9000)` remain unchanged. This is the current offline candidate;
+hardware flashing still requires an explicit bench decision.
