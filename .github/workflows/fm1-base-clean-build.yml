@@ -58,4 +58,9 @@ jobs:
           mkdir -p ../fm1-base-artifacts
           find template/build -maxdepth 2 -type f \( -name '*.fwsc' -o -name '*.log' -o -name '*.sha256' -o -name 'firmware.json' \) -exec cp -v {} ../fm1-base-artifacts/ \;
 
-      - uses: actions/upload-artifact@4c4a...
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: fm1-base-clean-build
+          path: fm1-base-artifacts
+          if-no-files-found: warn
