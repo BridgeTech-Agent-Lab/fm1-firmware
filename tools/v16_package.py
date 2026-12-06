@@ -112,6 +112,19 @@ def flash_directory_write(entry: bytearray, data_crc: int) -> None:
     entry[2:32] = body
 
 
+def fit_source_app(source_app: bytes, target_size: int) -> bytes:
+    """Fit a padded source app into the target entry without dropping data."""
+    if len(source_app) <= target_size:
+        return source_app
+    trimmed = source_app.rstrip(b"\xff")
+    if len(trimmed) > target_size:
+        raise ValueError(
+            f"source app ({len(source_app)} bytes) has non-padding data beyond "
+            f"V16 app.bin ({target_size} bytes)"
+        )
+    return trimmed
+
+
 def extract_app(raw: bytes) -> bytes:
     logical = logical_image(raw)
     _, entries = ufw_entries(logical)
@@ -151,8 +164,7 @@ def replace_app(stock_raw: bytes, source_raw: bytes) -> bytes:
         raise ValueError("stock flash.bin has no app.bin entry")
     parsed = flash_directory_entry(app_entry)
     app_offset, app_size = parsed[2], parsed[3]
-    if len(source_app) > app_size:
-        raise ValueError(f"source app.bin ({len(source_app)}) exceeds V16 app.bin ({app_size})")
+    source_app = fit_source_app(source_app, app_size)
     replacement = source_app + b"\xff" * (app_size - len(source_app))
     area[app_offset : app_offset + app_size] = replacement
     flash_directory_write(app_entry, crc16(replacement))

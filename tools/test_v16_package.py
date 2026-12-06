@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from v16_package import extract_app, logical_image, product, replace_app, ufw_entries, ufw_entry
+from v16_package import extract_app, fit_source_app, logical_image, product, replace_app, ufw_entries, ufw_entry
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +32,13 @@ def main() -> None:
     boaro_app = extract_app(boaro)
     assert len(stock_app) == 597928
     assert len(boaro_app) == 581564
+    assert fit_source_app(b"payload" + b"\xff" * 100, 20) == b"payload"
+    try:
+        fit_source_app(b"x" * 21 + b"\xff" * 100, 20)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-padding bytes beyond the V16 entry were accepted")
 
     round_trip = replace_app(stock, stock)
     assert round_trip == stock, "stock round-trip changed bytes"
