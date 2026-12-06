@@ -11,6 +11,13 @@
 - I verified those files exist in the pinned `felucca-bsp` tree at `7a9d4da25e966b7635b6282f6da87025a4568e7e`.
 - The initial tarball checkout of `fm1-base` omitted the submodule contents, so `bsp/loader/*` was absent until the submodule tree was unpacked.
 
+## Build-mode inspection
+
+- `tools/build.py` documents four build modes: default target package, `--host`, `--web`, and `--rfm1`.
+- Its target path still calls `radio_units()` for the package build, and the code path is gated by the toolchain/platform, not by `ble` or `ble_central` being false.
+- `template/fm1.toml` and `docs/FIRMWARE-JSON.md` document `ble` and `ble_central` as feature flags, but not as a switch that disables the AC79 SDK requirement for the target build.
+- Existing examples in `fm1-base` use `--no-ble` to omit Bluetooth from the package metadata, but there is no documented radio-free target build mode that bypasses the AC79 SDK checkout entirely.
+
 ## BoarO configuration update
 
 - `template/fm1.toml` now sets `ble = false` and `ble_central = false` so the BoarO minimal firmware no longer requests the radio features.
@@ -26,8 +33,15 @@
 FileNotFoundError: [Errno 2] No such file or directory: '/root/fw-AC79_AIoT_SDK/include_lib'
 ```
 
+## Required SDK source and revision
+
+- The documented full SDK source is `https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git`.
+- The pinned revision in `tools/toolchain.lock` is `AC79NN_SDK_V1.2.1_2023-12-13` with commit `d179b4484759423312073f5fbb232501aa491047`.
+- `tools/setup_toolchain.sh` only checks out the three package files from that SDK; this environment does not have the complete checkout required by the target build.
+
 ## Conclusion
 
+- There is no documented no-radio build mode that avoids the full AC79 SDK for the target package build.
 - The loader-source blocker was real and is resolved by using the complete pinned `felucca-bsp` source tree.
-- The minimal no-radio BoarO build still requires a complete AC79 SDK checkout because the current target build path unconditionally consumes that SDK tree.
+- The minimal no-radio BoarO build still requires the full AC79 SDK checkout at the documented source and revision.
 - I did not invent, stub, or recreate any missing source files.
