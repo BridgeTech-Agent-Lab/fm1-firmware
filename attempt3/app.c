@@ -4,9 +4,9 @@
 #include <stddef.h>
 
 typedef struct {
-    double phase;
-    double frequency;
-    double envelope;
+    uint32_t phase;
+    uint32_t phase_increment;
+    uint32_t envelope;
     int note;
     int gate;
     uint8_t held[128];
@@ -15,19 +15,17 @@ typedef struct {
 
 static BoaroOscillator voice;
 
-static const double semitone_ratio[12] = {
-    1.0000000000, 1.0594630944, 1.1224620483, 1.1892071150,
-    1.2599210499, 1.3348398542, 1.4142135624, 1.4983070779,
-    1.5874010520, 1.6817928305, 1.7817974363, 1.8877486254
+/* Phase increments for C0 through B0 at 44.1 kHz, in a 32-bit phase space. */
+static const uint32_t semitone_increment[12] = {
+    1592507u, 1687203u, 1787529u, 1893821u,
+    2006434u, 2125742u, 2252146u, 2386065u,
+    2527948u, 2678268u, 2837526u, 3006254u
 };
 
-static double note_frequency(int note)
+static uint32_t note_phase_increment(int note)
 {
     int octave = note / 12;
-    double frequency = 16.3515978313 * semitone_ratio[note % 12];
-    while (octave-- > 0)
-        frequency *= 2.0;
-    return frequency;
+    return semitone_increment[note % 12] << octave;
 }
 
 static void note_event(int on, int note)
@@ -39,7 +37,7 @@ static void note_event(int on, int note)
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
         voice.note = note;
-        voice.frequency = note_frequency(note);
+        voice.phase_increment = note_phase_increment(note);
         voice.gate = 1;
     } else {
         size_t index = 0;
@@ -52,7 +50,7 @@ static void note_event(int on, int note)
         }
         if (voice.held_count) {
             voice.note = voice.held[voice.held_count - 1];
-            voice.frequency = note_frequency(voice.note);
+            voice.phase_increment = note_phase_increment(voice.note);
         } else {
             voice.note = -1;
             voice.gate = 0;
@@ -84,25 +82,20 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    const double sample_rate = 44100.0;
-    const double master = master_q12 / 4096.0;
+    const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
     drain_midi();
 
     for (uint32_t i = 0; i < n; ++i) {
-        double increment = voice.frequency / sample_rate;
-        double saw = 2.0 * voice.phase - 1.0;
-        voice.phase += increment;
-        if (voice.phase >= 1.0)
-            voice.phase -= 1.0;
+        int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
+        voice.phase += voice.phase_increment;
 
         if (voice.gate)
-            voice.envelope += (1.0 - voice.envelope) * (1.0 / (0.005 * sample_rate));
-        else
-            voice.envelope *= 1.0 - (1.0 / (0.030 * sample_rate));
+            voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
+        else if (voice.envelope > 0u)
+            voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
 
-        double output = saw * voice.envelope * master * 0.25;
-        double scaled = output * 8388607.0;
-        int32_t sample = (int32_t)(scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5);
+        int64_t scaled = (int64_t)saw * voice.envelope * master;
+        int32_t sample = (int32_t)((scaled * 256) / (65535 * 4096));
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
