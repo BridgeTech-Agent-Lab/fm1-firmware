@@ -1,0 +1,80 @@
+name: linux-community-firmware-build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/linux-community-firmware-build.yml"
+      - "docs/linux-community-firmware-build.md"
+
+jobs:
+  dinghy-build:
+    runs-on: ubuntu-24.04
+    env:
+      MVAVE_FM1_REF: 5607a600be7184f566dee46f0e53afb5595d0d48
+      DINGHY_REPO: https://github.com/zvenson/dinghy
+      DINGHY_REF: 14cda7a85d867d9fce7fdc1359b811866cad360e
+      DINGHY_NAME: dinghy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record build inputs
+        run: |
+          {
+            echo "## Linux community firmware build"
+            echo
+            echo "- repository: $GITHUB_REPOSITORY"
+            echo "- workflow ref: $GITHUB_REF"
+            echo "- mvave-fm1 reference revision: ${MVAVE_FM1_REF}"
+            echo "- Dinghy source revision: ${DINGHY_REF}"
+            echo "- documented source: ${DINGHY_REPO}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch vendor toolchain files
+        run: ./mvave-build.sh fetch-vendor
+
+      - name: Record vendor hashes
+        run: |
+          {
+            echo "### Vendor hashes"
+            sha256sum docker/vendor/*
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build Linux container image
+        run: ./mvave-build.sh image
+
+      - name: Clone Dinghy
+        run: |
+          ./mvave-build.sh clone "$DINGHY_NAME"
+          git -C "src/$DINGHY_NAME" fetch --depth 1 origin "$DINGHY_REF"
+          git -C "src/$DINGHY_NAME" checkout --detach "$DINGHY_REF"
+          git -C "src/$DINGHY_NAME" rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build Dinghy firmware
+        id: build
+        run: |
+          set -euo pipefail
+          ./mvave-build.sh build "$DINGHY_NAME"
+          artifact_path="out/$DINGHY_NAME"
+          fwsc="$(find "$artifact_path" -maxdepth 1 -name '*.fwsc' -type f | sort | head -1)"
+          if [ -z "$fwsc" ]; then
+            echo "No .fwsc artifact was produced" >&2
+            exit 1
+          fi
+          sha256sum "$fwsc" | tee "$RUNNER_TEMP/${DINGHY_NAME}.sha256"
+          {
+            echo "### Build result"
+            echo "- artifact: $(basename "$fwsc")"
+            echo "- sha256: $(cut -d' ' -f1 "$RUNNER_TEMP/${DINGHY_NAME}.sha256")"
+            echo "- path: $fwsc"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dinghy-fwsc
+          path: |
+            out/dinghy/*.fwsc
+            ${{ runner.temp }}/dinghy.sha256
