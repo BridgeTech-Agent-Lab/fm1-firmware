@@ -27,6 +27,14 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Check out fm1-base
+        uses: actions/checkout@v4
+        with:
+          repository: charlesvestal/fm1-base
+          ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+          path: fm1-base
+          fetch-depth: 1
+
       - name: Record build inputs
         run: |
           {
@@ -37,13 +45,16 @@ jobs:
             echo "- fm1-base source revision: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680"
             echo "- upstream repository: https://github.com/charlesvestal/fm1-base"
             echo "- build target: template"
+            echo "- working directory: fm1-base"
             echo "- tests: tests/run_tests.sh"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pin the Linux toolchain and SDK inputs
+        working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node,python,osv-scanner
 
       - name: Build unchanged fm1-base template
+        working-directory: fm1-base
         run: |
           set -euo pipefail
           .venv/bin/python tools/build.py template
@@ -61,6 +72,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run host and simulator tests
+        working-directory: fm1-base
         env:
           PYTHON: .venv/bin/python
         run: tests/run_tests.sh
@@ -70,5 +82,5 @@ jobs:
         with:
           name: fm1-base-template-fwsc
           path: |
-            template/build/*.fwsc
+            fm1-base/template/build/*.fwsc
             ${{ runner.temp }}/fm1-base-template.fwsc.sha256
