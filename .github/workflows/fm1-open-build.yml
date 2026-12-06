@@ -37,50 +37,82 @@ jobs:
       - name: Install documented PI32v2 toolchain
         run: |
           $ErrorActionPreference = 'Stop'
+          $installerUrl = 'https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe'
           $toolchainInstaller = Join-Path $env:TEMP '2.5.3.exe'
-          Invoke-WebRequest -Uri 'https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe' -OutFile $toolchainInstaller
-          & $toolchainInstaller /S
-          if (-not (Test-Path 'C:\JL\pi32\bin\clang.exe')) {
-            throw 'Documented JieLi toolchain installation did not produce C:\JL\pi32\bin\clang.exe'
+          $downloadResponse = $null
+          $downloadSucceeded = $false
+          try {
+            $downloadResponse = Invoke-WebRequest -Uri $installerUrl -OutFile $toolchainInstaller -PassThru
+            $downloadSucceeded = $true
+          } catch {
+            if ($_.Exception.Response) {
+              $downloadResponse = $_.Exception.Response
+            }
+            throw
+          } finally {
+            $downloadStatus = if ($null -ne $downloadResponse -and $downloadResponse.PSObject.Properties.Name -contains 'StatusCode') { [int]$downloadResponse.StatusCode } else { -1 }
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Installer download URL: $installerUrl"
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Installer HTTP result: $downloadStatus"
           }
-          $clangHash = (Get-FileHash -Algorithm SHA256 'C:\JL\pi32\bin\clang.exe').Hash.ToLowerInvariant()
-          if ($clangHash -ne 'd4bc97cf421c1ccc373dd8924ce88720ff7457b3f1478d15df4aeda6ae923bce') {
-            throw "Unexpected clang.exe hash: $clangHash"
+          if (-not (Test-Path $toolchainInstaller)) {
+            throw "Installer download failed: $toolchainInstaller was not created"
           }
-          Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Toolchain clang.exe SHA-256: $clangHash"
-
-      - name: Run unchanged firmware-only build
-        working-directory: fm1_open
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $env:FM1_PI32_TOOLCHAIN = 'C:\JL\pi32'
-          $logPath = Join-Path $env:GITHUB_WORKSPACE 'firmware-build.log'
-          & .\sdk\Build.ps1 -FirmwareOnly -Toolchain 'C:\JL\pi32' *>&1 | Tee-Object -FilePath $logPath
-          if (-not (Test-Path 'build\dx7\generated\FM1_OFFICIAL_OPEN.fwsc')) {
-            throw 'Build completed without producing build\\dx7\\generated\\FM1_OFFICIAL_OPEN.fwsc'
+          $installerStdout = Join-Path $env:GITHUB_WORKSPACE 'installer.stdout.txt'
+          $installerStderr = Join-Path $env:GITHUB_WORKSPACE 'installer.stderr.txt'
+          $installerProcess = Start-Process -FilePath $toolchainInstaller -ArgumentList '/S' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $installerStdout -RedirectStandardError $installerStderr
+          $installerExitCode = $installerProcess.ExitCode
+          Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Installer exit code: $installerExitCode"
+          if (Test-Path $installerStdout) {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Installer output (stdout):'
+            Get-Content $installerStdout | ForEach-Object { Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt $_ }
           }
-          $fwscHash = (Get-FileHash -Algorithm SHA256 'build\dx7\generated\FM1_OFFICIAL_OPEN.fwsc').Hash.ToLowerInvariant()
-          @"
-          Build log: $logPath
-          FWSC SHA-256: $fwscHash
-          "@ | Add-Content -Encoding ASCII $env:GITHUB_WORKSPACE/build-provenance.txt
+          if (Test-Path $installerStderr) {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Installer output (stderr):'
+            Get-Content $installerStderr | ForEach-Object { Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt $_ }
+          }
+          $createdDirectories = Get-ChildItem -Path 'C:\JL' -Directory -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          if ($createdDirectories) {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Directories under C:\JL:'
+            $createdDirectories | ForEach-Object { Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt $_ }
+          } else {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Directories under C:\JL: (none)'
+          }
+          $clangCandidates = Get-ChildItem -Path 'C:\JL' -Filter 'clang.exe' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          if ($clangCandidates) {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Discovered clang.exe paths:'
+            foreach ($clangPath in $clangCandidates) {
+              $clangHash = (Get-FileHash -Algorithm SHA256 $clangPath).Hash.ToLowerInvariant()
+              Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "$clangPath SHA-256: $clangHash"
+            }
+          } else {
+            Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt 'Discovered clang.exe paths: (none)'
+          }
+          $expectedClangPath = 'C:\JL\pi32\bin\clang.exe'
+          $expectedClangHash = 'd4bc97cf421c1ccc373dd8924ce88720ff7457b3f1478d15df4aeda6ae923bce'
+          if (-not (Test-Path $expectedClangPath)) {
+            throw "No matching compiler found: expected $expectedClangPath was not created by the documented toolchain installer"
+          }
+          $resolvedHash = (Get-FileHash -Algorithm SHA256 $expectedClangPath).Hash.ToLowerInvariant()
+          if ($resolvedHash -ne $expectedClangHash) {
+            throw "No matching compiler found: $expectedClangPath exists but SHA-256 $resolvedHash does not match documented hash $expectedClangHash"
+          }
+          Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Accepted compiler: $expectedClangPath"
+          Add-Content $env:GITHUB_WORKSPACE/build-provenance.txt "Accepted compiler SHA-256: $resolvedHash"
 
-      - name: Upload logs and fwsc artifact
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fm1-open-windows-build
-          path: |
-            build-provenance.txt
-            firmware-build.log
-            fm1_open/build/dx7/generated/FM1_OFFICIAL_OPEN.fwsc
-
-      - name: Summarize result
+      - name: Summarize diagnostic result
         if: always()
         run: |
-          $summary = @"
-          FM1 Open revision: 4c7496daac04a95ff10d1afdcc8f9ead2dbabc41
-          Toolchain: JieLi Windows toolchain 2.5.3 / PI32v2 clang 4.0.1
-          Build command: .\sdk\Build.ps1 -FirmwareOnly -Toolchain 'C:\JL\pi32'
-          "@
-          $summary | Set-Content -Encoding ASCII $env:GITHUB_STEP_SUMMARY
+          $summary = Get-Content $env:GITHUB_WORKSPACE/build-provenance.txt -ErrorAction SilentlyContinue
+          if ($summary) {
+            $summary | Set-Content -Encoding ASCII $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-open-windows-build-diagnostics
+          path: |
+            build-provenance.txt
+            installer.stdout.txt
+            installer.stderr.txt
