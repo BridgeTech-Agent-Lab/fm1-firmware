@@ -97,7 +97,7 @@ jobs:
               raise SystemExit(f"metadata update count was {counts}, expected 6")
           path.write_text(text)
           PY
-          .venv/bin/python tools/build.py v16-boaro --no-ble
+          (cd fm1-base && .venv/bin/python tools/build.py v16-boaro --no-ble)
 
       - name: Run V16-slot host smoke test
         working-directory: fm1-base
