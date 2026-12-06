@@ -34,6 +34,7 @@ jobs:
           ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
           path: fm1-base
           fetch-depth: 1
+          submodules: recursive
 
       - name: Record build inputs
         working-directory: fm1-base
@@ -49,6 +50,12 @@ jobs:
             echo "- working directory: fm1-base"
             echo "- tests: tests/run_tests.sh"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify loader sources
+        working-directory: fm1-base
+        run: |
+          test -f bsp/loader/crt0_ldr.S
+          test -f bsp/loader/loader.c
 
       - name: Install uv
         working-directory: fm1-base
