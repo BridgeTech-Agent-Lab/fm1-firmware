@@ -1,0 +1,15 @@
+# Attempt 3: one BoarO oscillator in the fm1-base host simulator.
+wait 100
+expect app_name 9
+midi 90 3C 64
+wait 100
+expect note 60
+expect held 1
+wav oscillator.wav
+wait 150
+wavstop
+expect peak_db_min -40
+midi 80 3C 00
+wait 150
+expect note -1
+expect held 0
