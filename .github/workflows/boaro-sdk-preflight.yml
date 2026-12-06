@@ -1,0 +1,154 @@
+name: boaro-sdk-preflight
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/boaro-sdk-preflight.yml"
+      - "docs/boaro-target-blocker.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk-preflight:
+    name: Verify AC79 SDK acquisition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SDK_URL: https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git
+      SDK_REVISION: AC79NN_SDK_V1.2.1_2023-12-13
+      SDK_COMMIT: d179b4484759423312073f5fbb232501aa491047
+      SDK_DIR: AC79_SDK
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Acquire and verify SDK
+        id: preflight
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          workdir="$RUNNER_TEMP/boaro-sdk-preflight"
+          sdk_root="$workdir/sdk"
+          report="$workdir/verification-report.md"
+          manifest="$workdir/manifest.sha256"
+          mkdir -p "$sdk_root"
+
+          status=0
+          failure_reason=""
+          git_output="$workdir/git-output.log"
+
+          {
+            echo "## BoarO AC79 SDK preflight"
+            echo
+            echo "- repository: $GITHUB_REPOSITORY"
+            echo "- workflow ref: $GITHUB_REF"
+            echo "- SDK source URL: $SDK_URL"
+            echo "- SDK revision: $SDK_REVISION"
+            echo "- SDK commit: $SDK_COMMIT"
+            echo ""
+          } > "$report"
+
+          if ! git -C "$sdk_root" init -q; then
+            failure_reason="git init failed"
+            status=1
+          fi
+
+          if [ "$status" -eq 0 ]; then
+            if ! git -C "$sdk_root" remote add origin "$SDK_URL" >"$git_output" 2>&1; then
+              failure_reason="git remote add failed: $(cat "$git_output")"
+              status=1
+            fi
+          fi
+
+          if [ "$status" -eq 0 ]; then
+            if ! git -C "$sdk_root" fetch --no-tags --depth 1 origin "$SDK_COMMIT" >"$git_output" 2>&1; then
+              failure_reason="git fetch failed: $(cat "$git_output")"
+              status=1
+            fi
+          fi
+
+          if [ "$status" -eq 0 ]; then
+            if ! git -C "$sdk_root" checkout --detach FETCH_HEAD >"$git_output" 2>&1; then
+              failure_reason="git checkout failed: $(cat "$git_output")"
+              status=1
+            fi
+          fi
+
+          if [ "$status" -eq 0 ]; then
+            checked_head="$(git -C "$sdk_root" rev-parse HEAD)"
+            if [ "$checked_head" != "$SDK_COMMIT" ]; then
+              failure_reason="checked-out HEAD mismatch: expected $SDK_COMMIT, got $checked_head"
+              status=1
+            fi
+          fi
+
+          if [ "$status" -eq 0 ]; then
+            if [ ! -d "$sdk_root/$SDK_DIR/include_lib" ]; then
+              failure_reason="missing include_lib; SDK contents: $(find "$sdk_root/$SDK_DIR" -maxdepth 2 -mindepth 1 | sort | tr '\n' ' ')"
+              status=1
+            fi
+          fi
+
+          {
+            echo "### Result"
+            if [ "$status" -eq 0 ]; then
+              echo "- commit verification: success"
+              echo "- include_lib verification: success"
+            else
+              echo "- commit verification: failure"
+              echo "- include_lib verification: failure or not reached"
+              echo "- failure reason: $failure_reason"
+            fi
+            echo
+            echo "### SDK metadata"
+            echo "- source URL: $SDK_URL"
+            echo "- revision: $SDK_REVISION"
+            echo "- commit: $SDK_COMMIT"
+            echo
+            echo "### Directory listing"
+            if [ -d "$sdk_root/$SDK_DIR" ]; then
+              find "$sdk_root/$SDK_DIR" -maxdepth 2 | sort
+            else
+              echo "$SDK_DIR not present"
+            fi
+            echo
+            echo "### Manifest"
+            if [ "$status" -eq 0 ]; then
+              find "$sdk_root/$SDK_DIR" -type f -print0 | sort -z | xargs -0 sha256sum > "$manifest"
+              cat "$manifest"
+            else
+              echo "manifest not generated"
+            fi
+          } >> "$report"
+
+          if [ ! -f "$manifest" ]; then
+            printf 'manifest not generated\n' > "$manifest"
+          fi
+
+          cp "$report" "$GITHUB_WORKSPACE/boaro-sdk-preflight-report.md"
+          cp "$manifest" "$GITHUB_WORKSPACE/boaro-sdk-preflight-manifest.sha256"
+
+          if [ "$status" -ne 0 ]; then
+            cat "$report"
+            exit "$status"
+          fi
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boaro-sdk-preflight
+          path: |
+            boaro-sdk-preflight-report.md
+            boaro-sdk-preflight-manifest.sha256
+          if-no-files-found: error
