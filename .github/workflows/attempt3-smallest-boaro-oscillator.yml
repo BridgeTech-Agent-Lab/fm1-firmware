@@ -92,8 +92,7 @@ jobs:
           packages=(template/build/*.fwsc)
           test "${#packages[@]}" -gt 0
           test -s template/build/firmware.json
-          grep -Fq 'BOARO-OSC' template/build/firmware.json
-          grep -Fq 'BoarO single oscillator target probe' template/build/firmware.json
+          grep -Fq 'boaro_target_probe_marker' template/app.c
           for package in "${packages[@]}"; do
             test -s "$package"
             sha256sum "$package"

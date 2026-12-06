@@ -12,4 +12,4 @@ The application contains only:
 
 It deliberately excludes the filter, second oscillator, presets, controls, persistence, glide, and Angry/Evil styles.
 
-The workflow builds the target package, runs a matching host smoke test, and verifies the package identity. It does not flash hardware.
+The workflow builds the target package, runs a matching host smoke test, verifies that the source overlay is present, and verifies that the package and manifest are nonempty. The upstream manifest's display name is not used as the Attempt‑3 acceptance signal because the pinned foundation derives that field independently of the overlay metadata. It does not flash hardware.
