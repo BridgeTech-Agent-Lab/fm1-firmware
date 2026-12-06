@@ -21,6 +21,8 @@ jobs:
     name: fm1-base build
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      AC79_SDK: ${{ github.workspace }}/fw-AC79_AIoT_SDK
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +38,14 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
+      - name: Check out the pinned AC79 SDK
+        uses: actions/checkout@v4
+        with:
+          repository: Jieli-Tech/fw-AC79_AIoT_SDK
+          ref: d179b4484759423312073f5fbb232501aa491047
+          path: fw-AC79_AIoT_SDK
+          fetch-depth: 1
+
       - name: Record build inputs
         working-directory: fm1-base
         run: |
@@ -48,6 +58,7 @@ jobs:
             echo "- upstream repository: https://github.com/charlesvestal/fm1-base"
             echo "- build target: template"
             echo "- working directory: fm1-base"
+            echo "- AC79_SDK: $AC79_SDK"
             echo "- tests: tests/run_tests.sh"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -57,13 +68,20 @@ jobs:
           test -f bsp/loader/crt0_ldr.S
           test -f bsp/loader/loader.c
 
+      - name: Verify AC79 SDK layout
+        run: |
+          test -d "$AC79_SDK/include_lib"
+          test -f "$AC79_SDK/cpu/wl82/tools/uboot.boot"
+          test -f "$AC79_SDK/cpu/wl82/tools/cfg_tool.bin"
+          test -f "$AC79_SDK/cpu/wl82/tools/cfg/eq_cfg_hw.bin"
+
       - name: Install uv
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only uv
 
       - name: Pin the Linux toolchain and SDK inputs
         working-directory: fm1-base
-        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node,python,osv-scanner
+        run: tools/setup_toolchain.sh --only jieli,node,python,osv-scanner
 
       - name: Build unchanged fm1-base template
         working-directory: fm1-base
