@@ -14,11 +14,20 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       MVAVE_FM1_REF: 5607a600be7184f566dee46f0e53afb5595d0d48
+      MVAVE_FM1_REPO: https://github.com/maxfridbe/mvave-fm1
       DINGHY_REPO: https://github.com/zvenson/dinghy
       DINGHY_REF: 14cda7a85d867d9fce7fdc1359b811866cad360e
       DINGHY_NAME: dinghy
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check out mvave-fm1 reference
+        uses: actions/checkout@v4
+        with:
+          repository: maxfridbe/mvave-fm1
+          ref: ${{ env.MVAVE_FM1_REF }}
+          path: mvave-fm1
+          fetch-depth: 1
 
       - name: Record build inputs
         run: |
@@ -33,9 +42,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fetch vendor toolchain files
+        working-directory: mvave-fm1
         run: ./mvave-build.sh fetch-vendor
 
       - name: Record vendor hashes
+        working-directory: mvave-fm1
         run: |
           {
             echo "### Vendor hashes"
@@ -43,9 +54,11 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build Linux container image
+        working-directory: mvave-fm1
         run: ./mvave-build.sh image
 
       - name: Clone Dinghy
+        working-directory: mvave-fm1
         run: |
           ./mvave-build.sh clone "$DINGHY_NAME"
           git -C "src/$DINGHY_NAME" fetch --depth 1 origin "$DINGHY_REF"
@@ -53,7 +66,7 @@ jobs:
           git -C "src/$DINGHY_NAME" rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build Dinghy firmware
-        id: build
+        working-directory: mvave-fm1
         run: |
           set -euo pipefail
           ./mvave-build.sh build "$DINGHY_NAME"
@@ -76,5 +89,5 @@ jobs:
         with:
           name: dinghy-fwsc
           path: |
-            out/dinghy/*.fwsc
+            mvave-fm1/out/dinghy/*.fwsc
             ${{ runner.temp }}/dinghy.sha256
