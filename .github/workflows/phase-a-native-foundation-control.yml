@@ -74,8 +74,12 @@ jobs:
           host_bin="template/build/host/template_host"
           test -x "$host_bin"
           cat > template/build/native-foundation-smoke.txt <<'EOF'
-          wait 20
           wav native-foundation-smoke.wav
+          midi 90 3C 64
+          wait 200
+          midi 80 3C 00
+          wait 150
+          wavstop
           EOF
           "$host_bin" template/build/native-foundation-smoke.txt template/build/host
           test -s template/build/host/native-foundation-smoke.wav
@@ -100,6 +104,12 @@ jobs:
           package = next(Path("template/build").glob("*.fwsc"))
           manifest = next(Path("template/build").glob("firmware*.json"))
           data = json.loads(manifest.read_text())
+          wav = Path("template/build/host/native-foundation-smoke.wav")
+          import wave
+          with wave.open(str(wav), "rb") as stream:
+              frames = stream.readframes(stream.getnframes())
+              assert stream.getnframes() > 0, "native smoke WAV has no PCM frames"
+              assert any(frames), "native smoke WAV contains only silence"
           evidence = Path("native-foundation-evidence.txt")
           evidence.write_text(
               f"fm1_base_revision {__import__('os').environ['FM1_BASE_REF']}\n"
@@ -110,6 +120,8 @@ jobs:
               f"manifest_id {data.get('id')}\n"
               f"manifest_product {data.get('product')}\n"
               f"manifest_firmware_name {data.get('name')}\n"
+              f"host_smoke_wav_bytes {wav.stat().st_size}\n"
+              f"host_smoke_pcm_bytes {len(frames)}\n"
               "native_fm1_base_packaging true\n"
               "stock_v16_payload_transplant false\n"
               "host_smoke_passed true\n"
