@@ -1,0 +1,29 @@
+# Shared FM-1 target profile.
+#
+# FM-1_016 is the stock V16 reference package, not a compiler/runtime
+# identifier. Community development builds retain their own package identity;
+# this profile describes the hardware and stock layout they must respect.
+
+name = "fm1-v16"
+foundation_repository = "https://github.com/charlesvestal/fm1-base"
+foundation_revision = "4860f8cd8ae671a8f69cccf279fbc1c2dc475680"
+stock_package_identity = "FM-1_016"
+stock_package_sha256 = "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5"
+
+# Current bench unit.
+bench_unit_id = "4150354433333615"
+bench_flash_id = "0x856014"
+chip_key = "0x980F"
+flash_bytes = 1048576
+
+# Verified stock V16 application interval, half-open.
+app_start = "0x004000"
+app_end = "0x0A9000"
+
+# The recovery layer is kept outside the product application.
+boot_start = "0x000000"
+boot_end = "0x004000"
+factory_start = "0x0FF000"
+factory_end = "0x100000"
+preserve_bootloader = true
+preserve_factory_area = true

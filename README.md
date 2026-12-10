@@ -1,8 +1,8 @@
 # FM-1 Firmware
 
-NOTICE: project on indefinite (if not permanent) hold. This is considered a failed project. See [POST-MORTEM](boaro-postmortem.md)
+Status: active recovery and foundation-correction work. The first BoarO hardware candidate was rejected after recovery, and the target-foundation and hardware-flash gates are being rebuilt from that evidence. See [post-mortem](boaro-postmortem.md) and the [hardware-flash safety gates](docs/boaro-hardware-flash-safety-gates.md).
 
-BoarO is the first instrument built on the shared FM-1 event and audio framework. Phase 2 runs on a Linux host. Recall Toro, Tuba or Bass while playing a monophonic line, or edit Variable and return to those settings after another recall. Live Filter and MASTER stay under player control in all four modes.
+BoarO is the first instrument built on the shared FM-1 event and audio framework. The host prototype is complete; target-foundation correction precedes another hardware candidate. The reusable architecture is intentionally small: shared event/audio code, product-specific instruments, and one pinned FM-1 target profile.
 
 ## Open the BoarO panel
 
@@ -69,6 +69,8 @@ sha256sum build/reference/boaro-probe.wav
 | --- | --- |
 | `framework/instrument.{h,c}` | Shared, versioned render contract and validation of sample-offset events |
 | `products/boaro/` | Logical control schema, preset and Variable state, mono synthesis and pickup |
+| `targets/fm1-v16/profile.toml` | Pinned FM-1 foundation, stock V16 reference, hardware and protected-range facts |
+| `platform/fm1/` | Target-toolchain and FM-1 boundary work; no second application HAL |
 | `tools/boaro_probe.c` | Host score renderer and interactive panel event dispatcher |
 | `tools/boaro_panel.py`, `tools/boaro_session.py` | Graphical host panel and its connection to a native BoarO voice |
 | `tests/host/` | Original framework, state and signal fixtures |

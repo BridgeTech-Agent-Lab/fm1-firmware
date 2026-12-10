@@ -1,6 +1,16 @@
 # Instrument architecture and BoarO assumptions
 
-The reusable unit is an instrument that consumes timed events and renders mono audio into a caller-owned buffer. A host harness can exercise this interface with synthetic notes and controls. A future FM-1 adapter can deliver the same events at the same sample frames. Each instrument owns its voice and its musical state. A second instrument can reuse the event scheduler without taking a dependency on BoarO's synthesis choices.
+The reusable unit is an instrument that consumes timed events and renders mono audio into a caller-owned buffer. A host harness can exercise this interface with synthetic notes and controls. The FM-1 target adapter delivers the same events at the same sample frames. Each instrument owns its voice and its musical state. A second instrument can reuse the event scheduler without taking a dependency on BoarO's synthesis choices.
+
+## Deliberately small software architecture
+
+The project has three layers:
+
+1. **Shared framework** — `framework/` contains the event and audio contract. It must not know whether the instrument is BoarO, Killer Bee or a future product.
+2. **Product instruments** — `products/<instrument>/` contains the voice, controls, presets and product-local state. BoarO is the first product; Killer Bee should become a sibling, not a fork of the target layer.
+3. **One FM-1 target boundary** — `platform/fm1/` and [`targets/fm1-v16/profile.toml`](../targets/fm1-v16/profile.toml) describe the pinned target build and the stock V16 reference. Display, MIDI, audio, persistence, packaging and recovery belong at this boundary or in the upstream foundation.
+
+The project does not need a custom bootloader, a second hardware abstraction layer, or a general-purpose product framework before BoarO is proven. Host tests stay fast and reusable; target builds stay pinned; hardware-flash safety gates remain a separate procedure.
 
 ## Render one block
 
