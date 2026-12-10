@@ -55,10 +55,12 @@ to the V16 memory/data layout.
 ### Important address distinction
 
 `fm1-base`'s `app_end` is not the end of the entire V16 `flash.bin`. Its
-default `0x93000` setting produces an `app.bin` of `581,564` bytes. The official
-V16 `app.bin` is `597,928` bytes; using the pinned linker formula, that maps to
-an `app_end` of `0x97000`. The V16 `flash.bin` itself continues to `0xA9000`
-because it contains later V16 data and firmware regions.
+default `0x93000` setting produces an `app.bin` slot of `581,564` bytes. Setting
+`app_end` to `0x97000` produces the V16-sized linker slot; the generated image
+may contain a small trailing padding difference, which the adapter may trim
+only when it is all `0xFF`. The official V16 `app.bin` entry is `597,928` bytes.
+The V16 `flash.bin` itself continues to `0xA9000` because it contains later
+V16 data and firmware regions.
 
 The repository had incorrectly treated `0xA9000` as both values. Attempt 7
 corrects this by building with `app_end = 0x97000` while retaining

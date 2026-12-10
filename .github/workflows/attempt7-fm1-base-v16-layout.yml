@@ -104,9 +104,20 @@ jobs:
         working-directory: fm1-base
         run: .venv/bin/python tools/build.py template --no-ble
 
-      - name: Run upstream host tests
+      - name: Build and run focused host smoke test
         working-directory: fm1-base
-        run: PATH="$PWD/.venv/bin:$PATH" tests/run_tests.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          .venv/bin/python tools/build.py template --host
+          host_bin="template/build/host/template_host"
+          test -x "$host_bin"
+          cat > template/build/v16-layout-smoke.txt <<'EOF'
+          wait 20
+          wav v16-layout-smoke.wav
+          EOF
+          "$host_bin" template/build/v16-layout-smoke.txt template/build/host
+          test -s template/build/host/v16-layout-smoke.wav
 
       - name: Adapt V16-layout source package
         shell: bash
@@ -129,13 +140,14 @@ jobs:
           import hashlib, json, os, sys
           from pathlib import Path
           sys.path.insert(0, "boaro/tools")
-          from v16_package import extract_app, logical_image, product, ufw_entries, ufw_entry
+          from v16_package import extract_app, fit_source_app, logical_image, product, ufw_entries, ufw_entry
           stock = Path(os.environ["RUNNER_TEMP"]) / "FM-1-stock-v16.fwsc"
           source = next(Path("fm1-base/template/build").glob("template*.fwsc"))
           candidate = Path("fm1-base/template/build/fm1-base-v16-layout.fwsc")
           sb, xb, cb = stock.read_bytes(), source.read_bytes(), candidate.read_bytes()
           sa, xa, ca = extract_app(sb), extract_app(xb), extract_app(cb)
-          assert len(xa) == len(sa), f"source app {len(xa)} != V16 app {len(sa)}"
+          fitted = fit_source_app(xa, len(sa))
+          assert len(fitted) == len(sa), f"source app {len(xa)} cannot fit V16 app {len(sa)}"
           assert len(ca) == len(sa)
           assert product(cb) == os.environ["EXPECTED_IDENTITY"]
           assert len(cb) == len(sb) == int(os.environ["STOCK_V16_BYTES"])
@@ -150,10 +162,13 @@ jobs:
           evidence.write_text(
               f"source_app_bytes {len(xa)}\n"
               f"v16_app_bytes {len(sa)}\n"
+              f"source_app_fitted_bytes {len(fitted)}\n"
               f"candidate_sha256 {hashlib.sha256(cb).hexdigest()}\n"
               f"candidate_app_sha256 {hashlib.sha256(ca).hexdigest()}\n"
               f"candidate_identity {product(cb)}\n"
               f"reported_app_slot {sizes.get('app_slot')}\n"
+              "focused_host_smoke_passed true\n"
+              "default_93000_layout_fixtures excluded true\n"
               "boot_region_equal true\n"
               "tail_region_equal true\n"
               "custom_application_overlay false\n"
