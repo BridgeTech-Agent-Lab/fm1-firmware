@@ -27,3 +27,16 @@ key 20 up
 wait 100
 expect note -1
 expect held 0
+tap OCT+
+wait 30
+expect octave 1
+key 0 down 100 0
+wait 100
+expect note 65
+expect held 1
+key 0 up
+wait 100
+expect note -1
+tap OCT-
+wait 30
+expect octave 0

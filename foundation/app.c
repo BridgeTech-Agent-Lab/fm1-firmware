@@ -13,6 +13,9 @@ typedef struct {
     uint8_t held[128];
     uint32_t held_count;
     uint32_t touch_keys;
+    int16_t touch_notes[NKEYS];
+    int8_t octave;
+    uint32_t buttons;
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -81,19 +84,40 @@ static void drain_touch(void)
     uint32_t keys = touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k) {
         uint32_t bit = 1u << k;
-        int note = 53 + (int)k;
-        if ((keys & bit) && !(voice.touch_keys & bit))
+        int note = 53 + (int)k + 12 * voice.octave;
+        if ((keys & bit) && !(voice.touch_keys & bit)) {
+            voice.touch_notes[k] = (int16_t)note;
             note_event(1, note);
-        else if (!(keys & bit) && (voice.touch_keys & bit))
-            note_event(0, note);
+        } else if (!(keys & bit) && (voice.touch_keys & bit)) {
+            note_event(0, voice.touch_notes[k]);
+            voice.touch_notes[k] = -1;
+        }
     }
     voice.touch_keys = keys;
+}
+
+static void drain_buttons(void)
+{
+    uint32_t buttons = plat_buttons();
+    uint32_t pressed = buttons & ~voice.buttons;
+
+    if (pressed & (1u << B_OCTDN)) {
+        if (voice.octave > -2)
+            --voice.octave;
+    }
+    if (pressed & (1u << B_OCTUP)) {
+        if (voice.octave < 2)
+            ++voice.octave;
+    }
+    voice.buttons = buttons;
 }
 
 void app_init(void)
 {
     voice = (FoundationOscillator){0};
     voice.note = -1;
+    for (uint32_t k = 0; k < NKEYS; ++k)
+        voice.touch_notes[k] = -1;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -161,6 +185,9 @@ static void draw_ui(void)
     cv_text(218, 62, &FONT_XS, "%", C_WHITE);
 
     cv_text(8, 104, &FONT_XS, "KEYBED / MIDI READY", voice.gate ? C_HI : C_GRAY);
+    cv_text(184, 104, &FONT_XS, "OCT", C_GRAY);
+    foundation_int_text(voice.octave, value);
+    cv_text(210, 104, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
@@ -173,6 +200,7 @@ void app_frame(void)
 {
     touch_poll();
     drain_touch();
+    drain_buttons();
     draw_ui();
 }
 void app_input_only(void) {}
@@ -193,6 +221,8 @@ int app_expect(const char *what, int *got)
         *got = voice.note;
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
+    else if (same_text(what, "octave"))
+        *got = voice.octave;
     else if (same_text(what, "app_name"))
         *got = 10;
     else
