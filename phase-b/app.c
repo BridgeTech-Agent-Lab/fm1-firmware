@@ -118,6 +118,34 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 void app_panic(void) { app_init(); }
+
+static void draw_ui(void)
+{
+    char value[16];
+    int32_t note = voice.note;
+    uint32_t master = plat_master() * 100u / 4096u;
+
+    cv_begin(240, 135, C_BLACK);
+    cv_text(8, 8, &FONT_B, "BOARO", C_HI);
+    cv_text(8, 34, &FONT_XS, "NATIVE OSCILLATOR", C_WHITE);
+
+    cv_text(8, 62, &FONT_XS, "NOTE", C_GRAY);
+    if (note >= 0) {
+        int_text(note, value);
+        cv_text(48, 62, &FONT_B, value, C_HI);
+    } else {
+        cv_text(48, 62, &FONT_B, "--", C_DIM);
+    }
+
+    cv_text(128, 62, &FONT_XS, "MASTER", C_GRAY);
+    int_text((int32_t)master, value);
+    cv_text(188, 62, &FONT_B, value, C_HI);
+    cv_text(218, 62, &FONT_XS, "%", C_WHITE);
+
+    cv_text(8, 104, &FONT_XS, "KEYBED / MIDI READY", voice.gate ? C_HI : C_GRAY);
+    cv_blit(0, 0);
+}
+
 void app_ui_init(void)
 {
     touch_on(1);
@@ -127,6 +155,7 @@ void app_frame(void)
 {
     touch_poll();
     drain_touch();
+    draw_ui();
 }
 void app_input_only(void) {}
 void app_say(const char *a, const char *b) { (void)a; (void)b; }

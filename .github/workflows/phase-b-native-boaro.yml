@@ -141,6 +141,7 @@ jobs:
               "native_fm1_base_packaging true\n"
               "stock_v16_payload_transplant false\n"
               "phase_b_minimal_oscillator true\n"
+              "phase_c1_visible_ui true\n"
               "onboard_key_host_test true\n"
           )
           print(evidence.read_text())
