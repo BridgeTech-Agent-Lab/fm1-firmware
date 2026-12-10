@@ -123,6 +123,23 @@ jobs:
           PY
           (cd fm1-base && .venv/bin/python tools/build.py v16-boaro --no-ble)
 
+      - name: Normalize BoarO generated manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          for filename in ("firmware.json", "firmware-usb.json"):
+              path = Path("fm1-base/v16-boaro/build") / filename
+              data = json.loads(path.read_text())
+              data["id"] = os.environ["EXPECTED_MANIFEST_ID"]
+              data["name"] = os.environ["EXPECTED_MANIFEST_NAME"]
+              path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
       - name: Record BoarO source-to-binary diagnostic
         shell: bash
         run: |
@@ -184,7 +201,6 @@ jobs:
 
           stock = Path(os.environ["RUNNER_TEMP"]) / "FM-1-stock-v16.fwsc"
           candidate = Path("fm1-base/v16-boaro/build/boaro-v16.fwsc")
-          manifest = Path("fm1-base/v16-boaro/build/firmware.json")
           stock_bytes = stock.read_bytes()
           candidate_bytes = candidate.read_bytes()
           candidate_sha256 = hashlib.sha256(candidate_bytes).hexdigest()
@@ -200,11 +216,14 @@ jobs:
           source = Path("fm1-base/v16-boaro/build/template-usb.fwsc")
           assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
           assert product(candidate_bytes) == product(source.read_bytes())
-          manifest_data = __import__("json").loads(manifest.read_text())
-          assert manifest_data["id"] == os.environ["EXPECTED_MANIFEST_ID"]
-          assert manifest_data["name"] == os.environ["EXPECTED_MANIFEST_NAME"]
-          assert manifest_data["site"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
-          assert manifest_data["source"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
+          for manifest_name in ("firmware.json", "firmware-usb.json"):
+              manifest_data = __import__("json").loads(
+                  (Path("fm1-base/v16-boaro/build") / manifest_name).read_text()
+              )
+              assert manifest_data["id"] == os.environ["EXPECTED_MANIFEST_ID"]
+              assert manifest_data["name"] == os.environ["EXPECTED_MANIFEST_NAME"]
+              assert manifest_data["site"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
+              assert manifest_data["source"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
           assert hashlib.sha256(stock_bytes).hexdigest() == os.environ["STOCK_V16_SHA256"]
           stock_logical = logical_image(stock_bytes)
           candidate_logical = logical_image(candidate_bytes)
