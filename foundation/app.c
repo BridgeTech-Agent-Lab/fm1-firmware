@@ -33,24 +33,44 @@ static uint32_t note_phase_increment(int note)
     return semitone_increment[note % 12] << octave;
 }
 
+/* Return numerator / denominator in Q16.16 without 64-bit division. Both
+ * arguments are non-negative and numerator is no greater than denominator. */
+static uint32_t ratio_q16(uint32_t numerator, uint32_t denominator)
+{
+    uint32_t result = 0;
+
+    for (uint32_t bit = 0; bit < 16u; ++bit) {
+        numerator <<= 1;
+        result <<= 1;
+        if (numerator >= denominator) {
+            numerator -= denominator;
+            result |= 1u;
+        }
+    }
+    return result;
+}
+
 /* Fixed-point PolyBLEP correction for the saw discontinuity. The phase and
  * increment are Q0.32; the intermediate correction uses Q16.16. */
 static int32_t poly_blep(uint32_t phase, uint32_t increment)
 {
-    const int64_t one = 65536;
-    int64_t x, correction;
+    const uint32_t one = 65536u;
+    uint32_t x, square;
+    int32_t correction;
 
     if (!increment)
         return 0;
     if (phase < increment) {
-        x = ((int64_t)phase * one) / increment;
-        correction = 2 * x - (x * x) / one - one;
-        return (int32_t)((correction * 32768) / one);
+        x = ratio_q16(phase, increment);
+        square = (x * x) >> 16;
+        correction = (int32_t)(2u * x) - (int32_t)square - (int32_t)one;
+        return correction >> 1;
     }
     if (phase > 0xFFFFFFFFu - increment) {
-        x = ((int64_t)phase - 4294967296LL) * one / increment;
-        correction = (x * x) / one + 2 * x + one;
-        return (int32_t)((correction * 32768) / one);
+        x = ratio_q16(~phase + 1u, increment);
+        square = (x * x) >> 16;
+        correction = (int32_t)square - (int32_t)(2u * x) + (int32_t)one;
+        return correction >> 1;
     }
     return 0;
 }
