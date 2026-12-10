@@ -60,6 +60,10 @@ jobs:
           print(f"STOCK_V16_BYTES={profile['stock_package_bytes']}")
           print(f"FM1B_APP_END={profile['app_end']}")
           print(f"TARGET_ID_PREFIX={profile['development_id_prefix']}")
+          print(f"EXPECTED_PACKAGE_IDENTITY={profile['development_package_identity']}")
+          print(f"EXPECTED_MANIFEST_ID={profile['boaro_manifest_id']}")
+          print(f"EXPECTED_MANIFEST_NAME={profile['boaro_manifest_name']}")
+          print(f"REJECTED_CANDIDATE_SHA256={profile['rejected_candidate_sha256']}")
           PY
 
       - name: Set up uv
@@ -155,11 +159,22 @@ jobs:
 
           stock = Path(os.environ["RUNNER_TEMP"]) / "FM-1-stock-v16.fwsc"
           candidate = Path("fm1-base/v16-boaro/build/boaro-v16.fwsc")
+          manifest = Path("fm1-base/v16-boaro/build/firmware.json")
           stock_bytes = stock.read_bytes()
           candidate_bytes = candidate.read_bytes()
+          candidate_sha256 = hashlib.sha256(candidate_bytes).hexdigest()
+          assert candidate_sha256 != os.environ["REJECTED_CANDIDATE_SHA256"], (
+              "candidate matches a previously boot-failed image"
+          )
           assert len(candidate_bytes) == len(stock_bytes) == int(os.environ["STOCK_V16_BYTES"])
           source = Path("fm1-base/v16-boaro/build/template-usb.fwsc")
+          assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
           assert product(candidate_bytes) == product(source.read_bytes())
+          manifest_data = __import__("json").loads(manifest.read_text())
+          assert manifest_data["id"] == os.environ["EXPECTED_MANIFEST_ID"]
+          assert manifest_data["name"] == os.environ["EXPECTED_MANIFEST_NAME"]
+          assert manifest_data["site"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
+          assert manifest_data["source"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
           assert hashlib.sha256(stock_bytes).hexdigest() == os.environ["STOCK_V16_SHA256"]
           stock_logical = logical_image(stock_bytes)
           candidate_logical = logical_image(candidate_bytes)
@@ -174,7 +189,7 @@ jobs:
           assert candidate_logical[co + 0xA9000:co + cs] == stock_logical[so + 0xA9000:so + ss]
           assert len(extract_app(candidate_bytes)) > 0
           print("V16 candidate checks passed")
-          print("candidate_sha256", hashlib.sha256(candidate_bytes).hexdigest())
+          print("candidate_sha256", candidate_sha256)
           print("candidate_app_sha256", hashlib.sha256(extract_app(candidate_bytes)).hexdigest())
           PY
 

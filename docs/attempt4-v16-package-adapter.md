@@ -13,6 +13,19 @@ identity into the package wrapper.
 
 It performs no device I/O.
 
+## Candidate safety gates
+
+The CI candidate check is intentionally stricter than the structural package
+test. It rejects:
+
+- the SHA-256 of the previously flashed image that failed to boot;
+- an unexpected package identity;
+- generic `template`/`fm1-base` manifest identity instead of BoarO; or
+- a manifest whose source and site do not point to this repository.
+
+A package that passes these checks is still only an offline candidate. It does
+not authorize flashing or prove that the application boots on hardware.
+
 ## Offline tests
 
 `tools/test_v16_package.py` passed against the saved official V16 package and
