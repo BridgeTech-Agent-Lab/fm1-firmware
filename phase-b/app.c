@@ -119,6 +119,24 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void app_panic(void) { app_init(); }
 
+static void boaro_int_text(int32_t value, char *out)
+{
+    char digits[12];
+    int count = 0;
+    uint32_t magnitude = (uint32_t)(value < 0 ? -value : value);
+
+    do {
+        digits[count++] = (char)('0' + magnitude % 10u);
+        magnitude /= 10u;
+    } while (magnitude && count < (int)sizeof digits);
+
+    if (value < 0)
+        *out++ = '-';
+    while (count)
+        *out++ = digits[--count];
+    *out = 0;
+}
+
 static void draw_ui(void)
 {
     char value[16];
@@ -131,14 +149,14 @@ static void draw_ui(void)
 
     cv_text(8, 62, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
-        int_text(note, value);
+        boaro_int_text(note, value);
         cv_text(48, 62, &FONT_B, value, C_HI);
     } else {
         cv_text(48, 62, &FONT_B, "--", C_DIM);
     }
 
     cv_text(128, 62, &FONT_XS, "MASTER", C_GRAY);
-    int_text((int32_t)master, value);
+    boaro_int_text((int32_t)master, value);
     cv_text(188, 62, &FONT_B, value, C_HI);
     cv_text(218, 62, &FONT_XS, "%", C_WHITE);
 
