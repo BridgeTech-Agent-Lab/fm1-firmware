@@ -64,6 +64,7 @@ jobs:
           print(f"EXPECTED_MANIFEST_ID={profile['boaro_manifest_id']}")
           print(f"EXPECTED_MANIFEST_NAME={profile['boaro_manifest_name']}")
           print(f"REJECTED_CANDIDATE_SHA256={profile['rejected_candidate_sha256']}")
+          print(f"REJECTED_CANDIDATE_APP_SHA256={profile['rejected_candidate_app_sha256']}")
           PY
 
       - name: Set up uv
@@ -166,6 +167,11 @@ jobs:
           assert candidate_sha256 != os.environ["REJECTED_CANDIDATE_SHA256"], (
               "candidate matches a previously boot-failed image"
           )
+          candidate_app = extract_app(candidate_bytes)
+          candidate_app_sha256 = hashlib.sha256(candidate_app).hexdigest()
+          assert candidate_app_sha256 != os.environ["REJECTED_CANDIDATE_APP_SHA256"], (
+              "candidate application payload matches a previously boot-failed image"
+          )
           assert len(candidate_bytes) == len(stock_bytes) == int(os.environ["STOCK_V16_BYTES"])
           source = Path("fm1-base/v16-boaro/build/template-usb.fwsc")
           assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
@@ -187,10 +193,10 @@ jobs:
           co, cs = candidate_flash[4], candidate_flash[5]
           assert candidate_logical[co:co + 0x4000] == stock_logical[so:so + 0x4000]
           assert candidate_logical[co + 0xA9000:co + cs] == stock_logical[so + 0xA9000:so + ss]
-          assert len(extract_app(candidate_bytes)) > 0
+          assert len(candidate_app) > 0
           print("V16 candidate checks passed")
           print("candidate_sha256", candidate_sha256)
-          print("candidate_app_sha256", hashlib.sha256(extract_app(candidate_bytes)).hexdigest())
+          print("candidate_app_sha256", candidate_app_sha256)
           PY
 
       - name: Upload V16 evidence

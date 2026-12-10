@@ -19,6 +19,7 @@ boaro_manifest_name = "BoarO"
 # Known unsafe historical candidate. It boot-failed on the bench unit and
 # must never pass the candidate gate again, even if its structural checks pass.
 rejected_candidate_sha256 = "7610a6d4312924dacb8dfe63c939f3276600aae485360842126eb0e014761f1b"
+rejected_candidate_app_sha256 = "ff359231b0c02246acaeb92d2327b6f247db6330b68c7e09ed902d5c8840d7aa"
 
 # Current bench unit.
 bench_unit_id = "4150354433333615"

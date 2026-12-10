@@ -19,6 +19,7 @@ The CI candidate check is intentionally stricter than the structural package
 test. It rejects:
 
 - the SHA-256 of the previously flashed image that failed to boot;
+- an application payload whose SHA-256 matches the previously flashed image;
 - an unexpected package identity;
 - generic `template`/`fm1-base` manifest identity instead of BoarO; or
 - a manifest whose source and site do not point to this repository.
