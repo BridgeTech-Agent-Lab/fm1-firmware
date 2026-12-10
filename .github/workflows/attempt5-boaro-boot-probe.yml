@@ -121,13 +121,15 @@ jobs:
               raise SystemExit(f"metadata update count was {counts}, expected 6")
           path.write_text(text)
           PY
-          (cd fm1-base && .venv/bin/python tools/build.py boot-probe --no-ble)
+          (cd fm1-base && .venv/bin/python tools/build.py boot-probe --no-ble) \
+            2>&1 | tee "$RUNNER_TEMP/boot-probe-target-build.log"
 
       - name: Run boot-probe host test
         working-directory: fm1-base
         run: |
           set -euo pipefail
-          .venv/bin/python tools/build.py boot-probe --host
+          .venv/bin/python tools/build.py boot-probe --host \
+            2>&1 | tee "$RUNNER_TEMP/boot-probe-host-build.log"
           host_bin="$(find boot-probe/build/host -maxdepth 1 -type f -perm -111 -name '*_host' -print -quit)"
           test -n "$host_bin"
           "$host_bin" boot-probe/tests/basic.txt boot-probe/build/host
@@ -246,4 +248,6 @@ jobs:
           path: |
             fm1-base/boot-probe/build/**/*
             ${{ runner.temp }}/FM-1-stock-v16.fwsc
+            ${{ runner.temp }}/boot-probe-target-build.log
+            ${{ runner.temp }}/boot-probe-host-build.log
           if-no-files-found: warn
