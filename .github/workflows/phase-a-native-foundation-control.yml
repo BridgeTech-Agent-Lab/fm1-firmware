@@ -91,7 +91,7 @@ jobs:
           test "${#packages[@]}" -eq 1
           test "${#manifests[@]}" -gt 0
           test -s "${packages[0]}"
-          test -s template/build/native-foundation-smoke.wav
+          test -s template/build/host/native-foundation-smoke.wav
           python3 - <<'PY'
           import hashlib
           import json
