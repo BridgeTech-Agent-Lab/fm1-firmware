@@ -1,0 +1,9 @@
+# BoarO boot probe: silence, green screen, and no MIDI or oscillator path.
+wait 100
+expect app_name 16
+expect boot_probe 1
+wait 100
+expect rendered 1
+wav boot-probe.wav
+wait 100
+wavstop

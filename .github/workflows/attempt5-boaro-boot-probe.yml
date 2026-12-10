@@ -1,0 +1,249 @@
+name: attempt-5-boaro-boot-probe
+
+on:
+  push:
+    paths:
+      - "attempt5/**"
+      - "tools/v16_package.py"
+      - "targets/fm1-v16/profile.toml"
+      - ".github/workflows/attempt5-boaro-boot-probe.yml"
+      - "docs/attempt5-boaro-boot-probe.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Build BoarO boot probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FM1_BASE_REF: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: boaro
+          persist-credentials: false
+
+      - name: Check out pinned fm1-base recursively
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: charlesvestal/fm1-base
+          ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+          path: fm1-base
+          persist-credentials: false
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Load shared FM-1 target profile
+        working-directory: boaro
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os
+          import tomllib
+          from pathlib import Path
+
+          profile = tomllib.loads(Path("targets/fm1-v16/profile.toml").read_text())
+          assert profile["foundation_revision"] == os.environ["FM1_BASE_REF"]
+          assert profile["bench_flash_id"] == "0x856014"
+          assert profile["chip_key"] == "0x980F"
+          print(f"STOCK_V16_URL={profile['stock_package_url']}")
+          print(f"STOCK_V16_SHA256={profile['stock_package_sha256']}")
+          print(f"STOCK_V16_BYTES={profile['stock_package_bytes']}")
+          print(f"FM1B_APP_END={profile['app_end']}")
+          print(f"TARGET_ID_PREFIX={profile['development_id_prefix']}")
+          print(f"EXPECTED_PACKAGE_IDENTITY={profile['development_package_identity']}")
+          print(f"EXPECTED_MANIFEST_ID={profile['boaro_manifest_id']}")
+          print(f"EXPECTED_MANIFEST_NAME={profile['boaro_manifest_name']}")
+          print(f"REJECTED_CANDIDATE_SHA256={profile['rejected_candidate_sha256']}")
+          print(f"REJECTED_CANDIDATE_APP_SHA256={profile['rejected_candidate_app_sha256']}")
+          PY
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+
+      - name: Install locked host dependencies
+        working-directory: fm1-base
+        run: uv sync --frozen --group extras
+
+      - name: Install pinned target dependencies
+        working-directory: fm1-base
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
+
+      - name: Download and verify official V16 template
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --connect-timeout 15 "$STOCK_V16_URL" -o "$RUNNER_TEMP/FM-1-stock-v16.fwsc"
+          printf '%s  %s\n' "$STOCK_V16_SHA256" "$RUNNER_TEMP/FM-1-stock-v16.fwsc" | sha256sum -c -
+
+      - name: Overlay and build boot probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a fm1-base/template fm1-base/boot-probe
+          cp boaro/attempt5/app.c fm1-base/boot-probe/app.c
+          cp boaro/attempt5/app.h fm1-base/boot-probe/app.h
+          cp boaro/attempt5/basic.txt fm1-base/boot-probe/tests/basic.txt
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("fm1-base/boot-probe/fm1.toml")
+          text = path.read_text()
+          def set_string(source, key, value):
+              pattern = rf'(?m)^{re.escape(key)}\s*=\s*"[^"]*"\s*$'
+              replacement = f'{key} = "{value}"'
+              updated, count = re.subn(pattern, replacement, source, count=1)
+              return (updated if count else replacement + "\n" + source), 1
+
+          text, counts = set_string(text, "id_prefix", os.environ["TARGET_ID_PREFIX"])
+          for key, value in (
+              ("usb_product", "BoarO Boot Probe"),
+              ("repo", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"),
+              ("site", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"),
+              ("tagline", "BoarO boot probe"),
+              ("description", "BoarO startup and silent-render diagnostic."),
+          ):
+              text, count = set_string(text, key, value)
+              counts += count
+          if counts != 6:
+              raise SystemExit(f"metadata update count was {counts}, expected 6")
+          path.write_text(text)
+          PY
+          (cd fm1-base && .venv/bin/python tools/build.py boot-probe --no-ble)
+
+      - name: Run boot-probe host test
+        working-directory: fm1-base
+        run: |
+          set -euo pipefail
+          .venv/bin/python tools/build.py boot-probe --host
+          host_bin="$(find boot-probe/build/host -maxdepth 1 -type f -perm -111 -name '*_host' -print -quit)"
+          test -n "$host_bin"
+          "$host_bin" boot-probe/tests/basic.txt boot-probe/build/host
+
+      - name: Normalize boot-probe manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          paths = sorted(Path("fm1-base/boot-probe/build").glob("firmware*.json"))
+          if not paths:
+              raise SystemExit("build produced no firmware manifest")
+          for path in paths:
+              data = json.loads(path.read_text())
+              data["id"] = os.environ["EXPECTED_MANIFEST_ID"]
+              data["name"] = os.environ["EXPECTED_MANIFEST_NAME"]
+              path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
+      - name: Record boot-probe source-to-binary diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          disassembly="fm1-base/boot-probe/build/template.dis"
+          binary="fm1-base/boot-probe/build/template.bin"
+          test -s "$disassembly"
+          test -s "$binary"
+          grep -aFq 'BOARO-BOOT-PROBE' "$binary"
+          if grep -Eq '__mul(di|df)3|__div(di|df)3|__mod(di|df)3' "$disassembly"; then
+            echo 'boot probe contains a forbidden floating-point or 64-bit arithmetic helper'
+            exit 1
+          fi
+          {
+            echo "source_app_sha256 $(sha256sum boaro/attempt5/app.c | awk '{print $1}')"
+            echo "source_header_sha256 $(sha256sum boaro/attempt5/app.h | awk '{print $1}')"
+            echo "target_disassembly_sha256 $(sha256sum "$disassembly" | awk '{print $1}')"
+            echo "target_binary_sha256 $(sha256sum "$binary" | awk '{print $1}')"
+            echo "target_markers BOARO-BOOT-PROBE"
+            echo "arithmetic_policy no-floating-point-or-64-bit-helper"
+          } | tee fm1-base/boot-probe/build/source-to-binary.txt
+
+      - name: Adapt boot probe into official V16 structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(fm1-base/boot-probe/build/*.fwsc)
+          test "${#packages[@]}" -eq 1
+          python3 boaro/tools/v16_package.py \
+            "$RUNNER_TEMP/FM-1-stock-v16.fwsc" \
+            "${packages[0]}" \
+            fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc
+          sha256sum fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc \
+            | tee fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc.sha256
+
+      - name: Verify boot-probe candidate offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "boaro/tools")
+          from v16_package import extract_app, logical_image, product, ufw_entries, ufw_entry
+
+          stock = Path(os.environ["RUNNER_TEMP"]) / "FM-1-stock-v16.fwsc"
+          candidate = Path("fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc")
+          stock_bytes = stock.read_bytes()
+          candidate_bytes = candidate.read_bytes()
+          candidate_sha256 = hashlib.sha256(candidate_bytes).hexdigest()
+          assert candidate_sha256 != os.environ["REJECTED_CANDIDATE_SHA256"]
+          candidate_app = extract_app(candidate_bytes)
+          candidate_app_sha256 = hashlib.sha256(candidate_app).hexdigest()
+          assert candidate_app_sha256 != os.environ["REJECTED_CANDIDATE_APP_SHA256"]
+          assert len(candidate_bytes) == len(stock_bytes) == int(os.environ["STOCK_V16_BYTES"])
+          source = next(Path("fm1-base/boot-probe/build").glob("template*.fwsc"))
+          assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
+          assert product(candidate_bytes) == product(source.read_bytes())
+          manifest_paths = sorted(Path("fm1-base/boot-probe/build").glob("firmware*.json"))
+          assert manifest_paths
+          for manifest_path in manifest_paths:
+              manifest = json.loads(manifest_path.read_text())
+              assert manifest["id"] == os.environ["EXPECTED_MANIFEST_ID"]
+              assert manifest["name"] == os.environ["EXPECTED_MANIFEST_NAME"]
+              assert manifest["site"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
+              assert manifest["source"] == "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"
+          stock_logical = logical_image(stock_bytes)
+          candidate_logical = logical_image(candidate_bytes)
+          _, stock_entries = ufw_entries(stock_logical)
+          _, candidate_entries = ufw_entries(candidate_logical)
+          stock_flash = next(ufw_entry(e) for e in stock_entries if ufw_entry(e)[-1] == "flash.bin")
+          candidate_flash = next(ufw_entry(e) for e in candidate_entries if ufw_entry(e)[-1] == "flash.bin")
+          assert stock_flash[4:6] == candidate_flash[4:6]
+          so, ss = stock_flash[4], stock_flash[5]
+          co, cs = candidate_flash[4], candidate_flash[5]
+          assert candidate_logical[co:co + 0x4000] == stock_logical[so:so + 0x4000]
+          assert candidate_logical[co + 0xA9000:co + cs] == stock_logical[so + 0xA9000:so + ss]
+          assert len(candidate_app) > 0
+          print("boot-probe candidate checks passed")
+          print("candidate_sha256", candidate_sha256)
+          print("candidate_app_sha256", candidate_app_sha256)
+          PY
+
+      - name: Upload boot-probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attempt5-boaro-boot-probe-evidence
+          path: |
+            fm1-base/boot-probe/build/**/*
+            ${{ runner.temp }}/FM-1-stock-v16.fwsc
+          if-no-files-found: warn
