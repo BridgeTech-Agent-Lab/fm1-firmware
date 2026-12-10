@@ -27,8 +27,9 @@ test. It rejects:
 A package that passes these checks is still only an offline candidate. It does
 not authorize flashing or prove that the application boots on hardware.
 
-The workflow normalizes both generated manifests to the BoarO identity before
-uploading evidence, then verifies both manifests. It also records a
+The workflow normalizes every generated firmware manifest to the BoarO identity
+before uploading evidence, then verifies every manifest present in the build.
+It also records a
 source-to-binary diagnostic. It requires the
 target disassembly to contain BoarO symbols and markers, including
 `note_event`, `semitone_increment`, and `BOARO-OSC`, and records the source and

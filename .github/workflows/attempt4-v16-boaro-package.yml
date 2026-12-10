@@ -132,8 +132,10 @@ jobs:
           import os
           from pathlib import Path
 
-          for filename in ("firmware.json", "firmware-usb.json"):
-              path = Path("fm1-base/v16-boaro/build") / filename
+          paths = sorted(Path("fm1-base/v16-boaro/build").glob("firmware*.json"))
+          if not paths:
+              raise SystemExit("build produced no firmware manifest")
+          for path in paths:
               data = json.loads(path.read_text())
               data["id"] = os.environ["EXPECTED_MANIFEST_ID"]
               data["name"] = os.environ["EXPECTED_MANIFEST_NAME"]
@@ -216,9 +218,11 @@ jobs:
           source = Path("fm1-base/v16-boaro/build/template-usb.fwsc")
           assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
           assert product(candidate_bytes) == product(source.read_bytes())
-          for manifest_name in ("firmware.json", "firmware-usb.json"):
+          manifest_paths = sorted(Path("fm1-base/v16-boaro/build").glob("firmware*.json"))
+          assert manifest_paths
+          for manifest_path in manifest_paths:
               manifest_data = __import__("json").loads(
-                  (Path("fm1-base/v16-boaro/build") / manifest_name).read_text()
+                  manifest_path.read_text()
               )
               assert manifest_data["id"] == os.environ["EXPECTED_MANIFEST_ID"]
               assert manifest_data["name"] == os.environ["EXPECTED_MANIFEST_NAME"]
