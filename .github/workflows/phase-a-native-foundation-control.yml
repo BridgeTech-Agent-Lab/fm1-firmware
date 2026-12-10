@@ -116,7 +116,7 @@ jobs:
           )
           print(evidence.read_text())
           PY
-          sha256sum "${packages[0]}" template/build/native-foundation-evidence.txt
+          sha256sum "${packages[0]}" native-foundation-evidence.txt
 
       - name: Upload native foundation evidence
         if: always()
