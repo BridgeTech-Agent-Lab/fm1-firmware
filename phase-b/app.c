@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "touch.h"
 
 typedef struct {
     uint32_t phase;
@@ -11,6 +12,7 @@ typedef struct {
     int gate;
     uint8_t held[128];
     uint32_t held_count;
+    uint32_t touch_keys;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -74,6 +76,20 @@ static void drain_midi(void)
     }
 }
 
+static void drain_touch(void)
+{
+    uint32_t keys = touch_keys();
+    for (uint32_t k = 0; k < 20u; ++k) {
+        uint32_t bit = 1u << k;
+        int note = 53 + (int)k;
+        if ((keys & bit) && !(voice.touch_keys & bit))
+            note_event(1, note);
+        else if (!(keys & bit) && (voice.touch_keys & bit))
+            note_event(0, note);
+    }
+    voice.touch_keys = keys;
+}
+
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
@@ -102,8 +118,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 void app_panic(void) { app_init(); }
-void app_ui_init(void) { lcd_fill(0, 0, 240, 240, C_BLACK); }
-void app_frame(void) {}
+void app_ui_init(void)
+{
+    touch_on(1);
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+}
+void app_frame(void)
+{
+    touch_poll();
+    drain_touch();
+}
 void app_input_only(void) {}
 void app_say(const char *a, const char *b) { (void)a; (void)b; }
 
