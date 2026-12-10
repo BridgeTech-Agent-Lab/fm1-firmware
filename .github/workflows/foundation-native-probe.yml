@@ -144,6 +144,7 @@ jobs:
               "foundation_probe_voice true\n"
               "bandlimited_saw true\n"
               "raw_encoder_host_test true\n"
+              "visible_encoder_ui true\n"
               "visible_status_display true\n"
               "onboard_key_host_test true\n"
           )

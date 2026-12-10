@@ -216,28 +216,36 @@ static void draw_ui(void)
     char value[16];
     int32_t note = voice.note;
     uint32_t master = plat_master() * 100u / 4096u;
+    static const char *const encoder_name[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
 
     cv_begin(240, 135, C_BLACK);
     cv_text(8, 8, &FONT_B, "FM1 FOUNDATION", C_HI);
-    cv_text(8, 34, &FONT_XS, "NATIVE OSCILLATOR", C_WHITE);
 
-    cv_text(8, 62, &FONT_XS, "NOTE", C_GRAY);
+    cv_text(8, 30, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
         foundation_int_text(note, value);
-        cv_text(48, 62, &FONT_B, value, C_HI);
+        cv_text(48, 30, &FONT_B, value, C_HI);
     } else {
-        cv_text(48, 62, &FONT_B, "--", C_DIM);
+        cv_text(48, 30, &FONT_B, "--", C_DIM);
     }
 
-    cv_text(128, 62, &FONT_XS, "MASTER", C_GRAY);
+    cv_text(128, 30, &FONT_XS, "MASTER", C_GRAY);
     foundation_int_text((int32_t)master, value);
-    cv_text(188, 62, &FONT_B, value, C_HI);
-    cv_text(218, 62, &FONT_XS, "%", C_WHITE);
+    cv_text(188, 30, &FONT_B, value, C_HI);
+    cv_text(218, 30, &FONT_XS, "%", C_WHITE);
 
-    cv_text(8, 104, &FONT_XS, "KEYBED / MIDI READY", voice.gate ? C_HI : C_GRAY);
-    cv_text(184, 104, &FONT_XS, "OCT", C_GRAY);
+    for (uint32_t role = 0; role < NE; ++role) {
+        int32_t x = 8 + (int32_t)(role % 4u) * 58;
+        int32_t y = 52 + (int32_t)(role / 4u) * 25;
+        cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
+        foundation_int_text(voice.encoders[role], value);
+        cv_text(x, y + 12, &FONT_XS, value, C_HI);
+    }
+
+    cv_text(8, 116, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
+    cv_text(160, 116, &FONT_XS, "OCT", C_GRAY);
     foundation_int_text(voice.octave, value);
-    cv_text(210, 104, &FONT_XS, value, C_HI);
+    cv_text(186, 116, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 

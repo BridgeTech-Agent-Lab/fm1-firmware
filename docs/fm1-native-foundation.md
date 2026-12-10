@@ -17,8 +17,9 @@ FM-1 key sensing, a bounded envelope, and simple held-note fallback. The
 current visible-probe increment adds a small native display showing the
 foundation name, current note, MASTER level, and input readiness. It is a
 reusable foundation probe, not a finished product implementation. The
-controller layer captures all seven encoder roles as reusable detent state;
-product-specific mappings and pages remain future layers.
+controller layer captures all seven encoder roles as reusable detent state and
+shows their labels and values on the display; product-specific mappings and
+pages remain future layers.
 
 ## Gate
 
