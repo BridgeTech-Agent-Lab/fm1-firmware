@@ -123,6 +123,25 @@ jobs:
           PY
           (cd fm1-base && .venv/bin/python tools/build.py v16-boaro --no-ble)
 
+      - name: Record BoarO source-to-binary diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          disassembly="fm1-base/v16-boaro/build/template.dis"
+          binary="fm1-base/v16-boaro/build/template.bin"
+          test -s "$disassembly"
+          test -s "$binary"
+          grep -Fq 'note_event:' "$disassembly"
+          grep -Fq 'semitone_increment:' "$disassembly"
+          grep -aFq 'BOARO-OSC' "$binary"
+          {
+            echo "source_app_sha256 $(sha256sum boaro/attempt3/app.c | awk '{print $1}')"
+            echo "source_header_sha256 $(sha256sum boaro/attempt3/app.h | awk '{print $1}')"
+            echo "target_disassembly_sha256 $(sha256sum "$disassembly" | awk '{print $1}')"
+            echo "target_binary_sha256 $(sha256sum "$binary" | awk '{print $1}')"
+            echo "target_markers note_event semitone_increment BOARO-OSC"
+          } | tee fm1-base/v16-boaro/build/source-to-binary.txt
+
       - name: Run V16-slot host smoke test
         working-directory: fm1-base
         run: |

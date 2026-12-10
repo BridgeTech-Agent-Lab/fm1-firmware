@@ -27,6 +27,12 @@ test. It rejects:
 A package that passes these checks is still only an offline candidate. It does
 not authorize flashing or prove that the application boots on hardware.
 
+The workflow also records a source-to-binary diagnostic. It requires the
+target disassembly to contain BoarO symbols and markers, including
+`note_event`, `semitone_increment`, and `BOARO-OSC`, and records the source and
+disassembly hashes. This distinguishes “the BoarO source was not compiled”
+from “the compiled BoarO image itself does not boot.”
+
 ## Offline tests
 
 `tools/test_v16_package.py` passed against the saved official V16 package and
