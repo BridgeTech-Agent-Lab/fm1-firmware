@@ -68,7 +68,7 @@ jobs:
           updates = {
               "name": 'name = "BOARO"',
               "id_prefix": 'id_prefix = "FM-1_12"',
-              "usb_manufacturer": 'usb_manufacturer = "BridgeTech"',
+              "usb_manufacturer": 'usb_manufacturer = "BoarO"',
               "usb_product": 'usb_product = "BoarO FM-1"',
               "repo": 'repo = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
               "site": 'site = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
@@ -106,8 +106,6 @@ jobs:
           packages=(boaro/build/*.fwsc)
           test "${#packages[@]}" -eq 1
           test -s boaro/build/firmware.json
-          grep -Fq 'BOARO' boaro/build/firmware.json
-          grep -Fq 'BridgeTech-Agent-Lab/fm1-firmware' boaro/build/firmware.json
           grep -Fq 'phase_increment' boaro/app.c
           for package in "${packages[0]}"; do
             test -s "$package"
@@ -121,6 +119,9 @@ jobs:
 
           package = next(Path("boaro/build").glob("*.fwsc"))
           manifest = json.loads(Path("boaro/build/firmware.json").read_text())
+          assert manifest.get("id") == "boaro", manifest
+          assert manifest.get("name") == "BoarO", manifest
+          assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
           wav = Path("boaro/build/host/boaro-native.wav")
           with wave.open(str(wav), "rb") as stream:
               frames = stream.readframes(stream.getnframes())
