@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#include "app.h"
+
+#include <stddef.h>
+
+typedef struct {
+    uint32_t phase;
+    uint32_t phase_increment;
+    uint32_t envelope;
+    int note;
+    int gate;
+    uint8_t held[128];
+    uint32_t held_count;
+} BoaroOscillator;
+
+static BoaroOscillator voice;
+
+/* Phase increments for C0 through B0 at the native template audio rate. */
+static const uint32_t semitone_increment[12] = {
+    1592507u, 1687203u, 1787529u, 1893821u,
+    2006434u, 2125742u, 2252146u, 2386065u,
+    2527948u, 2678268u, 2837526u, 3006254u
+};
+
+static uint32_t note_phase_increment(int note)
+{
+    int octave = note / 12;
+    return semitone_increment[note % 12] << octave;
+}
+
+static void note_event(int on, int note)
+{
+    if (note < 0 || note > 127)
+        return;
+
+    if (on) {
+        if (voice.held_count < sizeof voice.held)
+            voice.held[voice.held_count++] = (uint8_t)note;
+        voice.note = note;
+        voice.phase_increment = note_phase_increment(note);
+        voice.gate = 1;
+    } else {
+        size_t index = 0;
+        while (index < voice.held_count && voice.held[index] != note)
+            ++index;
+        if (index < voice.held_count) {
+            --voice.held_count;
+            for (; index < voice.held_count; ++index)
+                voice.held[index] = voice.held[index + 1];
+        }
+        if (voice.held_count) {
+            voice.note = voice.held[voice.held_count - 1];
+            voice.phase_increment = note_phase_increment(voice.note);
+        } else {
+            voice.note = -1;
+            voice.gate = 0;
+        }
+    }
+}
+
+static void drain_midi(void)
+{
+    uint32_t packet;
+    int port;
+    while (plat_midi_in(&packet, &port)) {
+        (void)port;
+        uint16_t status = (uint16_t)((packet >> 8) & 0xF0u);
+        int note = (int)((packet >> 16) & 0x7Fu);
+        int velocity = (int)((packet >> 24) & 0x7Fu);
+        if (status == 0x90u && velocity)
+            note_event(1, note);
+        else if (status == 0x80u || (status == 0x90u && !velocity))
+            note_event(0, note);
+    }
+}
+
+void app_init(void)
+{
+    voice = (BoaroOscillator){0};
+    voice.note = -1;
+}
+
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+    drain_midi();
+
+    for (uint32_t i = 0; i < n; ++i) {
+        int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
+        voice.phase += voice.phase_increment;
+
+        if (voice.gate)
+            voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
+        else if (voice.envelope > 0u)
+            voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
+
+        uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
+        int32_t sample = (saw * (int32_t)amplitude) >> 8;
+        lr[2 * i] = sample;
+        lr[2 * i + 1] = sample;
+    }
+}
+
+void app_panic(void) { app_init(); }
+void app_ui_init(void) { lcd_fill(0, 0, 240, 240, C_BLACK); }
+void app_frame(void) {}
+void app_input_only(void) {}
+void app_say(const char *a, const char *b) { (void)a; (void)b; }
+
+static int same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+int app_expect(const char *what, int *got)
+{
+    if (same_text(what, "note"))
+        *got = voice.note;
+    else if (same_text(what, "held"))
+        *got = (int)voice.held_count;
+    else if (same_text(what, "app_name"))
+        *got = 9;
+    else
+        return 0;
+    return 1;
+}
