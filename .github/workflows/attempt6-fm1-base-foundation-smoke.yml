@@ -87,7 +87,7 @@ jobs:
 
       - name: Run upstream host tests
         working-directory: fm1-base
-        run: tests/run_tests.sh
+        run: PATH="$PWD/.venv/bin:$PATH" tests/run_tests.sh
 
       - name: Adapt untouched template into explicit V16 package
         shell: bash
