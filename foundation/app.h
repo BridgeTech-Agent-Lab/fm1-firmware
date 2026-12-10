@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "BOARO-OSC"
+#define APP_NAME "FM1 FOUNDATION"
 #define APP_SPLASH_RGB RGB(90, 160, 220)
 #define APP_BLOCK 256u
 #define APP_HOST_EXPECT

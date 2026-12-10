@@ -1,11 +1,11 @@
-name: phase-b-native-boaro
+name: foundation-native-probe
 
 on:
   push:
     paths:
-      - "phase-b/**"
-      - ".github/workflows/phase-b-native-boaro.yml"
-      - "docs/phase-b-native-boaro.md"
+      - "foundation/**"
+      - ".github/workflows/foundation-native-probe.yml"
+      - "docs/fm1-native-foundation.md"
   workflow_dispatch:
 
 permissions:
@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  boaro:
-    name: Build native BoarO oscillator
+  foundation:
+    name: Build FM-1 native foundation probe
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -51,29 +51,29 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
-      - name: Overlay only the minimal BoarO application
+      - name: Overlay only the minimal foundation application
         shell: bash
         run: |
           set -euo pipefail
-          cp -a fm1-base/template fm1-base/boaro
-          cp project/phase-b/app.c fm1-base/boaro/app.c
-          cp project/phase-b/app.h fm1-base/boaro/app.h
-          cp project/phase-b/basic.txt fm1-base/boaro/tests/basic.txt
+          cp -a fm1-base/template fm1-base/foundation
+          cp project/foundation/app.c fm1-base/foundation/app.c
+          cp project/foundation/app.h fm1-base/foundation/app.h
+          cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          path = Path("fm1-base/boaro/fm1.toml")
+          path = Path("fm1-base/foundation/fm1.toml")
           text = path.read_text()
           updates = {
-              "name": 'name = "BOARO"',
+              "name": 'name = "FM1 FOUNDATION"',
               "id_prefix": 'id_prefix = "FM-1_12"',
-              "usb_manufacturer": 'usb_manufacturer = "BoarO"',
-              "usb_product": 'usb_product = "BoarO FM-1"',
+              "usb_manufacturer": 'usb_manufacturer = "FM1 Foundation"',
+              "usb_product": 'usb_product = "FM1 Foundation"',
               "repo": 'repo = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
               "site": 'site = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
-              "tagline": 'tagline = "BoarO native single oscillator"',
-              "description": 'description = "BoarO native single oscillator foundation probe."',
+              "tagline": 'tagline = "FM-1 native instrument foundation"',
+              "description": 'description = "Reusable FM-1 native instrument foundation probe."',
           }
           for key, replacement in updates.items():
               text, count = re.subn(rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
@@ -82,31 +82,31 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Build complete native BoarO package
+      - name: Build complete native foundation package
         working-directory: fm1-base
-        run: .venv/bin/python tools/build.py boaro --no-ble
+        run: .venv/bin/python tools/build.py foundation --no-ble
 
-      - name: Run native BoarO host smoke
+      - name: Run native foundation host smoke
         working-directory: fm1-base
         shell: bash
         run: |
           set -euo pipefail
-          .venv/bin/python tools/build.py boaro --host
-          host_bin="boaro/build/host/boaro_host"
+          .venv/bin/python tools/build.py foundation --host
+          host_bin="foundation/build/host/foundation_host"
           test -x "$host_bin"
-          "$host_bin" boaro/tests/basic.txt boaro/build/host
-          test -s boaro/build/host/boaro-native.wav
+          "$host_bin" foundation/tests/basic.txt foundation/build/host
+          test -s foundation/build/host/foundation-native.wav
 
-      - name: Verify native BoarO package
+      - name: Verify native foundation package
         working-directory: fm1-base
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
-          packages=(boaro/build/*.fwsc)
+          packages=(foundation/build/*.fwsc)
           test "${#packages[@]}" -eq 1
-          test -s boaro/build/firmware.json
-          grep -Fq 'phase_increment' boaro/app.c
+          test -s foundation/build/firmware.json
+          grep -Fq 'phase_increment' foundation/app.c
           for package in "${packages[0]}"; do
             test -s "$package"
             sha256sum "$package"
@@ -117,17 +117,17 @@ jobs:
           from pathlib import Path
           import wave
 
-          package = next(Path("boaro/build").glob("*.fwsc"))
-          manifest = json.loads(Path("boaro/build/firmware.json").read_text())
-          assert manifest.get("id") == "boaro", manifest
-          assert manifest.get("name") == "BoarO", manifest
+          package = next(Path("foundation/build").glob("*.fwsc"))
+          manifest = json.loads(Path("foundation/build/firmware.json").read_text())
+          assert manifest.get("id") == "foundation", manifest
+          assert manifest.get("name") == "FM1 FOUNDATION", manifest
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
-          wav = Path("boaro/build/host/boaro-native.wav")
+          wav = Path("foundation/build/host/foundation-native.wav")
           with wave.open(str(wav), "rb") as stream:
               frames = stream.readframes(stream.getnframes())
               assert stream.getnframes() > 0
               assert any(frames)
-          evidence = Path("native-boaro-evidence.txt")
+          evidence = Path("native-foundation-evidence.txt")
           evidence.write_text(
               f"fm1_base_revision {__import__('os').environ['FM1_BASE_REF']}\n"
               f"package_name {package.name}\n"
@@ -140,21 +140,21 @@ jobs:
               f"host_pcm_bytes {len(frames)}\n"
               "native_fm1_base_packaging true\n"
               "stock_v16_payload_transplant false\n"
-              "phase_b_minimal_oscillator true\n"
-              "phase_c1_visible_ui true\n"
+              "foundation_probe_voice true\n"
+              "visible_status_display true\n"
               "onboard_key_host_test true\n"
           )
           print(evidence.read_text())
           PY
 
-      - name: Upload native BoarO evidence
+      - name: Upload native foundation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase-b-native-boaro-evidence
+          name: foundation-native-probe-evidence
           path: |
-            fm1-base/native-boaro-evidence.txt
-            fm1-base/boaro/build/**/*.fwsc
-            fm1-base/boaro/build/**/*.json
-            fm1-base/boaro/build/**/*.sha256
-            fm1-base/boaro/build/host/boaro-native.wav
+            fm1-base/native-foundation-evidence.txt
+            fm1-base/foundation/build/**/*.fwsc
+            fm1-base/foundation/build/**/*.json
+            fm1-base/foundation/build/**/*.sha256
+            fm1-base/foundation/build/host/foundation-native.wav

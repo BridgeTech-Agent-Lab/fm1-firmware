@@ -1,10 +1,10 @@
 wait 200
-expect app_name 9
+expect app_name 14
 midi 90 3C 64
 wait 100
 expect note 60
 expect held 1
-wav boaro-native.wav
+wav foundation-native.wav
 wait 200
 wavstop
 midi 80 3C 00

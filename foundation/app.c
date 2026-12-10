@@ -13,9 +13,9 @@ typedef struct {
     uint8_t held[128];
     uint32_t held_count;
     uint32_t touch_keys;
-} BoaroOscillator;
+} FoundationOscillator;
 
-static BoaroOscillator voice;
+static FoundationOscillator voice;
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -92,7 +92,7 @@ static void drain_touch(void)
 
 void app_init(void)
 {
-    voice = (BoaroOscillator){0};
+    voice = (FoundationOscillator){0};
     voice.note = -1;
 }
 
@@ -119,7 +119,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void app_panic(void) { app_init(); }
 
-static void boaro_int_text(int32_t value, char *out)
+static void foundation_int_text(int32_t value, char *out)
 {
     char digits[12];
     int count = 0;
@@ -144,19 +144,19 @@ static void draw_ui(void)
     uint32_t master = plat_master() * 100u / 4096u;
 
     cv_begin(240, 135, C_BLACK);
-    cv_text(8, 8, &FONT_B, "BOARO", C_HI);
+    cv_text(8, 8, &FONT_B, "FM1 FOUNDATION", C_HI);
     cv_text(8, 34, &FONT_XS, "NATIVE OSCILLATOR", C_WHITE);
 
     cv_text(8, 62, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
-        boaro_int_text(note, value);
+        foundation_int_text(note, value);
         cv_text(48, 62, &FONT_B, value, C_HI);
     } else {
         cv_text(48, 62, &FONT_B, "--", C_DIM);
     }
 
     cv_text(128, 62, &FONT_XS, "MASTER", C_GRAY);
-    boaro_int_text((int32_t)master, value);
+    foundation_int_text((int32_t)master, value);
     cv_text(188, 62, &FONT_B, value, C_HI);
     cv_text(218, 62, &FONT_XS, "%", C_WHITE);
 
@@ -194,7 +194,7 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
     else if (same_text(what, "app_name"))
-        *got = 9;
+        *got = 14;
     else
         return 0;
     return 1;
