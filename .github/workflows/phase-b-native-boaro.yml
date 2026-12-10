@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           .venv/bin/python tools/build.py boaro --host
-          host_bin="boaro/build/host/template_host"
+          host_bin="boaro/build/host/boaro_host"
           test -x "$host_bin"
           "$host_bin" boaro/tests/basic.txt boaro/build/host
           test -s boaro/build/host/boaro-native.wav
