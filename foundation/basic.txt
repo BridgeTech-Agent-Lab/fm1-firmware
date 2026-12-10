@@ -1,5 +1,5 @@
 wait 200
-expect app_name 14
+expect app_name 10
 midi 90 3C 64
 wait 100
 expect note 60

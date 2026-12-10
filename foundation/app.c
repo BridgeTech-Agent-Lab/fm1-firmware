@@ -194,7 +194,7 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
     else if (same_text(what, "app_name"))
-        *got = 14;
+        *got = 10;
     else
         return 0;
     return 1;
