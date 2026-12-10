@@ -147,8 +147,9 @@ jobs:
           sb, xb, cb = stock.read_bytes(), source.read_bytes(), candidate.read_bytes()
           sa, xa, ca = extract_app(sb), extract_app(xb), extract_app(cb)
           fitted = fit_source_app(xa, len(sa))
-          assert len(fitted) == len(sa), f"source app {len(xa)} cannot fit V16 app {len(sa)}"
+          assert len(fitted) <= len(sa), f"source app {len(xa)} cannot fit V16 app {len(sa)}"
           assert len(ca) == len(sa)
+          assert ca == fitted + b"\xff" * (len(sa) - len(fitted))
           assert product(cb) == os.environ["EXPECTED_IDENTITY"]
           assert len(cb) == len(sb) == int(os.environ["STOCK_V16_BYTES"])
           sl, cl = logical_image(sb), logical_image(cb)
@@ -162,7 +163,8 @@ jobs:
           evidence.write_text(
               f"source_app_bytes {len(xa)}\n"
               f"v16_app_bytes {len(sa)}\n"
-              f"source_app_fitted_bytes {len(fitted)}\n"
+              f"source_app_nonpadding_bytes {len(fitted)}\n"
+              f"source_app_trailing_padding_bytes {len(xa) - len(fitted)}\n"
               f"candidate_sha256 {hashlib.sha256(cb).hexdigest()}\n"
               f"candidate_app_sha256 {hashlib.sha256(ca).hexdigest()}\n"
               f"candidate_identity {product(cb)}\n"
