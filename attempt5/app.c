@@ -21,7 +21,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 void app_panic(void) { app_init(); }
-void app_ui_init(void) { lcd_fill(0, 0, 240, 240, C_GREEN); }
+void app_ui_init(void) { lcd_fill(0, 0, 240, 240, APP_SPLASH_RGB); }
 void app_frame(void) {}
 void app_input_only(void) {}
 void app_say(const char *a, const char *b) { (void)a; (void)b; }
