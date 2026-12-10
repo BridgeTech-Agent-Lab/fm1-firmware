@@ -79,7 +79,7 @@ static void drain_midi(void)
 static void drain_touch(void)
 {
     uint32_t keys = touch_keys();
-    for (uint32_t k = 0; k < 20u; ++k) {
+    for (uint32_t k = 0; k < NKEYS; ++k) {
         uint32_t bit = 1u << k;
         int note = 53 + (int)k;
         if ((keys & bit) && !(voice.touch_keys & bit))

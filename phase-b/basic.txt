@@ -19,3 +19,11 @@ key 0 up
 wait 100
 expect note -1
 expect held 0
+key 20 down 100 0
+wait 100
+expect note 73
+expect held 1
+key 20 up
+wait 100
+expect note -1
+expect held 0
