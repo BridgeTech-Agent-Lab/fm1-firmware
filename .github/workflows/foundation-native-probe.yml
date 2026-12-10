@@ -96,6 +96,7 @@ jobs:
           test -x "$host_bin"
           "$host_bin" foundation/tests/basic.txt foundation/build/host
           test -s foundation/build/host/foundation-native.wav
+          test -s foundation/build/host/high-note.wav
 
       - name: Verify native foundation package
         working-directory: fm1-base
@@ -141,6 +142,7 @@ jobs:
               "native_fm1_base_packaging true\n"
               "stock_v16_payload_transplant false\n"
               "foundation_probe_voice true\n"
+              "bandlimited_saw true\n"
               "visible_status_display true\n"
               "onboard_key_host_test true\n"
           )
@@ -158,3 +160,4 @@ jobs:
             fm1-base/foundation/build/**/*.json
             fm1-base/foundation/build/**/*.sha256
             fm1-base/foundation/build/host/foundation-native.wav
+            fm1-base/foundation/build/host/high-note.wav

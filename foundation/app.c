@@ -33,6 +33,28 @@ static uint32_t note_phase_increment(int note)
     return semitone_increment[note % 12] << octave;
 }
 
+/* Fixed-point PolyBLEP correction for the saw discontinuity. The phase and
+ * increment are Q0.32; the intermediate correction uses Q16.16. */
+static int32_t poly_blep(uint32_t phase, uint32_t increment)
+{
+    const int64_t one = 65536;
+    int64_t x, correction;
+
+    if (!increment)
+        return 0;
+    if (phase < increment) {
+        x = ((int64_t)phase * one) / increment;
+        correction = 2 * x - (x * x) / one - one;
+        return (int32_t)((correction * 32768) / one);
+    }
+    if (phase > 0xFFFFFFFFu - increment) {
+        x = ((int64_t)phase - 4294967296LL) * one / increment;
+        correction = (x * x) / one + 2 * x + one;
+        return (int32_t)((correction * 32768) / one);
+    }
+    return 0;
+}
+
 static void note_event(int on, int note)
 {
     if (note < 0 || note > 127)
@@ -127,6 +149,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
     for (uint32_t i = 0; i < n; ++i) {
         int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
+        saw -= poly_blep(voice.phase, voice.phase_increment);
         voice.phase += voice.phase_increment;
 
         if (voice.gate)

@@ -40,3 +40,12 @@ expect note -1
 tap OCT-
 wait 30
 expect octave 0
+midi 90 67 64
+wait 100
+expect note 103
+wav high-note.wav
+wait 200
+wavstop
+midi 80 67 00
+wait 100
+expect note -1

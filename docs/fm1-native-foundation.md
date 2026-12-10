@@ -12,7 +12,7 @@ build on this layer rather than define it.
 
 ## Scope
 
-This is a single monophonic saw oscillator with MIDI note handling, onboard
+This is a single monophonic band-limited saw oscillator with MIDI note handling, onboard
 FM-1 key sensing, a bounded envelope, and simple held-note fallback. The
 current visible-probe increment adds a small native display showing the
 foundation name, current note, MASTER level, and input readiness. It is a
