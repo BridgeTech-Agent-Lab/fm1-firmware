@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "app.h"
 
-#include <string.h>
-
 static uint32_t rendered_frames;
 
 void app_init(void)
