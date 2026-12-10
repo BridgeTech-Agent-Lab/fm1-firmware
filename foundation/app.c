@@ -16,6 +16,7 @@ typedef struct {
     int16_t touch_notes[NKEYS];
     int8_t octave;
     uint32_t buttons;
+    int32_t encoders[NE];
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -154,6 +155,12 @@ static void drain_buttons(void)
     voice.buttons = buttons;
 }
 
+static void drain_encoders(void)
+{
+    for (uint32_t role = 0; role < NE; ++role)
+        voice.encoders[role] += plat_enc((int)role);
+}
+
 void app_init(void)
 {
     voice = (FoundationOscillator){0};
@@ -244,6 +251,7 @@ void app_frame(void)
     touch_poll();
     drain_touch();
     drain_buttons();
+    drain_encoders();
     draw_ui();
 }
 void app_input_only(void) {}
@@ -266,6 +274,9 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.held_count;
     else if (same_text(what, "octave"))
         *got = voice.octave;
+    else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
+             && what[4] == 0)
+        *got = voice.encoders[what[3] - '0'];
     else if (same_text(what, "app_name"))
         *got = 10;
     else

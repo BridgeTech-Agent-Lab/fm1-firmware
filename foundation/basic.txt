@@ -40,6 +40,11 @@ expect note -1
 tap OCT-
 wait 30
 expect octave 0
+turn SELECT 3
+turn K4 -2
+wait 30
+expect enc0 3
+expect enc6 -2
 midi 90 67 64
 wait 100
 expect note 103
