@@ -52,6 +52,18 @@ inside its `app.bin` slot. That preserves the outer package and protected
 regions, but it does not relink or otherwise adapt the `fm1-base` application
 to the V16 memory/data layout.
 
+### Important address distinction
+
+`fm1-base`'s `app_end` is not the end of the entire V16 `flash.bin`. Its
+default `0x93000` setting produces an `app.bin` of `581,564` bytes. The official
+V16 `app.bin` is `597,928` bytes; using the pinned linker formula, that maps to
+an `app_end` of `0x97000`. The V16 `flash.bin` itself continues to `0xA9000`
+because it contains later V16 data and firmware regions.
+
+The repository had incorrectly treated `0xA9000` as both values. Attempt 7
+corrects this by building with `app_end = 0x97000` while retaining
+`flash_image_end = 0xA9000` as the enclosing package boundary.
+
 ## Diagnosis
 
 The previous package adapter was structurally valid but semantically
@@ -61,8 +73,8 @@ foundation's build output is tied to its own target layout.
 The strongest explanation for both black-screen results is therefore:
 
 > The pinned `fm1-base` application was built for its default `0x93000`
-> layout and inserted into a V16 `0xA9000` package without a V16-specific
-> linker/runtime configuration.
+> application layout and inserted into a V16 package without rebuilding for
+> the V16 `0x97000` application boundary and its enclosing `0xA9000` image.
 
 This explains why both the minimal boot probe and the untouched template failed
 in the same way. It also explains why package identity, protected-region

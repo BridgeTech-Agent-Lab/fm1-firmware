@@ -26,9 +26,11 @@ bench_flash_id = "0x856014"
 chip_key = "0x980F"
 flash_bytes = 1048576
 
-# Verified stock V16 application interval, half-open.
+# Verified stock V16 application payload interval, half-open for fm1-base's
+# app_end setting. The enclosing V16 flash.bin continues through 0xA9000.
 app_start = "0x004000"
-app_end = "0x0A9000"
+app_end = "0x097000"
+flash_image_end = "0x0A9000"
 
 # The recovery layer is kept outside the product application.
 boot_start = "0x000000"
