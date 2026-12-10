@@ -1,0 +1,155 @@
+name: attempt-6-fm1-base-foundation-smoke
+
+on:
+  push:
+    paths:
+      - "targets/fm1-v16/profile.toml"
+      - "tools/v16_package.py"
+      - "tools/test_v16_package.py"
+      - ".github/workflows/attempt6-fm1-base-foundation-smoke.yml"
+      - "docs/attempt6-fm1-base-foundation-smoke.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    name: Build untouched fm1-base V16 foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FM1_BASE_REF: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: boaro
+          persist-credentials: false
+
+      - name: Check out pinned fm1-base recursively
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: charlesvestal/fm1-base
+          ref: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+          path: fm1-base
+          persist-credentials: false
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Load target profile
+        working-directory: boaro
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os, tomllib
+          from pathlib import Path
+          p = tomllib.loads(Path("targets/fm1-v16/profile.toml").read_text())
+          assert p["foundation_revision"] == os.environ["FM1_BASE_REF"]
+          assert p["stock_package_identity"] == "FM-1_016"
+          assert p["bench_flash_id"] == "0x856014"
+          assert p["chip_key"] == "0x980F"
+          print(f"STOCK_V16_URL={p['stock_package_url']}")
+          print(f"STOCK_V16_SHA256={p['stock_package_sha256']}")
+          print(f"STOCK_V16_BYTES={p['stock_package_bytes']}")
+          print(f"EXPECTED_PACKAGE_IDENTITY={p['stock_package_identity']}")
+          print(f"APP_START={p['app_start']}")
+          print(f"APP_END={p['app_end']}")
+          PY
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+
+      - name: Install locked host dependencies
+        working-directory: fm1-base
+        run: uv sync --frozen --group extras
+
+      - name: Install pinned target dependencies
+        working-directory: fm1-base
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
+
+      - name: Download and verify official V16 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --connect-timeout 15 "$STOCK_V16_URL" -o "$RUNNER_TEMP/FM-1-stock-v16.fwsc"
+          printf '%s  %s\n' "$STOCK_V16_SHA256" "$RUNNER_TEMP/FM-1-stock-v16.fwsc" | sha256sum -c -
+
+      - name: Build untouched fm1-base template
+        working-directory: fm1-base
+        run: .venv/bin/python tools/build.py template --no-ble
+
+      - name: Run upstream host tests
+        working-directory: fm1-base
+        run: tests/run_tests.sh
+
+      - name: Adapt untouched template into explicit V16 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(fm1-base/template/build/*.fwsc)
+          test "${#packages[@]}" -eq 1
+          python3 boaro/tools/v16_package.py \
+            "$RUNNER_TEMP/FM-1-stock-v16.fwsc" \
+            "${packages[0]}" \
+            --identity "$EXPECTED_PACKAGE_IDENTITY" \
+            fm1-base/template/build/fm1-base-foundation-v16.fwsc
+
+      - name: Verify foundation package and protected regions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, "boaro/tools")
+          from v16_package import extract_app, logical_image, product, ufw_entries, ufw_entry
+
+          stock = Path(os.environ["RUNNER_TEMP"]) / "FM-1-stock-v16.fwsc"
+          candidate = Path("fm1-base/template/build/fm1-base-foundation-v16.fwsc")
+          sb, cb = stock.read_bytes(), candidate.read_bytes()
+          assert len(cb) == len(sb) == int(os.environ["STOCK_V16_BYTES"])
+          assert product(cb) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
+          assert hashlib.sha256(sb).hexdigest() == os.environ["STOCK_V16_SHA256"]
+          sl, cl = logical_image(sb), logical_image(cb)
+          _, se = ufw_entries(sl); _, ce = ufw_entries(cl)
+          sf = next(ufw_entry(e) for e in se if ufw_entry(e)[-1] == "flash.bin")
+          cf = next(ufw_entry(e) for e in ce if ufw_entry(e)[-1] == "flash.bin")
+          assert cl[cf[4]:cf[4] + 0x4000] == sl[sf[4]:sf[4] + 0x4000]
+          assert cl[cf[4] + 0xA9000:cf[4] + cf[5]] == sl[sf[4] + 0xA9000:sf[4] + sf[5]]
+          manifests = sorted(Path("fm1-base/template/build").glob("firmware*.json"))
+          assert manifests
+          for path in manifests:
+              data = json.loads(path.read_text())
+              assert data["id"] == "template"
+              assert data["name"] == "fm1-base"
+          evidence = Path("foundation-smoke-evidence.txt")
+          evidence.write_text(
+              f"package_sha256 {hashlib.sha256(cb).hexdigest()}\n"
+              f"package_identity {product(cb)}\n"
+              f"application_sha256 {hashlib.sha256(extract_app(cb)).hexdigest()}\n"
+              "boot_region_equal true\n"
+              "tail_region_equal true\n"
+              "custom_application_overlay false\n"
+          )
+          print(evidence.read_text())
+          PY
+
+      - name: Upload foundation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attempt6-fm1-base-foundation-smoke-evidence
+          path: |
+            foundation-smoke-evidence.txt
+            fm1-base/template/build/*.fwsc
+            fm1-base/template/build/*.json
+            fm1-base/template/build/*.sha256
+            fm1-base/template/build/host/**
