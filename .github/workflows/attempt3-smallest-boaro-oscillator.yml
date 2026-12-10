@@ -40,6 +40,24 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: Load and verify shared FM-1 target profile
+        working-directory: boaro
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os
+          import tomllib
+          from pathlib import Path
+
+          profile = tomllib.loads(Path("targets/fm1-v16/profile.toml").read_text())
+          assert profile["foundation_revision"] == os.environ["FM1_BASE_REF"]
+          assert profile["bench_flash_id"] == "0x856014"
+          assert profile["chip_key"] == "0x980F"
+          print(f"FM1B_APP_END={profile['app_end']}")
+          print(f"TARGET_ID_PREFIX={profile['development_id_prefix']}")
+          PY
+
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
 
@@ -60,6 +78,7 @@ jobs:
           cp boaro/attempt3/app.h fm1-base/boaro/app.h
           cp boaro/attempt3/basic.txt fm1-base/boaro/tests/basic.txt
           python3 - <<'PY'
+          import os
           from pathlib import Path
           import re
 
@@ -71,7 +90,7 @@ jobs:
               updated, count = re.subn(pattern, replacement, source, count=1)
               return (updated if count else replacement + "\n" + source), 1
 
-          text, prefixes = set_string(text, "id_prefix", "FM-1_12")
+          text, prefixes = set_string(text, "id_prefix", os.environ["TARGET_ID_PREFIX"])
           text, names = set_string(text, "usb_product", "BoarO FM-1")
           text, repos = set_string(text, "repo", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware")
           text, sites = set_string(text, "site", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware")

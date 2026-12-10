@@ -12,4 +12,4 @@ The application contains only:
 
 It deliberately excludes the filter, second oscillator, presets, controls, persistence, glide, and Angry/Evil styles.
 
-The workflow invokes `tools/build.py boaro`, sets the FM-1 identity prefix to `FM-1_12`, sets the USB product to `BoarO FM-1`, updates the repository/site metadata, runs a matching host smoke test, and verifies the source and generated manifest. It does not flash hardware.
+The workflow loads and verifies the shared `targets/fm1-v16/profile.toml`, invokes `tools/build.py boaro`, uses the profile's development identity prefix, sets the USB product to `BoarO FM-1`, updates the repository/site metadata, runs a matching host smoke test, and verifies the source and generated manifest. It does not flash hardware.

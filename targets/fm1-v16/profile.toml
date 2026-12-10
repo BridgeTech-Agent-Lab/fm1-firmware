@@ -9,6 +9,9 @@ foundation_repository = "https://github.com/charlesvestal/fm1-base"
 foundation_revision = "4860f8cd8ae671a8f69cccf279fbc1c2dc475680"
 stock_package_identity = "FM-1_016"
 stock_package_sha256 = "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5"
+stock_package_url = "https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc"
+stock_package_bytes = 718196
+development_id_prefix = "FM-1_11"
 
 # Current bench unit.
 bench_unit_id = "4150354433333615"

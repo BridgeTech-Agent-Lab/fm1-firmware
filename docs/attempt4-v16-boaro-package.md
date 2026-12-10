@@ -3,8 +3,9 @@
 This workflow is the first CI build for the older stock-bootloader target. It
 does not modify or invoke the Attempt 3 workflow.
 
-It compiles the existing smallest BoarO oscillator with `FM1B_APP_END=0xA9000`,
-matching the verified FM-1 016 application interval. It then uses the official
+It loads and verifies the shared `targets/fm1-v16/profile.toml` and compiles the
+existing smallest BoarO oscillator using its verified application interval. It
+then uses the official
 M-VAVE V16 package as the template and runs `tools/v16_package.py` to replace
 only `app.bin`. The resulting package retains the official V16 identity,
 loader, flash header, and non-application regions.
