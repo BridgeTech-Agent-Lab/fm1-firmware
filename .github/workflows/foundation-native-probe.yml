@@ -120,7 +120,7 @@ jobs:
           package = next(Path("foundation/build").glob("*.fwsc"))
           manifest = json.loads(Path("foundation/build/firmware.json").read_text())
           assert manifest.get("id") == "foundation", manifest
-          assert manifest.get("name") == "FOUNDATION", manifest
+          assert manifest.get("name") == "FM1 Foundation", manifest
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
           wav = Path("foundation/build/host/foundation-native.wav")
           with wave.open(str(wav), "rb") as stream:
