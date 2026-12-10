@@ -142,7 +142,7 @@ def extract_app(raw: bytes) -> bytes:
     raise ValueError("flash.bin has no app.bin entry")
 
 
-def replace_app(stock_raw: bytes, source_raw: bytes) -> bytes:
+def replace_app(stock_raw: bytes, source_raw: bytes, identity: str | None = None) -> bytes:
     stock_logical = logical_image(stock_raw)
     source_app = extract_app(source_raw)
     header, entries = ufw_entries(stock_logical)
@@ -193,7 +193,10 @@ def replace_app(stock_raw: bytes, source_raw: bytes) -> bytes:
     struct.pack_into("<H", header, 2, crc16(encoded_entries))
     struct.pack_into("<H", header, 0, crc16(header[2:]))
     stock_logical[:UFW_HEADER] = crypt(header)
-    return package(stock_logical, product(source_raw))
+    # The source package is produced by fm1-base and may carry its development
+    # identity. The output identity must be an explicit packaging decision;
+    # never inherit it accidentally from the development template.
+    return package(stock_logical, identity if identity is not None else product(stock_raw))
 
 
 def main() -> None:
@@ -201,8 +204,13 @@ def main() -> None:
     parser.add_argument("stock", type=Path, help="official V16 .fwsc template")
     parser.add_argument("source", type=Path, help="package containing the source app.bin")
     parser.add_argument("output", type=Path, help="new package path")
+    parser.add_argument(
+        "--identity",
+        default=None,
+        help="explicit output package identity (defaults to the stock identity)",
+    )
     args = parser.parse_args()
-    result = replace_app(args.stock.read_bytes(), args.source.read_bytes())
+    result = replace_app(args.stock.read_bytes(), args.source.read_bytes(), args.identity)
     args.output.write_bytes(result)
     print(f"wrote {args.output} ({len(result)} bytes), identity {product(result)}")
 

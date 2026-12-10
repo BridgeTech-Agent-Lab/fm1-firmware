@@ -60,8 +60,8 @@ jobs:
           print(f"STOCK_V16_SHA256={profile['stock_package_sha256']}")
           print(f"STOCK_V16_BYTES={profile['stock_package_bytes']}")
           print(f"FM1B_APP_END={profile['app_end']}")
-          print(f"TARGET_ID_PREFIX={profile['development_id_prefix']}")
-          print(f"EXPECTED_PACKAGE_IDENTITY={profile['development_package_identity']}")
+          print(f"FOUNDATION_BUILD_ID_PREFIX={profile['foundation_build_id_prefix']}")
+          print(f"EXPECTED_PACKAGE_IDENTITY={profile['stock_package_identity']}")
           print(f"EXPECTED_MANIFEST_ID={profile['boaro_manifest_id']}")
           print(f"EXPECTED_MANIFEST_NAME={profile['boaro_manifest_name']}")
           print(f"REJECTED_CANDIDATE_SHA256={profile['rejected_candidate_sha256']}")
@@ -107,7 +107,7 @@ jobs:
               updated, count = re.subn(pattern, replacement, source, count=1)
               return (updated if count else replacement + "\n" + source), 1
 
-          text, counts = set_string(text, "id_prefix", os.environ["TARGET_ID_PREFIX"])
+          text, counts = set_string(text, "id_prefix", os.environ["FOUNDATION_BUILD_ID_PREFIX"])
           for key, value in (
               ("usb_product", "BoarO Boot Probe"),
               ("repo", "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"),
@@ -185,6 +185,7 @@ jobs:
           python3 boaro/tools/v16_package.py \
             "$RUNNER_TEMP/FM-1-stock-v16.fwsc" \
             "${packages[0]}" \
+            --identity "$EXPECTED_PACKAGE_IDENTITY" \
             fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc
           sha256sum fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc \
             | tee fm1-base/boot-probe/build/boaro-boot-probe-v16.fwsc.sha256
@@ -214,7 +215,7 @@ jobs:
           assert len(candidate_bytes) == len(stock_bytes) == int(os.environ["STOCK_V16_BYTES"])
           source = next(Path("fm1-base/boot-probe/build").glob("template*.fwsc"))
           assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
-          assert product(candidate_bytes) == product(source.read_bytes())
+          assert product(candidate_bytes) == os.environ["EXPECTED_PACKAGE_IDENTITY"]
           manifest_paths = sorted(Path("fm1-base/boot-probe/build").glob("firmware*.json"))
           assert manifest_paths
           for manifest_path in manifest_paths:

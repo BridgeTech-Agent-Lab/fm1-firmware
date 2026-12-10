@@ -55,7 +55,7 @@ jobs:
           assert profile["bench_flash_id"] == "0x856014"
           assert profile["chip_key"] == "0x980F"
           print(f"FM1B_APP_END={profile['app_end']}")
-          print(f"TARGET_ID_PREFIX={profile['development_id_prefix']}")
+          print(f"TARGET_ID_PREFIX={profile['foundation_build_id_prefix']}")
           PY
 
       - name: Set up uv

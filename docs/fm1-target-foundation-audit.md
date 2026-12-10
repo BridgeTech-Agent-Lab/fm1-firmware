@@ -15,7 +15,8 @@ Therefore:
 - `FM-1_016` is the stock package/version reference;
 - `FM-1_1100` is not automatically evidence of a different hardware board;
 - package identity and runtime/board compatibility must be verified separately;
-- forcing a custom package to identify as `FM-1_016` would be an incorrect fix.
+- the first controlled candidates should use the known stock identity `FM-1_016`;
+  fm1-base's development identity must not be inherited accidentally.
 
 References:
 

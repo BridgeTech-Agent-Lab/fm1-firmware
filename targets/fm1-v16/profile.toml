@@ -1,8 +1,8 @@
 # Shared FM-1 target profile.
 #
-# FM-1_016 is the stock V16 reference package, not a compiler/runtime
-# identifier. Community development builds retain their own package identity;
-# this profile describes the hardware and stock layout they must respect.
+# FM-1_016 is the stock V16 package and the package identity used for our
+# first controlled compatibility tests. fm1-base remains the build/runtime
+# foundation; its development label is not a hardware requirement.
 
 name = "fm1-v16"
 foundation_repository = "https://github.com/charlesvestal/fm1-base"
@@ -11,8 +11,7 @@ stock_package_identity = "FM-1_016"
 stock_package_sha256 = "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5"
 stock_package_url = "https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc"
 stock_package_bytes = 718196
-development_id_prefix = "FM-1_11"
-development_package_identity = "FM-1_1100"
+foundation_build_id_prefix = "FM-1_11"
 boaro_manifest_id = "boaro"
 boaro_manifest_name = "BoarO"
 
