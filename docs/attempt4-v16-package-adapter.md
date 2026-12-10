@@ -33,6 +33,12 @@ target disassembly to contain BoarO symbols and markers, including
 disassembly hashes. This distinguishes “the BoarO source was not compiled”
 from “the compiled BoarO image itself does not boot.”
 
+The smallest oscillator's render path uses bounded 32-bit fixed-point
+arithmetic. The diagnostic rejects floating-point and 64-bit arithmetic helper
+calls in the target disassembly as a static timing guard. This is not a
+replacement for measuring the audio callback on hardware; it removes the
+known expensive operations before that measurement.
+
 ## Offline tests
 
 `tools/test_v16_package.py` passed against the saved official V16 package and

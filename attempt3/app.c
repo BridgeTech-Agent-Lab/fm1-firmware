@@ -15,7 +15,7 @@ typedef struct {
 
 static BoaroOscillator voice;
 
-/* Phase increments for C0 through B0 at 44.1 kHz, in a 32-bit phase space. */
+/* Phase increments for C0 through B0 at the FM-1's nominal 44.1 kHz rate. */
 static const uint32_t semitone_increment[12] = {
     1592507u, 1687203u, 1787529u, 1893821u,
     2006434u, 2125742u, 2252146u, 2386065u,
@@ -94,8 +94,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else if (voice.envelope > 0u)
             voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
 
-        int64_t scaled = (int64_t)saw * voice.envelope * master;
-        int32_t sample = (int32_t)((scaled * 256) / (65535 * 4096));
+        /*
+         * Keep the audio path to bounded 32-bit integer operations. The
+         * first product is at most 65535 * 4096 and the second is at most
+         * 32768 * 65535, both within uint32_t/int32_t. This is equivalent
+         * to the former 24-bit-scaled expression without 64-bit division.
+         */
+        uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
+        int32_t sample = (saw * (int32_t)amplitude) >> 8;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }

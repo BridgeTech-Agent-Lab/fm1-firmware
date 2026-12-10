@@ -134,12 +134,17 @@ jobs:
           grep -Fq 'note_event:' "$disassembly"
           grep -Fq 'semitone_increment:' "$disassembly"
           grep -aFq 'BOARO-OSC' "$binary"
+          if grep -Eq '__mul(di|df)3|__div(di|df)3|__mod(di|df)3' "$disassembly"; then
+            echo 'target disassembly contains a forbidden floating-point or 64-bit arithmetic helper'
+            exit 1
+          fi
           {
             echo "source_app_sha256 $(sha256sum boaro/attempt3/app.c | awk '{print $1}')"
             echo "source_header_sha256 $(sha256sum boaro/attempt3/app.h | awk '{print $1}')"
             echo "target_disassembly_sha256 $(sha256sum "$disassembly" | awk '{print $1}')"
             echo "target_binary_sha256 $(sha256sum "$binary" | awk '{print $1}')"
             echo "target_markers note_event semitone_increment BOARO-OSC"
+            echo "arithmetic_policy no-floating-point-or-64-bit-helper"
           } | tee fm1-base/v16-boaro/build/source-to-binary.txt
 
       - name: Run V16-slot host smoke test
