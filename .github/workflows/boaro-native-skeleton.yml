@@ -139,6 +139,8 @@ jobs:
               "boaro_signed_unsigned_parameter_ranges true\n"
               "boaro_cutoff_default_open true\n"
               "boaro_live_sustain_tracking true\n"
+              "boaro_retriggered_attack true\n"
+              "boaro_extended_release true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

@@ -81,9 +81,9 @@ static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_q16, ui
     uint32_t sustain = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], 0, 127);
     uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
 
-    *attack_step = 32u + (127u - attack) * 8u;
+    *attack_step = 1u + (127u - attack) * 16u;
     *sustain_q16 = sustain * 512u;
-    *decay_step = 8u + (127u - decay) * 8u;
+    *decay_step = 1u + (127u - decay) * 8u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -134,6 +134,8 @@ static void note_event(int on, int note)
         return;
 
     if (on) {
+        if (!voice.gate)
+            voice.envelope = 0;
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
         voice.note = note;

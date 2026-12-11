@@ -12,8 +12,9 @@ decay in a dual-oscillator voice. Encoder values are currently bounded to 128
 positions, with bipolar controls using -64…63 and ordinary parameter controls
 using 0…127 before DSP mapping. The low-pass cutoff defaults to 127 (fully
 open), and the amplitude sustain target follows changes while a note is held.
-Preset sound definitions, filter-envelope behavior, and final circuit-informed
-filter behavior remain future work.
+New gates restart the amplitude attack, and the Decay control spans a longer
+release range. Preset sound definitions, filter-envelope behavior, and final
+circuit-informed filter behavior remain future work.
 
 ## Product identity
 
