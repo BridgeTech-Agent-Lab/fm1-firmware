@@ -45,7 +45,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R25";
+static const char *const boaro_build_id = "BOARO R26";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -371,6 +371,7 @@ static void drain_buttons(void)
 {
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
+    int page_chord = (pressed & (1u << B_FX)) && (buttons & (1u << B_HOME));
 
     if (pressed & (1u << B_OCTDN)) {
         if (voice.octave > -2)
@@ -383,15 +384,21 @@ static void drain_buttons(void)
 
     /* Fixed recall opens Page 2 so the global Big Filter is immediately
      * visible; stored fixed-preset synthesis controls remain locked. */
-    if (pressed & (1u << B_FX))
+    if (page_chord) {
+        if (voice.mode == BOARO_VARIABLE)
+            voice.page ^= 1u;
+        else
+            recall_mode(BOARO_VARIABLE);
+    } else if (pressed & (1u << B_FX)) {
         recall_mode(BOARO_VARIABLE);
+    }
     if (pressed & (1u << B_SEL))
         recall_mode(BOARO_TORO);
     if (pressed & (1u << B_ENV))
         recall_mode(BOARO_TUBA);
     if (pressed & (1u << B_LFO))
         recall_mode(BOARO_BASS);
-    if (pressed & (1u << B_HOME))
+    if ((pressed & (1u << B_HOME)) && !page_chord)
     {
         voice.glide ^= 1u;
         if (!voice.glide)

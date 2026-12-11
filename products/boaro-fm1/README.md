@@ -20,13 +20,14 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The next diagnostic candidate visibly identifies itself as `BOARO R25` and
+The next diagnostic candidate visibly identifies itself as `BOARO R26` and
 shows live A/B envelope levels and stage so a hardware test can verify the
-running package and envelope state before evaluating its sound. R25 adds the
-provisional Toro, Tuba, and Bass fixed states, Variable-state retention, and
-fixed-mode encoder locking, plus fixed-control display states and a compact
-Taurus-style pedal keyboard view while notes are held. It remains a host-build
-candidate until its artifact is reviewed.
+running package and envelope state before evaluating its sound. R26 carries
+the provisional Toro, Tuba, and Bass fixed states, Variable-state retention,
+and fixed-mode encoder locking, and adds fixed-control display states and a compact
+Taurus-style pedal keyboard view while notes are held. The developer UI also
+uses `FX + HOME` to toggle Variable pages. It remains a host-build candidate
+until its artifact is reviewed.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate
