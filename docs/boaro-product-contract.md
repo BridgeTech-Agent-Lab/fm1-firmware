@@ -28,19 +28,27 @@ Where the styles differ, Evil/TORO is the priority reference. No proprietary
 code or confidential implementation details are to be copied; the work is a
 clean-room behavioral and circuit-informed emulation.
 
-## Presets
+## Modes and fixed presets
 
-The product has four user-visible preset states:
+The product has four user-visible modes:
 
-1. **Variable** — editable controls determine the sound.
+1. **Variable mode** — the live editable control state determines the sound;
+   this is not one of the fixed presets.
 2. **Toro** — fixed reference voicing.
 3. **Tuba** — fixed reference voicing.
 4. **Bass** — fixed reference voicing.
 
-Variable is the only preset whose full parameter state is edited directly.
-The fixed presets use the preset buttons and the dedicated Big Filter control;
-their filenames and reference recordings are not evidence that unrelated
-controls were separately sampled.
+Toro, Tuba, and Bass are the fixed presets. Variable is the only mode whose
+full parameter state is edited directly and retained as the player's working
+sound. The fixed presets use the preset buttons and the dedicated Big Filter
+control; their filenames and reference recordings are not evidence that
+unrelated controls were separately sampled.
+
+The owner confirms that Toro's fixed voicing uses the settings recorded in
+`toro_wavs/variable-settings.txt`. Variable begins from those same values but
+allows edits. Tuba and Bass do not yet have recovered knob settings; their
+initial implementation values remain hypotheses guided by the reference WAVs
+and listening. See [BoarO preset evidence](boaro-preset-evidence.md).
 
 The Variable octave switch is distinct from the FM-1 `OCT-`/`OCT+` buttons.
 Variable uses the source instrument’s low/medium/high octave switch. The fixed
