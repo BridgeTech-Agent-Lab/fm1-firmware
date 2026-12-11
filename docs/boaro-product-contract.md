@@ -4,10 +4,12 @@ This document defines the product layer to be built on the frozen FM-1 Native
 Instrument Foundation. It is a design contract and planning target, not yet a
 claim that the controls or sound have been implemented.
 
-The first native BoarO skeleton now implements the controller-state portion of
+The first native BoarO skeleton implements the controller-state portion of
 this contract: Page 1/Page 2 labels, preset-button state, Glide, Decay, and
-performance Octave state. Those values are displayed and host-tested but do
-not yet drive the probe oscillator.
+performance Octave state. Its first synthesis increment now uses B frequency,
+A/B mix, and mapped filter controls in a dual-oscillator voice. Preset sound
+definitions, full envelope behavior, and final circuit-informed filter
+behavior remain future work.
 
 ## Product identity
 

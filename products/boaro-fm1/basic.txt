@@ -65,6 +65,16 @@ expect decay 1
 tap ARP
 wait 30
 expect p_octave 1
+tap FX
+wait 30
+turn K4 7
+wait 30
+expect b_interval 7
+tap SEL
+wait 30
+turn PRESET 4
+wait 30
+expect mix 4
 midi 90 67 64
 wait 100
 expect note 103

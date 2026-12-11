@@ -7,7 +7,10 @@
 typedef struct {
     uint32_t phase;
     uint32_t phase_increment;
+    uint32_t phase_b;
+    uint32_t phase_increment_b;
     uint32_t envelope;
+    int32_t filter_state;
     int note;
     int gate;
     uint8_t held[128];
@@ -45,6 +48,21 @@ static uint32_t note_phase_increment(int note)
 {
     int octave = note / 12;
     return semitone_increment[note % 12] << octave;
+}
+
+static int32_t boaro_clamp(int32_t value, int32_t low, int32_t high)
+{
+    return value < low ? low : value > high ? high : value;
+}
+
+static void refresh_pitch(void)
+{
+    int interval = (int)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
+    int note_b = boaro_clamp(voice.note + interval, 0, 127);
+
+    if (voice.note >= 0)
+        voice.phase_increment = note_phase_increment(voice.note);
+    voice.phase_increment_b = voice.note >= 0 ? note_phase_increment(note_b) : 0;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -98,7 +116,7 @@ static void note_event(int on, int note)
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
         voice.note = note;
-        voice.phase_increment = note_phase_increment(note);
+        refresh_pitch();
         voice.gate = 1;
     } else {
         size_t index = 0;
@@ -111,7 +129,7 @@ static void note_event(int on, int note)
         }
         if (voice.held_count) {
             voice.note = voice.held[voice.held_count - 1];
-            voice.phase_increment = note_phase_increment(voice.note);
+            refresh_pitch();
         } else {
             voice.note = -1;
             voice.gate = 0;
@@ -212,12 +230,28 @@ void app_init(void)
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+    int32_t mix_raw;
+    uint32_t mix_q12, filter_q16;
     drain_midi();
+    refresh_pitch();
+
+    mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
+    mix_q12 = (uint32_t)boaro_clamp(2048 + mix_raw * 128, 0, 4096);
+    filter_q16 = (uint32_t)boaro_clamp(
+        8192 + voice.page_values[BOARO_PAGE_FILTER][0] * 256 + voice.page_values[BOARO_PAGE_FILTER][1] * 256,
+        512, 32768);
 
     for (uint32_t i = 0; i < n; ++i) {
-        int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
-        saw -= poly_blep(voice.phase, voice.phase_increment);
+        int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
+        int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
+        int32_t sample;
+        saw_a -= poly_blep(voice.phase, voice.phase_increment);
+        saw_b -= poly_blep(voice.phase_b, voice.phase_increment_b);
         voice.phase += voice.phase_increment;
+        voice.phase_b += voice.phase_increment_b;
+
+        sample = (saw_a * (int32_t)(4096u - mix_q12) + saw_b * (int32_t)mix_q12) >> 12;
+        voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
 
         if (voice.gate)
             voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
@@ -225,7 +259,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
 
         uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
-        int32_t sample = (saw * (int32_t)amplitude) >> 8;
+        sample = (voice.filter_state * (int32_t)amplitude) >> 8;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
@@ -344,6 +378,10 @@ int app_expect(const char *what, int *got)
     else if (what[0] == 'p' && what[1] == 'a' && what[2] == 'r' && what[3] == 'a' && what[4] >= '0'
              && what[4] <= '6' && what[5] == 0)
         *got = voice.page_values[voice.page][what[4] - '0'];
+    else if (same_text(what, "b_interval"))
+        *got = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
+    else if (same_text(what, "mix"))
+        *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
     else if (same_text(what, "app_name"))
         *got = 5;
     else

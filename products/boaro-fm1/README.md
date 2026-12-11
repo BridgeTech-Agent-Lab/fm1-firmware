@@ -8,8 +8,10 @@ metadata, workflow, and host-test boundaries.
 It is intentionally not the completed BoarO instrument. The first controller
 mapping increment establishes Page 1/Page 2 labels, preset-button state,
 Glide, Decay, and performance Octave state; these controls do not yet alter
-the probe oscillator. Presets, Taurus styles, and final synthesis behavior
-will be added in later increments.
+the probe oscillator. The first synthesis increment now provides two
+band-limited oscillators, a B interval, A/B mix, and a lightweight mapped
+filter. Presets, Taurus styles, and final synthesis behavior will be added in
+later increments.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate
