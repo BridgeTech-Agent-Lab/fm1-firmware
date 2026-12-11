@@ -4,6 +4,11 @@ This document defines the product layer to be built on the frozen FM-1 Native
 Instrument Foundation. It is a design contract and planning target, not yet a
 claim that the controls or sound have been implemented.
 
+The first native BoarO skeleton now implements the controller-state portion of
+this contract: Page 1/Page 2 labels, preset-button state, Glide, Decay, and
+performance Octave state. Those values are displayed and host-tested but do
+not yet drive the probe oscillator.
+
 ## Product identity
 
 BoarO is a monophonic Taurus-inspired instrument. It has two intended styles:

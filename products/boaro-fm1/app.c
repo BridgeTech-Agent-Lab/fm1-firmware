@@ -17,9 +17,22 @@ typedef struct {
     int8_t octave;
     uint32_t buttons;
     int32_t encoders[NE];
+    int32_t page_values[2][NE];
+    uint8_t page;
+    uint8_t mode;
+    uint8_t glide;
+    uint8_t decay;
+    uint8_t performance_octave;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
+
+enum { BOARO_PAGE_PITCH = 0, BOARO_PAGE_FILTER = 1 };
+enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
+
+static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
+static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
+static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -152,13 +165,40 @@ static void drain_buttons(void)
         if (voice.octave < 2)
             ++voice.octave;
     }
+
+    /* Fixed-preset recall opening Page 2 remains a paper-test proposal. */
+    if (pressed & (1u << B_FX)) {
+        voice.mode = BOARO_VARIABLE;
+        voice.page = BOARO_PAGE_PITCH;
+    }
+    if (pressed & (1u << B_SEL)) {
+        voice.mode = BOARO_TORO;
+        voice.page = BOARO_PAGE_FILTER;
+    }
+    if (pressed & (1u << B_ENV)) {
+        voice.mode = BOARO_TUBA;
+        voice.page = BOARO_PAGE_FILTER;
+    }
+    if (pressed & (1u << B_LFO)) {
+        voice.mode = BOARO_BASS;
+        voice.page = BOARO_PAGE_FILTER;
+    }
+    if (pressed & (1u << B_HOME))
+        voice.glide ^= 1u;
+    if (pressed & (1u << B_SAVE))
+        voice.decay ^= 1u;
+    if (pressed & (1u << B_ARP))
+        voice.performance_octave = (voice.performance_octave + 1u) % 3u;
     voice.buttons = buttons;
 }
 
 static void drain_encoders(void)
 {
-    for (uint32_t role = 0; role < NE; ++role)
-        voice.encoders[role] += plat_enc((int)role);
+    for (uint32_t role = 0; role < NE; ++role) {
+        int32_t delta = plat_enc((int)role);
+        voice.encoders[role] += delta;
+        voice.page_values[voice.page][role] += delta;
+    }
 }
 
 void app_init(void)
@@ -216,36 +256,42 @@ static void draw_ui(void)
     char value[16];
     int32_t note = voice.note;
     uint32_t master = plat_master() * 100u / 4096u;
-    static const char *const encoder_name[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
+    const char *const *encoder_name = voice.page == BOARO_PAGE_PITCH ? page1_name : page2_name;
 
     cv_begin(240, 135, C_BLACK);
     cv_text(8, 8, &FONT_B, "BOARO", C_HI);
 
-    cv_text(8, 30, &FONT_XS, "NOTE", C_GRAY);
+    cv_text(8, 30, &FONT_XS, voice.page == BOARO_PAGE_PITCH ? "P1" : "P2", C_GRAY);
+    cv_text(28, 30, &FONT_XS, mode_name[voice.mode], C_HI);
+    cv_text(112, 30, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
         boaro_int_text(note, value);
-        cv_text(48, 30, &FONT_B, value, C_HI);
+        cv_text(148, 30, &FONT_B, value, C_HI);
     } else {
-        cv_text(48, 30, &FONT_B, "--", C_DIM);
+        cv_text(148, 30, &FONT_B, "--", C_DIM);
     }
 
-    cv_text(128, 30, &FONT_XS, "MASTER", C_GRAY);
+    cv_text(188, 30, &FONT_XS, "M", C_GRAY);
     boaro_int_text((int32_t)master, value);
-    cv_text(188, 30, &FONT_B, value, C_HI);
-    cv_text(218, 30, &FONT_XS, "%", C_WHITE);
+    cv_text(202, 30, &FONT_XS, value, C_HI);
+    cv_text(222, 30, &FONT_XS, "%", C_WHITE);
 
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t x = 8 + (int32_t)(role % 4u) * 58;
         int32_t y = 52 + (int32_t)(role / 4u) * 25;
         cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
-        boaro_int_text(voice.encoders[role], value);
+        boaro_int_text(voice.page_values[voice.page][role], value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
-    cv_text(8, 116, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
-    cv_text(160, 116, &FONT_XS, "OCT", C_GRAY);
+    cv_text(8, 116, &FONT_XS, voice.glide ? "GLIDE" : "GATE", voice.gate ? C_HI : C_GRAY);
+    cv_text(54, 116, &FONT_XS, voice.decay ? "DECAY" : "SUSTAIN", C_GRAY);
+    cv_text(144, 116, &FONT_XS, "OCT", C_GRAY);
     boaro_int_text(voice.octave, value);
-    cv_text(186, 116, &FONT_XS, value, C_HI);
+    cv_text(170, 116, &FONT_XS, value, C_HI);
+    cv_text(192, 116, &FONT_XS, "P-OCT", C_GRAY);
+    boaro_int_text(voice.performance_octave, value);
+    cv_text(226, 116, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
@@ -285,6 +331,19 @@ int app_expect(const char *what, int *got)
     else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
              && what[4] == 0)
         *got = voice.encoders[what[3] - '0'];
+    else if (same_text(what, "page"))
+        *got = (int)voice.page + 1;
+    else if (same_text(what, "mode"))
+        *got = voice.mode;
+    else if (same_text(what, "glide"))
+        *got = voice.glide;
+    else if (same_text(what, "decay"))
+        *got = voice.decay;
+    else if (same_text(what, "p_octave"))
+        *got = voice.performance_octave;
+    else if (what[0] == 'p' && what[1] == 'a' && what[2] == 'r' && what[3] == 'a' && what[4] >= '0'
+             && what[4] <= '6' && what[5] == 0)
+        *got = voice.page_values[voice.page][what[4] - '0'];
     else if (same_text(what, "app_name"))
         *got = 5;
     else
