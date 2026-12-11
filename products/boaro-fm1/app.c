@@ -15,8 +15,10 @@ typedef struct {
     uint32_t envelope;
     uint32_t envelope_b;
     uint8_t envelope_stage;
-    int32_t filter_state_a;
-    int32_t filter_state_b;
+    int32_t filter_state_a[4];
+    int32_t filter_state_b[4];
+    uint32_t filter_envelope;
+    uint8_t filter_stage;
     int note;
     int gate;
     uint8_t held[128];
@@ -44,10 +46,11 @@ enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
 enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
+enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R31";
+static const char *const boaro_build_id = "BOARO R32";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -277,6 +280,20 @@ static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, 
     *decay_step = envelope_time_step(decay_ms);
 }
 
+static void filter_parameters(uint32_t *attack_step, uint32_t *decay_step,
+                              uint32_t *contour_amount)
+{
+    uint32_t attack = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][5], 0, 127);
+    uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][6], 0, 127);
+    uint32_t amount = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][4], 0, 127);
+    uint32_t attack_ms = 5u + (attack * 51u) / 127u;
+    uint32_t decay_ms = 50u + (decay * 2750u) / 127u;
+
+    *attack_step = envelope_time_step(attack_ms);
+    *decay_step = envelope_time_step(decay_ms);
+    *contour_amount = amount * 65535u / 127u;
+}
+
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
  * arguments are non-negative and numerator is no greater than denominator. */
 static uint32_t ratio_q16(uint32_t numerator, uint32_t denominator)
@@ -331,6 +348,8 @@ static void note_event(int on, int note)
             voice.envelope = 0;
             voice.envelope_b = 0;
             voice.envelope_stage = BOARO_ENV_ATTACK;
+            voice.filter_envelope = 0;
+            voice.filter_stage = BOARO_FILTER_ATTACK;
         }
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
@@ -360,6 +379,8 @@ static void note_event(int on, int note)
                 voice.envelope_b = 0;
                 voice.envelope_stage = BOARO_ENV_IDLE;
             }
+            if (voice.filter_envelope)
+                voice.filter_stage = BOARO_FILTER_DECAY;
         }
     }
 }
@@ -486,15 +507,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     int32_t mix_raw;
     uint32_t mix_q12, filter_q16;
     uint32_t attack_step, sustain_level, decay_step;
+    uint32_t filter_attack_step, filter_decay_step, filter_contour_amount;
     drain_midi();
     set_pitch_target(0);
     envelope_parameters(&attack_step, &sustain_level, &decay_step);
+    filter_parameters(&filter_attack_step, &filter_decay_step, &filter_contour_amount);
 
     mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
     mix_q12 = (uint32_t)(((mix_raw + 64) * 4096 + 63) / 127);
-    filter_q16 = (uint32_t)boaro_clamp(
-        8192 + voice.page_values[BOARO_PAGE_FILTER][0] * 256 + voice.page_values[BOARO_PAGE_FILTER][1] * 256,
-        512, 32768);
 
     for (uint32_t i = 0; i < n; ++i) {
         advance_pitch();
@@ -544,13 +564,44 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             break;
         }
 
-        voice.filter_state_a += ((saw_a - voice.filter_state_a) * (int32_t)filter_q16) >> 16;
-        voice.filter_state_b += ((saw_b - voice.filter_state_b) * (int32_t)filter_q16) >> 16;
+        if (voice.filter_stage == BOARO_FILTER_ATTACK) {
+            if (voice.filter_envelope + filter_attack_step >= 65535u) {
+                voice.filter_envelope = 65535u;
+                voice.filter_stage = BOARO_FILTER_DECAY;
+            } else {
+                voice.filter_envelope += filter_attack_step;
+            }
+        } else if (voice.filter_stage == BOARO_FILTER_DECAY) {
+            voice.filter_envelope = voice.filter_envelope > filter_decay_step
+                ? voice.filter_envelope - filter_decay_step : 0u;
+            if (!voice.filter_envelope)
+                voice.filter_stage = BOARO_FILTER_IDLE;
+        }
+
+        filter_q16 = (uint32_t)boaro_clamp(
+            512 + (voice.page_values[BOARO_PAGE_FILTER][0]
+                   + voice.page_values[BOARO_PAGE_FILTER][1]) * 128
+                + (int32_t)((voice.filter_envelope * filter_contour_amount) >> 16),
+            512, 32768);
+        uint32_t emphasis_q16 = (uint32_t)boaro_clamp(
+            voice.page_values[BOARO_PAGE_FILTER][3] * 30000 / 127, 0, 30000);
+        int32_t drive_a = saw_a - (voice.filter_state_a[3] * (int32_t)emphasis_q16 >> 16);
+        int32_t drive_b = saw_b - (voice.filter_state_b[3] * (int32_t)emphasis_q16 >> 16);
+        drive_a = boaro_clamp(drive_a, -65535, 65535);
+        drive_b = boaro_clamp(drive_b, -65535, 65535);
+        for (uint32_t stage = 0; stage < 4u; ++stage) {
+            voice.filter_state_a[stage] +=
+                ((drive_a - voice.filter_state_a[stage]) * (int32_t)filter_q16) >> 16;
+            voice.filter_state_b[stage] +=
+                ((drive_b - voice.filter_state_b[stage]) * (int32_t)filter_q16) >> 16;
+            drive_a = voice.filter_state_a[stage];
+            drive_b = voice.filter_state_b[stage];
+        }
 
         uint32_t vca_a_q12 = voice.envelope >> 12;
         uint32_t vca_b_q12 = voice.envelope_b >> 12;
-        vca_a = (voice.filter_state_a * (int32_t)vca_a_q12) >> 12;
-        vca_b = (voice.filter_state_b * (int32_t)vca_b_q12) >> 12;
+        vca_a = (voice.filter_state_a[3] * (int32_t)vca_a_q12) >> 12;
+        vca_b = (voice.filter_state_b[3] * (int32_t)vca_b_q12) >> 12;
         sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
         sample = (sample * (int32_t)master) >> 8;
         lr[2 * i] = sample;
@@ -809,6 +860,10 @@ int app_expect(const char *what, int *got)
         *got = envelope_level(voice.envelope);
     else if (same_text(what, "env_b"))
         *got = envelope_level(voice.envelope_b);
+    else if (same_text(what, "filter_env"))
+        *got = (int)(voice.filter_envelope >> 9);
+    else if (same_text(what, "filter_stage"))
+        *got = voice.filter_stage;
     else if (same_text(what, "app_name"))
         *got = 5;
     else if (same_text(what, "dev_ui"))

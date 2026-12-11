@@ -120,8 +120,8 @@ keyboard resembling the Taurus pedal layout, with the active pitch class
 highlighted. When no note is held, the lower area returns to the envelope
 diagnostic readout.
 
-R31 captures the boot choice by holding `EDIT`: a normal boot records Product
-UI mode, while an `EDIT`-held boot records Developer UI mode. R31 displays a
+R32 captures the boot choice by holding `EDIT`: a normal boot records Product
+UI mode, while an `EDIT`-held boot records Developer UI mode. R32 displays a
 visible `DEV` badge when Developer UI mode is selected. Normal boot now renders
 Product Screen 1; the developer UI uses an `FX + HOME` button chord for page navigation. In
 Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
