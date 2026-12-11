@@ -109,6 +109,7 @@ jobs:
           grep -Fq 'phase_increment' boaro/app.c
           grep -Fq 'BOARO_PAGE_FILTER' boaro/app.c
           grep -Fq 'phase_increment_b' boaro/app.c
+          grep -Fq 'sustain_q16' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -132,6 +133,7 @@ jobs:
               "boaro_product_layer true\n"
               "boaro_controller_mapping true\n"
               "boaro_dual_oscillator_filter true\n"
+              "boaro_loudness_envelope true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

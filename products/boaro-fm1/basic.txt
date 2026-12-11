@@ -67,6 +67,13 @@ wait 30
 expect p_octave 1
 tap FX
 wait 30
+turn K2 5
+turn K3 -10
+turn K4 8
+wait 30
+expect amp_attack 5
+expect amp_sustain -10
+expect amp_decay 8
 turn K1 7
 wait 30
 expect b_interval 7

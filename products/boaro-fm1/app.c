@@ -65,6 +65,17 @@ static void refresh_pitch(void)
     voice.phase_increment_b = voice.note >= 0 ? note_phase_increment(note_b) : 0;
 }
 
+static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_q16, uint32_t *decay_step)
+{
+    int32_t attack = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][4], -32, 32);
+    int32_t sustain = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], -48, 16);
+    int32_t decay = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], -32, 32);
+
+    *attack_step = (uint32_t)boaro_clamp(256 + attack * 32, 32, 4096);
+    *sustain_q16 = (uint32_t)boaro_clamp(49152 + sustain * 1024, 0, 65535);
+    *decay_step = (uint32_t)boaro_clamp(1323 - decay * 32, 64, 4096);
+}
+
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
  * arguments are non-negative and numerator is no greater than denominator. */
 static uint32_t ratio_q16(uint32_t numerator, uint32_t denominator)
@@ -232,8 +243,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
     int32_t mix_raw;
     uint32_t mix_q12, filter_q16;
+    uint32_t attack_step, sustain_q16, decay_step;
     drain_midi();
     refresh_pitch();
+    envelope_parameters(&attack_step, &sustain_q16, &decay_step);
 
     mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
     mix_q12 = (uint32_t)boaro_clamp(2048 + mix_raw * 128, 0, 4096);
@@ -253,10 +266,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         sample = (saw_a * (int32_t)(4096u - mix_q12) + saw_b * (int32_t)mix_q12) >> 12;
         voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
 
-        if (voice.gate)
-            voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
-        else if (voice.envelope > 0u)
-            voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
+        if (voice.gate) {
+            if (voice.envelope < sustain_q16)
+                voice.envelope = voice.envelope + attack_step > sustain_q16
+                    ? sustain_q16 : voice.envelope + attack_step;
+        } else if (voice.envelope > 0u) {
+            voice.envelope = voice.envelope > decay_step ? voice.envelope - decay_step : 0u;
+        }
 
         uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
         sample = (voice.filter_state * (int32_t)amplitude) >> 8;
@@ -382,6 +398,12 @@ int app_expect(const char *what, int *got)
         *got = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
     else if (same_text(what, "mix"))
         *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
+    else if (same_text(what, "amp_attack"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][4];
+    else if (same_text(what, "amp_sustain"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][5];
+    else if (same_text(what, "amp_decay"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][6];
     else if (same_text(what, "app_name"))
         *got = 5;
     else

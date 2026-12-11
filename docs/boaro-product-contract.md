@@ -7,9 +7,9 @@ claim that the controls or sound have been implemented.
 The first native BoarO skeleton implements the controller-state portion of
 this contract: Page 1/Page 2 labels, preset-button state, Glide, Decay, and
 performance Octave state. Its first synthesis increment now uses B frequency,
-A/B mix, and mapped filter controls in a dual-oscillator voice. Preset sound
-definitions, full envelope behavior, and final circuit-informed filter
-behavior remain future work.
+A/B mix, mapped filter controls, and mapped loudness attack, sustain, and
+decay in a dual-oscillator voice. Preset sound definitions, filter-envelope
+behavior, and final circuit-informed filter behavior remain future work.
 
 ## Product identity
 
