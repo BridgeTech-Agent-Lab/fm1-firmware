@@ -8,28 +8,30 @@ and implementation hypotheses.
 The owner confirms that the settings recorded in `toro_wavs/variable-settings.txt`
 are also the fixed Toro voicing:
 
-| Parameter | Toro baseline / Variable initial state |
-| --- | ---: |
-| Tune | 5 |
-| Beat | 6 |
-| Glide | 5 |
-| Variable octave | Med |
-| B-Mix-A | 5 |
-| Oscillator B FREQ | 1.8 |
-| Attack | 0 |
-| Sustain Level | 6.8 |
-| Decay | 3.9 |
-| Cutoff | 5 |
-| Emphasis | 2.1 |
-| Contour Amount | 3.9 |
-| Contour Attack | 3.8 |
-| Contour Decay | 1.9 |
-| Big Filter | 10 |
+| Parameter | Toro baseline | Variable initial state |
+| --- | ---: | ---: |
+| Tune | 5 | 5 |
+| Beat | 6 | 6 |
+| Glide | 5 | 5 |
+| Variable octave | Med | Med |
+| B-Mix-A | 5 | 5 |
+| Oscillator B FREQ | 1.8 / hardware-tuned startup position | 1.8 / hardware-tuned startup position |
+| Attack | 0 | 0 |
+| Sustain Level | 6.8 | 6.8 |
+| Decay | 3.9 | 3.9 |
+| Cutoff | 5 | 5 |
+| Emphasis | 2.1 | 2.1 |
+| Contour Amount | 3.9 | 3.9 |
+| Contour Attack | 3.8 | 3.8 |
+| Contour Decay | 1.9 | 1.9 |
+| Big Filter | 10 | 10 |
 
 Interpretation:
 
 - Toro recalls this fixed voicing.
-- Variable begins with the same values but allows the player to edit them.
+- Toro and Variable use the same B FREQ startup position after the two-click
+  hardware adjustment for the more pleasing sound; Variable allows the player
+  to edit the controls.
 - Variable remains an editable mode, not a fourth fixed preset.
 - Big Filter and MASTER remain live performance controls as specified by the
   product contract.
@@ -59,7 +61,8 @@ the owner's ears. They must not be presented as recovered factory settings.
 ## Implementation order
 
 1. Implement Toro recall from the owner-confirmed baseline above.
-2. Preserve the same values as Variable's initial editable state.
+2. Preserve the Toro values as Variable's initial editable state, including
+   the shared B FREQ startup tuning.
 3. Implement Tuba and Bass as separately stored fixed hypotheses.
 4. Require distinct host renders and hardware listening checks for all three
    fixed modes.

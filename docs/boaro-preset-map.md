@@ -16,22 +16,22 @@ layer. Source values marked `0–10` came from the TORO panel scale. A bipolar
 source value maps approximately to `−64…63`; a unipolar value maps to
 `0…127`.
 
-| Parameter | Toro / Variable initial | Tuba | Bass |
-| --- | ---: | ---: | ---: |
-| Tune | `0` ← source 5 | `inherit*` | `inherit*` |
-| Beat | `+13` ← source 6 | `inherit*` | `inherit*` |
-| Glide amount | `64` ← source 5 | `inherit*` | `inherit*` |
-| B-Mix-A | `0` ← source 5 / 50–50 | `−64` / A only | `0` / 50–50 |
-| B FREQ | `−41` ← source 1.8 | `inherit*`, inaudible | `−39`, slight flat detune |
-| Attack | `0` | `inherit*` | `inherit*` |
-| Sustain | `86` ← source 6.8 | `inherit*` | `inherit*` |
-| Decay | `50` ← source 3.9 | `inherit*` | `inherit*` |
-| Cutoff | `64` ← source 5 | `16` ← 1.25 | `17` ← 1.3 |
-| Emphasis | `27` ← source 2.1 | `44` ← 3.5 | `29` ← 2.3 |
-| Contour Amount | `50` ← source 3.9 | `67` ← 5.25 | `102` ← 8 |
-| Contour Attack | `48` ← source 3.8 | `76` ← 6 | `27` ← 2.1 |
-| Contour Decay | `24` ← source 1.9 | `75` ← 5.9 | `0` |
-| Big Filter | `127` ← source 10 | Global/live | Global/live |
+| Parameter | Toro | Variable initial | Tuba | Bass |
+| --- | ---: | ---: | ---: | ---: |
+| Tune | `0` ← source 5 | `0` ← source 5 | `inherit*` | `inherit*` |
+| Beat | `+13` ← source 6 | `+13` ← source 6 | `inherit*` | `inherit*` |
+| Glide amount | `64` ← source 5 | `64` ← source 5 | `inherit*` | `inherit*` |
+| B-Mix-A | `0` ← source 5 / 50–50 | `0` ← source 5 / 50–50 | `−64` / A only | `0` / 50–50 |
+| B FREQ | `−39` ← hardware startup tuning | `−39` ← hardware startup tuning | `inherit*`, inaudible | `−39`, slight flat detune |
+| Attack | `0` | `0` | `inherit*` | `inherit*` |
+| Sustain | `86` ← source 6.8 | `86` ← source 6.8 | `inherit*` | `inherit*` |
+| Decay | `50` ← source 3.9 | `50` ← source 3.9 | `inherit*` | `inherit*` |
+| Cutoff | `64` ← source 5 | `64` ← source 5 | `16` ← 1.25 | `17` ← 1.3 |
+| Emphasis | `27` ← source 2.1 | `27` ← source 2.1 | `44` ← 3.5 | `29` ← 2.3 |
+| Contour Amount | `50` ← source 3.9 | `50` ← source 3.9 | `67` ← 5.25 | `102` ← 8 |
+| Contour Attack | `48` ← source 3.8 | `48` ← source 3.8 | `76` ← 6 | `27` ← 2.1 |
+| Contour Decay | `24` ← source 1.9 | `24` ← source 1.9 | `75` ← 5.9 | `0` |
+| Big Filter | `127` ← source 10 | `127` ← source 10 | Global/live | Global/live |
 
 `inherit*` means a provisional Toro baseline inheritance, not a recovered
 factory value.
@@ -40,7 +40,8 @@ factory value.
 
 ### Variable
 
-Variable starts from the Toro-like baseline. All stored controls are editable,
+Variable starts from the Toro-like baseline with B FREQ at the hardware-tuned
+startup value `−39`. All stored controls are editable,
 including B-Mix-A, B FREQ, loudness controls, cutoff, emphasis, and filter
 contour controls. The Variable octave control remains separate from the FM-1
 performance Octave buttons.
@@ -69,7 +70,8 @@ Unlisted values inherit the Toro baseline provisionally.
 
 - Toro baseline: owner-confirmed from the supplied Variable settings and the
   owner's close Toro match, including Contour Amount 3.9.
-- Variable baseline: owner-confirmed starting point, with later personal edits
+- Variable baseline: owner-confirmed starting point, with the B FREQ adjustment
+  confirmed by the first R24 hardware listening test; later personal edits are
   allowed.
 - Tuba overrides: owner-provided initial slider values; B-only mix is
   owner-confirmed behavior.

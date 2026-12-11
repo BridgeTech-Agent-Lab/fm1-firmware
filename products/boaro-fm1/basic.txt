@@ -84,6 +84,7 @@ wait 30
 expect page 1
 expect mode 0
 expect amp_decay 48
+expect para3 -39
 tap HOME
 wait 30
 expect glide 1

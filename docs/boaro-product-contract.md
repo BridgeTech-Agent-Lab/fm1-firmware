@@ -41,10 +41,11 @@ control; their filenames and reference recordings are not evidence that
 unrelated controls were separately sampled.
 
 The owner confirms that Toro's fixed voicing uses the settings recorded in
-`toro_wavs/variable-settings.txt`. Variable begins from those same values but
-allows edits. Tuba and Bass use owner-provided initial settings; their final
-acoustic match remains provisional and is guided by the reference WAVs and
-listening. See [BoarO preset evidence](boaro-preset-evidence.md).
+`toro_wavs/variable-settings.txt`. Toro and Variable now share the hardware-
+tuned B FREQ startup position `-39`, adjusted from the earlier `-41` position
+after the first R24 listening test. Variable allows edits. Tuba and Bass use
+owner-provided initial settings; their final acoustic match remains provisional
+and is guided by the reference WAVs and listening. See [BoarO preset evidence](boaro-preset-evidence.md).
 
 Fixed recall opens Page 2 so the global Big Filter is immediately visible.
 Stored synthesis controls are locked in fixed modes, while Tune, Beat, Big
