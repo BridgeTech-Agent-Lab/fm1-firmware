@@ -1,0 +1,14 @@
+# BoarO native product skeleton
+
+This directory is the first native BoarO product layer built from the frozen
+FM-1 Native Instrument Foundation. It currently preserves the Foundation
+probe voice and control behavior while establishing BoarO-specific identity,
+metadata, workflow, and host-test boundaries.
+
+It is intentionally not the completed BoarO instrument. Product controls,
+pages, presets, Taurus styles, and final synthesis behavior will be added in
+later increments.
+
+The application source begins as a product snapshot of `foundation/`. Future
+changes must keep Foundation regression coverage and should be deliberate
+about whether behavior belongs in the reusable foundation or in BoarO.

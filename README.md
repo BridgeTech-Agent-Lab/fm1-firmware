@@ -75,6 +75,7 @@ and [`boaro-postmortem.md`](boaro-postmortem.md).
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 foundation probe application |
+| [`products/boaro-fm1/`](products/boaro-fm1/) | Native BoarO product skeleton built from the frozen foundation |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope, build, and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Forking, extension, licensing, and hardware rules |
 | [`docs/foundation-v1.0.1-validation.md`](docs/foundation-v1.0.1-validation.md) | Frozen Foundation hardware-validation record |
