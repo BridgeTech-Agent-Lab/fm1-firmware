@@ -152,6 +152,14 @@ describes independent contour amount, contour attack, and contour decay
 controls for dynamic filter movement; those controls should not be conflated
 with the loudness state machine.
 
+## Hardware identity cue
+
+Because package filenames and installer labels can remain identical across
+iterations, each diagnostic candidate should display a unique visible build
+identifier. The next candidate displays `BOARO R19` in the upper-left UI. The
+operator must confirm that identifier after reboot before reporting audio
+behavior; a different identifier means the wrong package is running.
+
 ## Clean-room boundary
 
 This research uses public manuals and authorized behavioral observations. It

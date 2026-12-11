@@ -173,6 +173,7 @@ jobs:
               "boaro_explicit_dual_vca true\n"
               "boaro_independent_oscillator_vca_state true\n"
               "boaro_independent_oscillator_filter_vca_paths true\n"
+              "boaro_visible_build_id_r19 true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"
           )
