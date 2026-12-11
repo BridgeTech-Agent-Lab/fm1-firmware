@@ -34,6 +34,7 @@ typedef struct {
     uint8_t decay;
     uint8_t performance_octave;
     uint8_t developer_ui;
+    uint8_t boot_sampled;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -46,7 +47,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R28";
+static const char *const boaro_build_id = "BOARO R29";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -442,7 +443,6 @@ static void drain_encoders(void)
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
-    voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
@@ -654,6 +654,10 @@ void app_ui_init(void)
 }
 void app_frame(void)
 {
+    if (!voice.boot_sampled) {
+        voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
+        voice.boot_sampled = 1u;
+    }
     touch_poll();
     drain_touch();
     drain_buttons();

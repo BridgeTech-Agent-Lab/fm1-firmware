@@ -191,7 +191,7 @@ jobs:
               "boaro_developer_page_navigation true\n"
               "boaro_developer_boot_trigger true\n"
               "boaro_visible_dev_indicator true\n"
-              "boaro_visible_build_id_r28 true\n"
+              "boaro_visible_build_id_r29 true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"

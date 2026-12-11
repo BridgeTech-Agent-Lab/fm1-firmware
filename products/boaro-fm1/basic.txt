@@ -11,7 +11,7 @@ wav boaro-native.wav
 wait 200
 wavstop
 
-# EDIT held during boot selects the Developer UI; a normal reboot selects Product UI.
+# EDIT held during boot selects the Developer UI after input scanning starts; a normal reboot selects Product UI.
 press EDIT
 reboot
 wait 30
