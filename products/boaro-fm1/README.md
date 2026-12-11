@@ -9,18 +9,23 @@ It is intentionally not the completed BoarO instrument. The first controller
 mapping increment establishes Page 1/Page 2 labels, preset-button state,
 Glide, Decay, and performance Octave state. The current synthesis increment
 provides two band-limited oscillators, a B interval, A/B mix, a lightweight
-mapped filter, and mapped loudness attack, sustain, and decay. Presets, Taurus
-styles, filter-envelope behavior, and final synthesis behavior will be added
-in later increments. Page encoder values are currently bounded to 128
+mapped filter, and mapped loudness attack, sustain, and decay. The provisional
+Toro, Tuba, and Bass fixed states now recall stored control values while
+Variable edits are retained separately. Taurus style modeling, filter-envelope
+behavior, and final synthesis behavior will be added in later increments.
+Page encoder values are currently bounded to 128
 positions: bipolar controls use -64…63, while ordinary parameter controls use
 0…127 before they are mapped into DSP ranges. The low-pass cutoff starts at
 127 (fully open), the amplitude sustain target follows held notes, and new
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The next diagnostic candidate visibly identifies itself as `BOARO R23` and
+The next diagnostic candidate visibly identifies itself as `BOARO R24` and
 shows live A/B envelope levels and stage so a hardware test can verify the
-running package and envelope state before evaluating its sound.
+running package and envelope state before evaluating its sound. R24 adds the
+provisional Toro, Tuba, and Bass fixed states, Variable-state retention, and
+fixed-mode encoder locking; it remains a host-build candidate until its
+artifact is reviewed.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate

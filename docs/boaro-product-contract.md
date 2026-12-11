@@ -4,18 +4,14 @@ This document defines the product layer to be built on the frozen FM-1 Native
 Instrument Foundation. It is a design contract and planning target, not yet a
 claim that the controls or sound have been implemented.
 
-The first native BoarO skeleton implements the controller-state portion of
-this contract: Page 1/Page 2 labels, preset-button state, Glide, Decay, and
-performance Octave state. Its first synthesis increment now uses B frequency,
-A/B mix, mapped filter controls, and mapped loudness attack, sustain, and
-decay in a dual-oscillator voice. Encoder values are currently bounded to 128
-positions, with bipolar controls using -64…63 and ordinary parameter controls
-using 0…127 before DSP mapping. The low-pass cutoff defaults to 127 (fully
-open), and the amplitude sustain target follows changes while a note is held.
-New gates restart the amplitude attack, and the Decay control spans a longer
-release range. The UI distinguishes live Gate state from the separate Glide
-and Decay mode flags. Preset sound definitions, filter-envelope behavior, and
-final circuit-informed filter behavior remain future work.
+The native BoarO product layer now implements the controller-state portion of
+this contract: Page 1/Page 2 labels, Variable-state retention, fixed preset
+recall, preset-button state, Glide, Decay, and performance Octave state. Its
+synthesis increment uses B frequency, A/B mix, mapped filter controls, and
+mapped loudness attack, sustain, and decay in a dual-oscillator voice. Encoder
+values are bounded to 128 positions, with bipolar controls using -64…63 and
+ordinary parameter controls using 0…127 before DSP mapping. The fixed preset
+states are deliberately provisional and still require final acoustic tuning.
 
 ## Product identity
 
@@ -46,9 +42,14 @@ unrelated controls were separately sampled.
 
 The owner confirms that Toro's fixed voicing uses the settings recorded in
 `toro_wavs/variable-settings.txt`. Variable begins from those same values but
-allows edits. Tuba and Bass do not yet have recovered knob settings; their
-initial implementation values remain hypotheses guided by the reference WAVs
-and listening. See [BoarO preset evidence](boaro-preset-evidence.md).
+allows edits. Tuba and Bass use owner-provided initial settings; their final
+acoustic match remains provisional and is guided by the reference WAVs and
+listening. See [BoarO preset evidence](boaro-preset-evidence.md).
+
+Fixed recall opens Page 2 so the global Big Filter is immediately visible.
+Stored synthesis controls are locked in fixed modes, while Tune, Beat, Big
+Filter, Glide, Decay, and Octave remain the approved live controls. Page
+navigation and fixed-mode control presentation remain later UI refinement.
 
 The Variable octave switch is distinct from the FM-1 `OCT-`/`OCT+` buttons.
 Variable uses the source instrument’s low/medium/high octave switch. The fixed
@@ -111,8 +112,10 @@ selected sound should be visibly disabled or marked fixed.
 An optional keyboard view may resemble the Taurus pedal layout when the
 keyboard is played. This is a UX proposal, not a Foundation requirement.
 
-Fixed recall opening on Page 2 remains a paper-test proposal until tested for
-understandability and control pickup behavior.
+Fixed recall currently opens on Page 2. The host fixture verifies fixed-state
+locking, preservation of the global Big Filter, and restoration of Variable
+edits when Variable is selected again. Hardware usability and control pickup
+remain future validation work.
 
 ## Acceptance targets
 

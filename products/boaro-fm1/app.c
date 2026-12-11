@@ -27,6 +27,7 @@ typedef struct {
     uint32_t buttons;
     int32_t encoders[NE];
     int32_t page_values[2][NE];
+    int32_t variable_values[2][NE];
     uint8_t page;
     uint8_t mode;
     uint8_t glide;
@@ -44,7 +45,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R23";
+static const char *const boaro_build_id = "BOARO R24";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -56,6 +57,27 @@ static const uint32_t semitone_increment[12] = {
     2527948u, 2678268u, 2837526u, 3006254u
 };
 
+/* Stored encoder states. Page 2 role 1 is the global Big Filter and is
+ * preserved across preset recall rather than owned by a fixed preset. */
+static const int32_t preset_values[4][2][NE] = {
+    [BOARO_VARIABLE] = {
+        {0, 13, 64, -41, 0, 86, 50},
+        {64, 127, 0, 27, 50, 48, 24}
+    },
+    [BOARO_TORO] = {
+        {0, 13, 64, -41, 0, 86, 50},
+        {64, 127, 0, 27, 50, 48, 24}
+    },
+    [BOARO_TUBA] = {
+        {0, 13, 64, -41, 0, 86, 50},
+        {16, 127, -64, 44, 67, 76, 75}
+    },
+    [BOARO_BASS] = {
+        {0, 13, 64, -39, 0, 86, 50},
+        {17, 127, 0, 29, 102, 27, 0}
+    }
+};
+
 static uint32_t note_phase_increment(int note)
 {
     int octave = note / 12;
@@ -65,6 +87,13 @@ static uint32_t note_phase_increment(int note)
 static int32_t boaro_clamp(int32_t value, int32_t low, int32_t high)
 {
     return value < low ? low : value > high ? high : value;
+}
+
+static void copy_page_values(int32_t destination[2][NE], const int32_t source[2][NE])
+{
+    for (uint32_t page = 0; page < 2u; ++page)
+        for (uint32_t role = 0; role < NE; ++role)
+            destination[page][role] = source[page][role];
 }
 
 /* Multiply a Q0.32 phase increment by a Q0.16 fraction without requiring a
@@ -185,6 +214,22 @@ static void advance_pitch(void)
     voice.phase_increment_b = approach_increment(
         voice.phase_increment_b, voice.target_phase_increment_b, voice.glide_remaining);
     --voice.glide_remaining;
+}
+
+static void recall_mode(uint8_t mode)
+{
+    int32_t big_filter = voice.page_values[BOARO_PAGE_FILTER][1];
+
+    if (voice.mode == BOARO_VARIABLE)
+        copy_page_values(voice.variable_values, voice.page_values);
+    voice.mode = mode;
+    if (mode == BOARO_VARIABLE)
+        copy_page_values(voice.page_values, voice.variable_values);
+    else
+        copy_page_values(voice.page_values, preset_values[mode]);
+    voice.page_values[BOARO_PAGE_FILTER][1] = big_filter;
+    voice.page = mode == BOARO_VARIABLE ? BOARO_PAGE_PITCH : BOARO_PAGE_FILTER;
+    set_pitch_target(0);
 }
 
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
@@ -336,23 +381,16 @@ static void drain_buttons(void)
             ++voice.octave;
     }
 
-    /* Fixed-preset recall opening Page 2 remains a paper-test proposal. */
-    if (pressed & (1u << B_FX)) {
-        voice.mode = BOARO_VARIABLE;
-        voice.page = BOARO_PAGE_PITCH;
-    }
-    if (pressed & (1u << B_SEL)) {
-        voice.mode = BOARO_TORO;
-        voice.page = BOARO_PAGE_FILTER;
-    }
-    if (pressed & (1u << B_ENV)) {
-        voice.mode = BOARO_TUBA;
-        voice.page = BOARO_PAGE_FILTER;
-    }
-    if (pressed & (1u << B_LFO)) {
-        voice.mode = BOARO_BASS;
-        voice.page = BOARO_PAGE_FILTER;
-    }
+    /* Fixed recall opens Page 2 so the global Big Filter is immediately
+     * visible; stored fixed-preset synthesis controls remain locked. */
+    if (pressed & (1u << B_FX))
+        recall_mode(BOARO_VARIABLE);
+    if (pressed & (1u << B_SEL))
+        recall_mode(BOARO_TORO);
+    if (pressed & (1u << B_ENV))
+        recall_mode(BOARO_TUBA);
+    if (pressed & (1u << B_LFO))
+        recall_mode(BOARO_BASS);
     if (pressed & (1u << B_HOME))
     {
         voice.glide ^= 1u;
@@ -378,6 +416,13 @@ static void drain_encoders(void)
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t low, high;
         int32_t delta = plat_enc((int)role);
+
+        if (voice.mode != BOARO_VARIABLE) {
+            int fixed_live = (voice.page == BOARO_PAGE_PITCH && role <= 1u)
+                || (voice.page == BOARO_PAGE_FILTER && role == 1u);
+            if (!fixed_live)
+                continue;
+        }
         encoder_bounds(voice.page, role, &low, &high);
         voice.encoders[role] += delta;
         voice.page_values[voice.page][role] = boaro_clamp(
@@ -391,9 +436,9 @@ void app_init(void)
     voice = (BoaroOscillator){0};
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
-    voice.page_values[BOARO_PAGE_PITCH][5] = 96;
-    voice.page_values[BOARO_PAGE_PITCH][6] = 64;
-    voice.page_values[BOARO_PAGE_FILTER][0] = 127;
+    voice.mode = BOARO_VARIABLE;
+    copy_page_values(voice.page_values, preset_values[BOARO_TORO]);
+    copy_page_values(voice.variable_values, voice.page_values);
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
 }

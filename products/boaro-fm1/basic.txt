@@ -48,19 +48,42 @@ turn K4 -2
 wait 30
 expect enc0 3
 expect enc6 -2
-expect para6 62
+expect para6 48
 tap SEL
 wait 30
 expect page 2
 expect mode 1
-expect para0 127
+expect para0 64
 turn ALGO 2
 wait 30
 expect para1 2
+turn PRESET 100
+wait 30
+expect mix 0
+turn SELECT 100
+wait 30
+expect para0 64
+turn ALGO 3
+wait 30
+expect para1 5
+tap ENV
+wait 30
+expect page 2
+expect mode 2
+expect para0 16
+expect mix -64
+expect para1 5
+tap LFO
+wait 30
+expect mode 3
+expect para0 17
+expect mix 0
+expect para1 5
 tap FX
 wait 30
 expect page 1
 expect mode 0
+expect amp_decay 48
 turn PRESET 64
 wait 30
 tap HOME
@@ -126,23 +149,6 @@ expect b_interval 6
 turn K1 63
 wait 30
 expect b_interval 26
-tap SEL
-wait 30
-turn PRESET 4
-wait 30
-expect mix 4
-turn PRESET -100
-wait 30
-expect mix -64
-turn PRESET 200
-wait 30
-expect mix 63
-turn SELECT 200
-wait 30
-expect para0 127
-turn SELECT -300
-wait 30
-expect para0 0
 midi 90 67 64
 wait 100
 expect note 103
@@ -157,16 +163,16 @@ tap FX
 wait 30
 turn K2 -5
 turn K3 100
-tap SEL
+tap ENV
 wait 30
-turn PRESET -127
 wav boaro-a-envelope.wav
 midi 90 3C 64
 wait 150
 midi 80 3C 00
 wait 150
 wavstop
-turn PRESET 127
+tap LFO
+wait 30
 wav boaro-b-envelope.wav
 midi 90 3C 64
 wait 150
