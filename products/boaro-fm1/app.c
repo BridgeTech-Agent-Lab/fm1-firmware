@@ -12,7 +12,8 @@ typedef struct {
     uint32_t envelope;
     uint32_t envelope_b;
     uint8_t envelope_stage;
-    int32_t filter_state;
+    int32_t filter_state_a;
+    int32_t filter_state_b;
     int note;
     int gate;
     uint8_t held[128];
@@ -354,13 +355,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             break;
         }
 
+        voice.filter_state_a += ((saw_a - voice.filter_state_a) * (int32_t)filter_q16) >> 16;
+        voice.filter_state_b += ((saw_b - voice.filter_state_b) * (int32_t)filter_q16) >> 16;
+
         uint32_t vca_a_q12 = voice.envelope >> 12;
         uint32_t vca_b_q12 = voice.envelope_b >> 12;
-        vca_a = (saw_a * (int32_t)vca_a_q12) >> 12;
-        vca_b = (saw_b * (int32_t)vca_b_q12) >> 12;
+        vca_a = (voice.filter_state_a * (int32_t)vca_a_q12) >> 12;
+        vca_b = (voice.filter_state_b * (int32_t)vca_b_q12) >> 12;
         sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
-        voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
-        sample = (voice.filter_state * (int32_t)master) >> 8;
+        sample = (sample * (int32_t)master) >> 8;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }

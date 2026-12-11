@@ -143,7 +143,9 @@ After hardware testing showed that B-only release still behaved like a gate,
 the implementation gives each oscillator an explicit VCA envelope level. The
 two levels are driven by the same ASD state and parameters, but B now has its
 own release-applied gain rather than relying on a single shared value at the
-mix boundary.
+mix boundary. The target diagnostic correction also isolates the filtered A
+and B branches before their independent VCAs and final mix, so the B-only
+signal cannot bypass its release gain through a shared filter/output state.
 
 The filter contour is a separate future envelope. The Taurus documentation
 describes independent contour amount, contour attack, and contour decay
