@@ -80,6 +80,17 @@ expect gliding 1
 wait 300
 midi 80 3C 00
 wait 20
+expect gliding 0
+midi 90 3C 64
+wait 20
+midi 80 3C 00
+wait 10
+midi 90 43 64
+wait 10
+expect gliding 1
+wait 300
+midi 80 43 00
+wait 20
 tap SAVE
 wait 30
 expect decay 1

@@ -44,7 +44,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R22";
+static const char *const boaro_build_id = "BOARO R23";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -251,6 +251,7 @@ static void note_event(int on, int note)
 
     if (on) {
         int was_gate = voice.gate;
+        int was_releasing = voice.envelope_stage == BOARO_ENV_DECAY_RELEASE;
         if (!voice.gate) {
             voice.envelope = 0;
             voice.envelope_b = 0;
@@ -259,7 +260,7 @@ static void note_event(int on, int note)
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
         voice.note = note;
-        set_pitch_target(!was_gate);
+        set_pitch_target(!was_gate && !was_releasing);
         voice.gate = 1;
     } else {
         size_t index = 0;
