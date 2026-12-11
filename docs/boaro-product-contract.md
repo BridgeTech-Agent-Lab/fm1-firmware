@@ -116,7 +116,11 @@ keyboard resembling the Taurus pedal layout, with the active pitch class
 highlighted. When no note is held, the lower area returns to the envelope
 diagnostic readout.
 
-The developer UI uses an `FX + HOME` button chord for page navigation. In
+R27 captures the boot choice by holding `EDIT`: a normal boot records Product
+UI mode, while an `EDIT`-held boot records Developer UI mode. The current R27
+validation step still renders the Developer UI in both modes; the renderer
+branch that makes normal boot show the Product UI is the next UI implementation
+step. The developer UI uses an `FX + HOME` button chord for page navigation. In
 Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
 Variable Page 1. The chord does not toggle Glide. This is a diagnostic gesture
 and is not yet the final product UI navigation.

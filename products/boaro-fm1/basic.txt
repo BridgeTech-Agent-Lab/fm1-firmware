@@ -10,6 +10,16 @@ expect env_b 86
 wav boaro-native.wav
 wait 200
 wavstop
+
+# EDIT held during boot selects the Developer UI; a normal reboot selects Product UI.
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
+release EDIT
+reboot
+wait 30
+expect dev_ui 0
 midi 80 3C 00
 wait 150
 expect note -1

@@ -33,6 +33,7 @@ typedef struct {
     uint8_t glide;
     uint8_t decay;
     uint8_t performance_octave;
+    uint8_t developer_ui;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -45,7 +46,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R26";
+static const char *const boaro_build_id = "BOARO R27";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -441,6 +442,7 @@ static void drain_encoders(void)
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
+    voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
@@ -712,6 +714,8 @@ int app_expect(const char *what, int *got)
         *got = envelope_level(voice.envelope_b);
     else if (same_text(what, "app_name"))
         *got = 5;
+    else if (same_text(what, "dev_ui"))
+        *got = voice.developer_ui;
     else
         return 0;
     return 1;
