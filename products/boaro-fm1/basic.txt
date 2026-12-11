@@ -67,7 +67,7 @@ wait 30
 expect p_octave 1
 tap FX
 wait 30
-turn K4 7
+turn K1 7
 wait 30
 expect b_interval 7
 tap SEL
