@@ -170,6 +170,8 @@ jobs:
               "boaro_gate_glide_ui_distinct true\n"
               "boaro_asd_envelope_state_machine true\n"
               "boaro_asd_mix_diagnostic true\n"
+              "boaro_explicit_dual_vca true\n"
+              "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

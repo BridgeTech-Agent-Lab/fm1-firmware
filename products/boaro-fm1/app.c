@@ -91,7 +91,9 @@ static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, 
     uint32_t sustain = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], 0, 127);
     uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
     uint32_t attack_ms = 5u + (attack * 555u) / 127u;
-    uint32_t decay_ms = 50u + (decay * 2750u) / 127u;
+    uint32_t decay_ms = voice.decay
+        ? 50u + (decay * 2750u) / 127u
+        : 5u + (decay * 245u) / 127u;
 
     *attack_step = envelope_time_step(attack_ms);
     *sustain_level = sustain * 512u * BOARO_ENV_SCALE;
@@ -170,7 +172,8 @@ static void note_event(int on, int note)
         } else {
             voice.note = -1;
             voice.gate = 0;
-            if (voice.decay) {
+            uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
+            if (voice.decay || decay) {
                 voice.envelope_stage = BOARO_ENV_DECAY_RELEASE;
             } else {
                 voice.envelope = 0;
@@ -303,14 +306,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for (uint32_t i = 0; i < n; ++i) {
         int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
         int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
+        int32_t vca_a, vca_b;
         int32_t sample;
         saw_a -= poly_blep(voice.phase, voice.phase_increment);
         saw_b -= poly_blep(voice.phase_b, voice.phase_increment_b);
         voice.phase += voice.phase_increment;
         voice.phase_b += voice.phase_increment_b;
-
-        sample = (saw_a * (int32_t)(4096u - mix_q12) + saw_b * (int32_t)mix_q12) >> 12;
-        voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
 
         switch (voice.envelope_stage) {
         case BOARO_ENV_ATTACK:
@@ -341,8 +342,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             break;
         }
 
-        uint32_t amplitude = (((voice.envelope >> 8) * master) + 2048u) >> 12;
-        sample = (voice.filter_state * (int32_t)amplitude) >> 8;
+        uint32_t amplitude = (voice.envelope >> 8);
+        vca_a = (saw_a * (int32_t)amplitude) >> 12;
+        vca_b = (saw_b * (int32_t)amplitude) >> 12;
+        sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
+        voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
+        amplitude = (amplitude * master + 2048u) >> 12;
+        sample = (voice.filter_state * (int32_t)amplitude) >> 4;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }

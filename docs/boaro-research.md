@@ -48,8 +48,11 @@ ATTACK
   │ reaches Sustain Level
   ▼
 SUSTAIN
-  │ all notes released + Decay OFF
+  │ all notes released + Decay OFF + Decay=0
   ├──────────────────────────────► IDLE
+  │
+  │ all notes released + Decay OFF + Decay>0
+  ├──────────────────────────────► DECAY_RELEASE (short range)
   │
   │ all notes released + Decay ON
   ▼
@@ -64,11 +67,15 @@ The initial implementation will use these rules:
 1. A gate transition from off to on starts Attack from zero.
 2. Attack rises toward the selected Sustain Level.
 3. Sustain holds while at least one note remains held.
-4. With Decay OFF, releasing the final held note closes the VCA promptly.
-5. With Decay ON, releasing the final held note enters `DECAY_RELEASE`.
-6. `DECAY_RELEASE` moves the VCA level to zero at the selected Decay rate.
-7. A new note after the gate has closed starts a fresh Attack.
-8. A new note while another note remains held is initially treated as legato;
+4. With Decay OFF and the Decay control at zero, releasing the final held note
+   closes the VCA promptly.
+5. With Decay OFF and the Decay control above zero, releasing the final held
+   note enters `DECAY_RELEASE` using a deliberately short range.
+6. With Decay ON, releasing the final held note enters `DECAY_RELEASE` using
+   the full range.
+7. `DECAY_RELEASE` moves the VCA level to zero at the selected Decay rate.
+8. A new note after the gate has closed starts a fresh Attack.
+9. A new note while another note remains held is initially treated as legato;
    it does not retrigger the envelope.
 
 This is deliberately not a standard ADSR. The target does not expose a
@@ -115,7 +122,8 @@ stage transitions over simulated time. Tests prove or are intended to prove:
 - Attack rises after a fresh gate.
 - Attack time changes measurably with the Attack control.
 - Sustain changes the held VCA level.
-- Decay OFF reaches silence promptly after final note-off.
+- Decay OFF at zero reaches silence promptly after final note-off.
+- Decay OFF above zero produces a short measurable release tail.
 - Decay ON produces a measurable release tail.
 - Higher Decay values produce longer release times.
 - Repeated notes after full release restart from zero.
@@ -123,6 +131,13 @@ stage transitions over simulated time. Tests prove or are intended to prove:
 
 The current implementation adds the explicit stage field and these host tests;
 the resulting package still requires hardware listening validation.
+
+Following hardware listening evidence, the next correction applies the same
+VCA gain explicitly to both oscillator branches before their mix contribution
+is combined. This is a diagnostic-oriented implementation choice intended to
+make the shared amplitude contour unambiguous on the target. It also refines
+Decay OFF so a zero Decay control is immediate while a nonzero control retains
+a short tail; Decay ON retains the full release range.
 
 The filter contour is a separate future envelope. The Taurus documentation
 describes independent contour amount, contour attack, and contour decay
