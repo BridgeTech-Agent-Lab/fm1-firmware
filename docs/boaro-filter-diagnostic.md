@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R43 filter-control report. It does not
+This is a host-only diagnostic for the R44 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -9,8 +9,9 @@ change the BoarO DSP or authorize hardware flashing.
 2. Cutoff open with Big Filter fully closed.
 3. Cutoff and Big Filter both open, verifying the fully-open Cutoff
    headroom saturation case.
-4. Emphasis flat/high with both manual cutoff controls at midpoint.
-5. Contour flat/open with both manual cutoff controls at midpoint.
+4. Emphasis flat/high at the owner's resonance test point: Cutoff fully closed
+   and Big Filter fully open.
+5. Contour flat/open at the same fixed manual cutoff point.
 
 Each case uses a fresh C4 note. The first two pairs isolate Big Filter and
 Cutoff as separate contributions to one low-pass filter. The third pair
@@ -20,6 +21,14 @@ manual cutoff controls held fixed.
 
 The two fully-open Cutoff captures reboot the host instrument independently so
 their oscillator phase and filter state start from the same conditions.
+
+Emphasis is modeled as resonance feedback rather than output level. Its
+response is deliberately squared: the lower range remains restrained while
+the top of the control can approach the feedback gain needed for ladder-style
+self-oscillation. Big Filter changes cutoff headroom; it does not add
+resonance. The owner's hardware observation is that, with Big Filter fully
+open, lowering Cutoff lowers the self-oscillation frequency, reaching roughly
+880 Hz at the fully closed Cutoff setting.
 
 The workflow compares the WAVs and records RMS, first-difference brightness,
 and pairwise mean absolute difference in

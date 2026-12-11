@@ -55,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R43";
+static const char *const boaro_build_id = "BOARO R44";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -343,6 +343,20 @@ static uint32_t filter_manual_q16(void)
     uint32_t span = 32768u - 512u;
 
     return 512u + (openness * span + 32767u) / 65536u;
+}
+
+/* Emphasis is resonance, not a linear level control. A squared response keeps
+ * the lower range tame while allowing the top of the control to approach the
+ * feedback gain needed for ladder-style self-oscillation. The gain is kept
+ * separate from Big Filter: Big Filter changes cutoff headroom, not Q. */
+static uint32_t filter_feedback_q16(void)
+{
+    uint32_t emphasis = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_FILTER][3], 0, 127);
+    uint32_t emphasis_q16 = emphasis * 65535u / 127u;
+    uint32_t curve = (emphasis_q16 * emphasis_q16) >> 16;
+
+    return curve * 4u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -636,8 +650,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             (int32_t)filter_q16
                 + (int32_t)((voice.filter_envelope * filter_contour_amount) >> 16),
             512, 32768);
-        uint32_t emphasis_q16 = (uint32_t)boaro_clamp(
-            voice.page_values[BOARO_PAGE_FILTER][3] * 30000 / 127, 0, 30000);
+        uint32_t emphasis_q16 = filter_feedback_q16();
         voice.debug_filter_q16 = filter_q16;
         voice.debug_filter_feedback_q16 = emphasis_q16;
         voice.debug_filter_envelope = voice.filter_envelope;
