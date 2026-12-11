@@ -82,6 +82,12 @@ wait 30
 turn PRESET 4
 wait 30
 expect mix 4
+turn SELECT 100
+wait 30
+expect para0 63
+turn SELECT -200
+wait 30
+expect para0 -64
 midi 90 67 64
 wait 100
 expect note 103

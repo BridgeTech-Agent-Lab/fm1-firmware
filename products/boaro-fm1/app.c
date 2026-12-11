@@ -32,6 +32,7 @@ static BoaroOscillator voice;
 
 enum { BOARO_PAGE_PITCH = 0, BOARO_PAGE_FILTER = 1 };
 enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
+enum { BOARO_VALUE_MIN = -64, BOARO_VALUE_MAX = 63 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
@@ -226,7 +227,9 @@ static void drain_encoders(void)
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t delta = plat_enc((int)role);
         voice.encoders[role] += delta;
-        voice.page_values[voice.page][role] += delta;
+        voice.page_values[voice.page][role] = boaro_clamp(
+            voice.page_values[voice.page][role] + delta,
+            BOARO_VALUE_MIN, BOARO_VALUE_MAX);
     }
 }
 

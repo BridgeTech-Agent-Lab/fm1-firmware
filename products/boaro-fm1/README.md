@@ -11,7 +11,8 @@ Glide, Decay, and performance Octave state. The current synthesis increment
 provides two band-limited oscillators, a B interval, A/B mix, a lightweight
 mapped filter, and mapped loudness attack, sustain, and decay. Presets, Taurus
 styles, filter-envelope behavior, and final synthesis behavior will be added
-in later increments.
+in later increments. Page encoder values are currently bounded to 128 signed
+positions before they are mapped into DSP ranges.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate

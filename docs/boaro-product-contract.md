@@ -8,7 +8,8 @@ The first native BoarO skeleton implements the controller-state portion of
 this contract: Page 1/Page 2 labels, preset-button state, Glide, Decay, and
 performance Octave state. Its first synthesis increment now uses B frequency,
 A/B mix, mapped filter controls, and mapped loudness attack, sustain, and
-decay in a dual-oscillator voice. Preset sound definitions, filter-envelope
+decay in a dual-oscillator voice. Encoder values are currently bounded to 128
+signed positions before DSP mapping. Preset sound definitions, filter-envelope
 behavior, and final circuit-informed filter behavior remain future work.
 
 ## Product identity
