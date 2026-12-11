@@ -29,6 +29,11 @@ Taurus-style pedal keyboard view while notes are held. The developer UI also
 uses `FX + HOME` to toggle Variable pages. It remains a host-build candidate
 until its artifact is reviewed.
 
+The conceptual Product UI wireframes are in
+[`docs/ui/boaro/`](../../docs/ui/boaro/). They define three approximate screens:
+Performance, Volume, and Filter. They are placement references for the next
+UI implementation phase, not final pixel dimensions.
+
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate
 about whether behavior belongs in the reusable foundation or in BoarO.

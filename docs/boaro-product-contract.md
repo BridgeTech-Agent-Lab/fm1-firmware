@@ -121,6 +121,33 @@ Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
 Variable Page 1. The chord does not toggle Glide. This is a diagnostic gesture
 and is not yet the final product UI navigation.
 
+## Product UI wireframes
+
+Conceptual placement references are stored in [`docs/ui/boaro/`](ui/boaro/).
+They are approximate wireframes, not pixel-perfect specifications; the final
+implementation must adapt them to the FM-1's 240×135 display.
+
+BoarO's product palette is white on matte black, with gray borders, secondary
+labels, and disabled controls. The yellow/orange palette belongs to Killer
+Bee, not BoarO.
+
+The three product screens are:
+
+1. **Performance** — the active preset name by itself (`VARIABLE`, `TORO`,
+   `TUBA`, or `BASS`), knob-style Big Volume, Tune, Beat, and Big Filter,
+   slider-style Glide amount, and Glide, Decay, and Octave buttons. There is no
+   separate `PRESET` label.
+2. **Volume** — slider-style B-Mix-A, B FREQ, Attack, Sustain, and Decay,
+   grouped under `VOLUME`.
+3. **Filter** — slider-style Cutoff, Emphasis, Contour Amount, Contour Attack,
+   and Contour Decay, grouped under `FILTER`. The Contour labels may use two
+   lines for legibility.
+
+The product UI may show temporary values while a control is being moved, but
+the resting presentation should emphasize visual positions and grouping over
+numeric readouts. MASTER is represented as Big Volume because the platform
+can read the physical MASTER potentiometer position; it is not an encoder.
+
 Fixed recall currently opens on Page 2. The host fixture verifies fixed-state
 locking, preservation of the global Big Filter, and restoration of Variable
 edits when Variable is selected again. Hardware usability and control pickup
