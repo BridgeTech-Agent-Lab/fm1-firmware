@@ -99,7 +99,7 @@ jobs:
           test -s boaro/build/host/boaro-a-envelope.wav
           test -s boaro/build/host/boaro-b-envelope.wav
 
-          cp project/products/boaro-fm1/filter-diagnostic.txt boaro/tests/filter-diagnostic.txt
+          cp ../project/products/boaro-fm1/filter-diagnostic.txt boaro/tests/filter-diagnostic.txt
           "$host_bin" boaro/tests/filter-diagnostic.txt boaro/build/host
           test -s boaro/build/host/boaro-filter-live-low.wav
           test -s boaro/build/host/boaro-filter-live-high.wav
