@@ -137,6 +137,8 @@ jobs:
           grep -Fq 'phase_increment_b' boaro/app.c
           grep -Fq 'sustain_level' boaro/app.c
           grep -Fq 'BOARO_BIPOLAR_MIN' boaro/app.c
+          grep -Fq 'boaro_control_live' boaro/app.c
+          grep -Fq 'draw_keyboard' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -181,7 +183,9 @@ jobs:
               "boaro_toro_baseline true\n"
               "boaro_tuba_a_only true\n"
               "boaro_bass_reference_state true\n"
-              "boaro_visible_build_id_r24 true\n"
+              "boaro_fixed_control_ui true\n"
+              "boaro_taurus_keyboard_view true\n"
+              "boaro_visible_build_id_r25 true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"

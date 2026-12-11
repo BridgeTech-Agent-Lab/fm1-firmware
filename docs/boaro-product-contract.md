@@ -104,14 +104,17 @@ beating; the control is not quantized to semitone steps.
 | SAVE | Decay |
 | ARP | Octave |
 
-## UI proposal
+## UI behavior
 
-The screen should show the active page, encoder labels, values, preset/style,
-octave state, and MASTER. For fixed presets, controls that do not affect the
-selected sound should be visibly disabled or marked fixed.
+The screen shows the active page, encoder labels, values, preset/style, octave
+state, and MASTER. In Variable mode the display marks the page `EDIT`; in
+fixed modes it marks the page `LOCK` and dims controls that do not affect the
+selected sound. The global Big Filter remains visually live in fixed Page 2.
 
-An optional keyboard view may resemble the Taurus pedal layout when the
-keyboard is played. This is a UX proposal, not a Foundation requirement.
+While notes are held, the lower display area shows a compact twelve-note
+keyboard resembling the Taurus pedal layout, with the active pitch class
+highlighted. When no note is held, the lower area returns to the envelope
+diagnostic readout.
 
 Fixed recall currently opens on Page 2. The host fixture verifies fixed-state
 locking, preservation of the global Big Filter, and restoration of Variable

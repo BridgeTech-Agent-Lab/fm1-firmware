@@ -45,7 +45,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R24";
+static const char *const boaro_build_id = "BOARO R25";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -546,6 +546,29 @@ static int envelope_level(uint32_t value)
     return (int)(value >> 17);
 }
 
+static int boaro_control_live(uint32_t role)
+{
+    if (voice.mode == BOARO_VARIABLE)
+        return 1;
+    return (voice.page == BOARO_PAGE_PITCH && role <= 1u)
+        || (voice.page == BOARO_PAGE_FILTER && role == 1u);
+}
+
+static void draw_keyboard(void)
+{
+    static const char *const key_name[12] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+    int active = voice.note >= 0 ? voice.note % 12 : -1;
+
+    cv_text(8, 92, &FONT_XS, "PEDALS", C_GRAY);
+    for (uint32_t key = 0; key < 12u; ++key) {
+        int32_t x = 8 + (int32_t)key * 19;
+        int color = (int)key == active ? C_HI : C_DIM;
+        cv_text(x, 104, &FONT_XS, key_name[key], color);
+    }
+}
+
 static void draw_ui(void)
 {
     char value[16];
@@ -558,6 +581,7 @@ static void draw_ui(void)
 
     cv_text(8, 30, &FONT_XS, voice.page == BOARO_PAGE_PITCH ? "P1" : "P2", C_GRAY);
     cv_text(28, 30, &FONT_XS, mode_name[voice.mode], C_HI);
+    cv_text(84, 30, &FONT_XS, voice.mode == BOARO_VARIABLE ? "EDIT" : "LOCK", C_GRAY);
     cv_text(112, 30, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
         boaro_int_text(note, value);
@@ -574,22 +598,28 @@ static void draw_ui(void)
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t x = 8 + (int32_t)(role % 4u) * 58;
         int32_t y = 52 + (int32_t)(role / 4u) * 25;
-        cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
+        int color = boaro_control_live(role) ? C_GRAY : C_DIM;
+        cv_text(x, y, &FONT_XS, encoder_name[role], color);
         boaro_int_text(
             voice.page == BOARO_PAGE_PITCH && role == 3u
                 ? q16_round_to_int(b_interval_q16())
                 : voice.page_values[voice.page][role], value);
-        cv_text(x, y + 12, &FONT_XS, value, C_HI);
+        cv_text(x, y + 12, &FONT_XS, value,
+            boaro_control_live(role) ? C_HI : C_DIM);
     }
 
-    cv_text(8, 102, &FONT_XS, "EA", C_GRAY);
-    boaro_int_text(envelope_level(voice.envelope), value);
-    cv_text(24, 102, &FONT_XS, value, C_HI);
-    cv_text(58, 102, &FONT_XS, "EB", C_GRAY);
-    boaro_int_text(envelope_level(voice.envelope_b), value);
-    cv_text(74, 102, &FONT_XS, value, C_HI);
-    cv_text(108, 102, &FONT_XS, "STAGE", C_GRAY);
-    cv_text(148, 102, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
+    if (voice.held_count) {
+        draw_keyboard();
+    } else {
+        cv_text(8, 102, &FONT_XS, "EA", C_GRAY);
+        boaro_int_text(envelope_level(voice.envelope), value);
+        cv_text(24, 102, &FONT_XS, value, C_HI);
+        cv_text(58, 102, &FONT_XS, "EB", C_GRAY);
+        boaro_int_text(envelope_level(voice.envelope_b), value);
+        cv_text(74, 102, &FONT_XS, value, C_HI);
+        cv_text(108, 102, &FONT_XS, "STAGE", C_GRAY);
+        cv_text(148, 102, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
+    }
 
     cv_text(8, 119, &FONT_XS, "G", C_GRAY);
     cv_text(18, 119, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
