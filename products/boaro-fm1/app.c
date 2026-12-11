@@ -55,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R42";
+static const char *const boaro_build_id = "BOARO R43";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -323,6 +323,26 @@ static void filter_parameters(uint32_t *attack_step, uint32_t *decay_step,
     if (!*decay_step)
         *decay_step = 1u;
     *contour_amount = amount * 65535u / 127u;
+}
+
+/* Cutoff and Big Filter are two controls for one VCF cutoff path. Cutoff
+ * establishes the main opening; Big Filter can use only the remaining
+ * headroom, and contributes at most half of the full-open range. This models
+ * the owner's TORO observation that Big Filter has no audible range at
+ * Cutoff=127, while Cutoff=0/Big Filter=127 is roughly half open. */
+static uint32_t filter_manual_q16(void)
+{
+    uint32_t cutoff = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_FILTER][0], 0, 127);
+    uint32_t big_filter = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_FILTER][1], 0, 127);
+    uint32_t cutoff_q16 = cutoff * 65535u / 127u;
+    uint32_t big_filter_q16 = big_filter * 65535u / 127u;
+    uint32_t openness = cutoff_q16
+        + (((65535u - cutoff_q16) * big_filter_q16) >> 17);
+    uint32_t span = 32768u - 512u;
+
+    return 512u + (openness * span + 32767u) / 65536u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -611,9 +631,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 voice.filter_stage = BOARO_FILTER_IDLE;
         }
 
+        filter_q16 = filter_manual_q16();
         filter_q16 = (uint32_t)boaro_clamp(
-            512 + (voice.page_values[BOARO_PAGE_FILTER][0]
-                   + voice.page_values[BOARO_PAGE_FILTER][1]) * 128
+            (int32_t)filter_q16
                 + (int32_t)((voice.filter_envelope * filter_contour_amount) >> 16),
             512, 32768);
         uint32_t emphasis_q16 = (uint32_t)boaro_clamp(

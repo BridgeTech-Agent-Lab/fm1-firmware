@@ -30,7 +30,7 @@ turn ALGO 127
 wait 30
 midi 90 3C 64
 wait 100
-expect filter_q16 16768
+expect filter_q16 16640
 expect filter_feedback 0
 expect filter_peak >0
 expect output_peak >0
@@ -46,7 +46,7 @@ turn SELECT 127
 wait 30
 midi 90 3C 64
 wait 100
-expect filter_q16 16768
+expect filter_q16 32768
 expect filter_feedback 0
 expect filter_peak >0
 expect output_peak >0
@@ -57,8 +57,9 @@ midi 80 3C 00
 wait 100
 
 # Cutoff fully open: record the Big Filter headroom case separately. The
-# owner reports little/no audible Big Filter effect at this setting; this
-# pair is evidence, not yet a pass/fail assertion for the current model.
+# owner reports little/no audible Big Filter effect at this setting; the
+# revised model should therefore produce the same effective cutoff at both
+# Big Filter endpoints.
 turn ALGO 127
 wait 30
 midi 90 3C 64
@@ -79,7 +80,7 @@ turn ALGO -63
 wait 30
 midi 90 3C 64
 wait 100
-expect filter_q16 16896
+expect filter_q16 20798
 expect filter_feedback 0
 expect filter_peak >0
 expect output_peak >0
@@ -92,7 +93,7 @@ turn K1 127
 wait 30
 midi 90 3C 64
 wait 100
-expect filter_q16 16896
+expect filter_q16 20798
 expect filter_feedback 30000
 expect filter_peak >0
 expect output_peak >0
@@ -108,7 +109,7 @@ turn K1 -127
 wait 30
 midi 90 3C 64
 wait 20
-expect filter_q16 16896
+expect filter_q16 20798
 expect filter_peak >0
 expect output_peak >0
 wav boaro-filter-contour-flat.wav
@@ -122,7 +123,7 @@ turn K4 127
 wait 30
 midi 90 3C 64
 wait 20
-expect filter_q16 >16896
+expect filter_q16 >20798
 expect filter_debug_env >0
 expect filter_peak >0
 expect output_peak >0
