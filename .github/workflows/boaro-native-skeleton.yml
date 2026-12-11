@@ -171,8 +171,14 @@ jobs:
               return rms([samples[index] - samples[index - 1] for index in range(1, len(samples))])
 
           def mean_absolute_difference(left, right):
-              assert len(left) == len(right)
-              return sum(abs(a - b) for a, b in zip(left, right)) / len(left)
+              # Host wav capture stops on audio-block boundaries. Equivalent
+              # fixtures can therefore differ by a small number of frames.
+              # Compare their shared interval, but reject a materially
+              # different recording duration.
+              assert left and right
+              assert abs(len(left) - len(right)) <= 1024, (len(left), len(right))
+              shared = min(len(left), len(right))
+              return sum(abs(a - b) for a, b in zip(left[:shared], right[:shared])) / shared
 
           signals = {name: read_mono(name, True) for name in names}
           big_difference = mean_absolute_difference(signals[names[0]], signals[names[1]])
@@ -187,6 +193,7 @@ jobs:
 
           evidence = [
               "diagnostic_scope host_only_no_hardware_flash",
+              *[f"{name}_frames {len(signals[name])}" for name in names],
               f"big_closed_rms {rms(signals[names[0]]):.3f}",
               f"big_open_rms {rms(signals[names[1]]):.3f}",
               f"big_filter_pair_mean_absolute_difference {big_difference:.3f}",

@@ -30,9 +30,11 @@ resonance. The owner's hardware observation is that, with Big Filter fully
 open, lowering Cutoff lowers the self-oscillation frequency, reaching roughly
 880 Hz at the fully closed Cutoff setting.
 
-The workflow compares the WAVs and records RMS, first-difference brightness,
-and pairwise mean absolute difference in
-`boaro-filter-diagnostic-evidence.txt`. A measurable isolated host difference
-confirms that each control reaches the host DSP. The fully-open headroom pair
-should now show little or no difference because the manual cutoff model
-saturates at its maximum.
+The workflow compares the WAVs and records frame counts, RMS,
+first-difference brightness, and pairwise mean absolute difference in
+`boaro-filter-diagnostic-evidence.txt`. Host capture can end on neighboring
+audio-block boundaries, so pairwise differences use the shared interval while
+rejecting materially different recording durations. A measurable isolated host
+difference confirms that each control reaches the host DSP. The fully-open
+headroom pair should now show little or no difference because the manual
+cutoff model saturates at its maximum.
