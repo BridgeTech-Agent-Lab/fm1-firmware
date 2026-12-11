@@ -164,12 +164,13 @@ with the loudness state machine.
 
 Because package filenames and installer labels can remain identical across
 iterations, each diagnostic candidate should display a unique visible build
-identifier. The next candidate displays `BOARO R27` in the upper-left UI and
+identifier. The next candidate displays `BOARO R28` in the upper-left UI and
 shows live A/B envelope levels and the current stage. While a note is held it
 also shows a compact Taurus-style pedal keyboard; fixed-mode controls are dimmed
 when they do not affect the selected sound. In Variable mode, the developer
 `FX + HOME` chord toggles between Page 1 and Page 2 without changing Glide.
-Holding `EDIT` during boot selects the Developer UI. The
+Holding `EDIT` during boot selects the Developer UI and displays a `DEV` badge.
+The
 operator must confirm that identifier after reboot before reporting audio
 behavior; a different identifier means the wrong package is running.
 

@@ -46,7 +46,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R27";
+static const char *const boaro_build_id = "BOARO R28";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -587,6 +587,8 @@ static void draw_ui(void)
 
     cv_begin(240, 135, C_BLACK);
     cv_text(8, 8, &FONT_B, boaro_build_id, C_HI);
+    if (voice.developer_ui)
+        cv_text(208, 8, &FONT_XS, "DEV", C_HI);
 
     cv_text(8, 30, &FONT_XS, voice.page == BOARO_PAGE_PITCH ? "P1" : "P2", C_GRAY);
     cv_text(28, 30, &FONT_XS, mode_name[voice.mode], C_HI);

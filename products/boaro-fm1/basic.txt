@@ -16,10 +16,12 @@ press EDIT
 reboot
 wait 30
 expect dev_ui 1
+shot boaro-dev-boot.png
 release EDIT
 reboot
 wait 30
 expect dev_ui 0
+shot boaro-normal-boot.png
 midi 80 3C 00
 wait 150
 expect note -1
