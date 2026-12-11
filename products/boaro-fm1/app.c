@@ -47,7 +47,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R30";
+static const char *const boaro_build_id = "BOARO R31";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -117,6 +117,32 @@ static int32_t b_interval_q16(void)
     return 6 * 65536 + (control * 20 * 65536) / 63;
 }
 
+/* Tune is a shared oscillator offset: the panel's ±1.5-semitone range. */
+static int32_t tune_interval_q16(void)
+{
+    int32_t control = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][0], -64, 63);
+    const int32_t range = 3 * 32768;
+
+    return control <= 0 ? control * range / 64 : control * range / 63;
+}
+
+/* Beat is a fine frequency scale for oscillator B: the panel's ±2% range. */
+static uint32_t beat_scale_q16(void)
+{
+    int32_t control = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][1], -64, 63);
+    const int32_t range = 1311; /* 2% of 65536, rounded */
+    int32_t delta = control <= 0 ? control * range / 64 : control * range / 63;
+
+    return (uint32_t)(65536 + delta);
+}
+
+static int32_t beat_basis_points(void)
+{
+    int32_t control = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][1], -64, 63);
+
+    return control <= 0 ? control * 200 / 64 : control * 200 / 63;
+}
+
 static int32_t q16_round_to_int(int32_t value)
 {
     return value >= 0
@@ -173,8 +199,10 @@ static void set_pitch_target(int immediate)
     if (voice.note < 0)
         return;
 
-    target_a = note_phase_increment(voice.note);
-    target_b = note_phase_increment_fractional(voice.note, b_interval_q16());
+    target_a = note_phase_increment_fractional(voice.note, tune_interval_q16());
+    target_b = phase_increment_fraction(
+        note_phase_increment_fractional(voice.note, tune_interval_q16() + b_interval_q16()),
+        beat_scale_q16());
     target_changed = voice.target_phase_increment != target_a
         || voice.target_phase_increment_b != target_b;
     voice.target_phase_increment = target_a;
@@ -763,6 +791,10 @@ int app_expect(const char *what, int *got)
         *got = voice.page_values[voice.page][what[4] - '0'];
     else if (same_text(what, "b_interval"))
         *got = q16_round_to_int(b_interval_q16());
+    else if (same_text(what, "tune_cents"))
+        *got = (tune_interval_q16() * 1200) / 65536;
+    else if (same_text(what, "beat_bp"))
+        *got = beat_basis_points();
     else if (same_text(what, "mix"))
         *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
     else if (same_text(what, "amp_attack"))

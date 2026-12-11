@@ -143,6 +143,8 @@ jobs:
           grep -Fq 'developer_ui' boaro/app.c
           grep -Fq '"DEV"' boaro/app.c
           grep -Fq 'draw_product_ui' boaro/app.c
+          grep -Fq 'tune_interval_q16' boaro/app.c
+          grep -Fq 'beat_scale_q16' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -193,7 +195,9 @@ jobs:
               "boaro_developer_boot_trigger true\n"
               "boaro_visible_dev_indicator true\n"
               "boaro_product_screen1_ui true\n"
-              "boaro_visible_build_id_r30 true\n"
+              "boaro_tune_control true\n"
+              "boaro_beat_control true\n"
+              "boaro_visible_build_id_r31 true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"

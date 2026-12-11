@@ -61,6 +61,13 @@ wait 30
 expect enc0 3
 expect enc6 -2
 expect para6 48
+expect tune_cents 85
+turn ALGO 3
+wait 30
+expect beat_bp 50
+turn ALGO -3
+wait 30
+expect beat_bp 41
 tap SEL
 wait 30
 expect page 2

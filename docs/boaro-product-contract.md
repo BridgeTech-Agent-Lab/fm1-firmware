@@ -13,6 +13,10 @@ values are bounded to 128 positions, with bipolar controls using -64…63 and
 ordinary parameter controls using 0…127 before DSP mapping. The fixed preset
 states are deliberately provisional and still require final acoustic tuning.
 
+Tune and Beat now have their documented pitch roles: Tune applies a shared
+±1.5-semitone offset to both oscillators, while Beat applies ±2% fine tuning to
+Oscillator B. Host assertions cover both controls before hardware listening.
+
 ## Product identity
 
 BoarO is a monophonic Taurus-inspired instrument. It has two intended styles:
@@ -116,8 +120,8 @@ keyboard resembling the Taurus pedal layout, with the active pitch class
 highlighted. When no note is held, the lower area returns to the envelope
 diagnostic readout.
 
-R30 captures the boot choice by holding `EDIT`: a normal boot records Product
-UI mode, while an `EDIT`-held boot records Developer UI mode. R30 displays a
+R31 captures the boot choice by holding `EDIT`: a normal boot records Product
+UI mode, while an `EDIT`-held boot records Developer UI mode. R31 displays a
 visible `DEV` badge when Developer UI mode is selected. Normal boot now renders
 Product Screen 1; the developer UI uses an `FX + HOME` button chord for page navigation. In
 Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
