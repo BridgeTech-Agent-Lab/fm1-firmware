@@ -164,7 +164,7 @@ with the loudness state machine.
 
 Because package filenames and installer labels can remain identical across
 iterations, each diagnostic candidate should display a unique visible build
-identifier. The next candidate displays `BOARO R21` in the upper-left UI and
+identifier. The next candidate displays `BOARO R22` in the upper-left UI and
 shows live A/B envelope levels and the current stage. The
 operator must confirm that identifier after reboot before reporting audio
 behavior; a different identifier means the wrong package is running.

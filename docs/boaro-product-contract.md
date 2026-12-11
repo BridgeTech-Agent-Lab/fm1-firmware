@@ -113,6 +113,7 @@ Before calling BoarO product-ready, host and hardware tests should cover:
 - Pitch, tuning, beat/detune, glide, and octave behavior
 - Oscillator-B frequency and A/B mix
 - Loudness attack, sustain, and decay
+- Legato Glide with immediate first notes and held-note fallback
 - Big Filter behavior on every preset
 - Filter cutoff, emphasis, contour amount, attack, and decay
 - Preset recall and Variable edit retention

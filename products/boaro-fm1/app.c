@@ -7,8 +7,11 @@
 typedef struct {
     uint32_t phase;
     uint32_t phase_increment;
+    uint32_t target_phase_increment;
     uint32_t phase_b;
     uint32_t phase_increment_b;
+    uint32_t target_phase_increment_b;
+    uint32_t glide_remaining;
     uint32_t envelope;
     uint32_t envelope_b;
     uint8_t envelope_stage;
@@ -41,7 +44,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R21";
+static const char *const boaro_build_id = "BOARO R22";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -122,17 +125,66 @@ static void encoder_bounds(uint32_t page, uint32_t role, int32_t *low, int32_t *
     *high = bipolar ? BOARO_BIPOLAR_MAX : BOARO_UNIPOLAR_MAX;
 }
 
-static void refresh_pitch(void)
+static uint32_t glide_time_samples(void)
 {
-    /* Keep both oscillators running through release.  A's increment was
-     * already retained on note-off, but B was being set to zero here.  That
-     * froze B at one waveform phase while its envelope fell, making the
-     * audible B release disappear even though EB showed the correct state. */
-    if (voice.note >= 0) {
-        voice.phase_increment = note_phase_increment(voice.note);
-        voice.phase_increment_b = note_phase_increment_fractional(
-            voice.note, b_interval_q16());
+    uint32_t control = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_PITCH][2], 0, 127);
+    uint32_t milliseconds = 1u + (control * 499u) / 127u;
+    uint32_t samples = (milliseconds * BOARO_AUDIO_RATE + 999u) / 1000u;
+    return samples ? samples : 1u;
+}
+
+static void set_pitch_target(int immediate)
+{
+    uint32_t target_a, target_b;
+    int target_changed;
+
+    if (voice.note < 0)
+        return;
+
+    target_a = note_phase_increment(voice.note);
+    target_b = note_phase_increment_fractional(voice.note, b_interval_q16());
+    target_changed = voice.target_phase_increment != target_a
+        || voice.target_phase_increment_b != target_b;
+    voice.target_phase_increment = target_a;
+    voice.target_phase_increment_b = target_b;
+    if (immediate || !voice.glide || !voice.phase_increment) {
+        voice.phase_increment = voice.target_phase_increment;
+        voice.phase_increment_b = voice.target_phase_increment_b;
+        voice.glide_remaining = 0;
+    } else if (target_changed && (voice.phase_increment != voice.target_phase_increment
+                                  || voice.phase_increment_b != voice.target_phase_increment_b)) {
+        voice.glide_remaining = glide_time_samples();
     }
+}
+
+static uint32_t approach_increment(uint32_t current, uint32_t target, uint32_t remaining)
+{
+    uint32_t difference, step;
+
+    if (current == target)
+        return target;
+    difference = current < target ? target - current : current - target;
+    step = (difference + remaining - 1u) / remaining;
+    if (!step)
+        step = 1u;
+    if (difference <= step)
+        return target;
+    return current < target ? current + step : current - step;
+}
+
+static void advance_pitch(void)
+{
+    if (!voice.glide_remaining) {
+        voice.phase_increment = voice.target_phase_increment;
+        voice.phase_increment_b = voice.target_phase_increment_b;
+        return;
+    }
+    voice.phase_increment = approach_increment(
+        voice.phase_increment, voice.target_phase_increment, voice.glide_remaining);
+    voice.phase_increment_b = approach_increment(
+        voice.phase_increment_b, voice.target_phase_increment_b, voice.glide_remaining);
+    --voice.glide_remaining;
 }
 
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
@@ -198,6 +250,7 @@ static void note_event(int on, int note)
         return;
 
     if (on) {
+        int was_gate = voice.gate;
         if (!voice.gate) {
             voice.envelope = 0;
             voice.envelope_b = 0;
@@ -206,7 +259,7 @@ static void note_event(int on, int note)
         if (voice.held_count < sizeof voice.held)
             voice.held[voice.held_count++] = (uint8_t)note;
         voice.note = note;
-        refresh_pitch();
+        set_pitch_target(!was_gate);
         voice.gate = 1;
     } else {
         size_t index = 0;
@@ -219,7 +272,7 @@ static void note_event(int on, int note)
         }
         if (voice.held_count) {
             voice.note = voice.held[voice.held_count - 1];
-            refresh_pitch();
+            set_pitch_target(0);
         } else {
             voice.note = -1;
             voice.gate = 0;
@@ -300,7 +353,11 @@ static void drain_buttons(void)
         voice.page = BOARO_PAGE_FILTER;
     }
     if (pressed & (1u << B_HOME))
+    {
         voice.glide ^= 1u;
+        if (!voice.glide)
+            set_pitch_target(1);
+    }
     if (pressed & (1u << B_SAVE))
     {
         voice.decay ^= 1u;
@@ -347,7 +404,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t mix_q12, filter_q16;
     uint32_t attack_step, sustain_level, decay_step;
     drain_midi();
-    refresh_pitch();
+    set_pitch_target(0);
     envelope_parameters(&attack_step, &sustain_level, &decay_step);
 
     mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
@@ -357,6 +414,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         512, 32768);
 
     for (uint32_t i = 0; i < n; ++i) {
+        advance_pitch();
         int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
         int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
         int32_t vca_a, vca_b;
@@ -544,6 +602,8 @@ int app_expect(const char *what, int *got)
         *got = voice.mode;
     else if (same_text(what, "glide"))
         *got = voice.glide;
+    else if (same_text(what, "gliding"))
+        *got = voice.glide_remaining ? 1 : 0;
     else if (same_text(what, "decay"))
         *got = voice.decay;
     else if (same_text(what, "p_octave"))
