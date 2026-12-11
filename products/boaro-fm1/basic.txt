@@ -89,7 +89,16 @@ expect amp_sustain 10
 expect amp_decay 10
 turn K1 7
 wait 30
-expect b_interval 7
+expect b_interval 8
+turn K1 -100
+wait 30
+expect b_interval -4
+turn K1 64
+wait 30
+expect b_interval 6
+turn K1 63
+wait 30
+expect b_interval 26
 tap SEL
 wait 30
 turn PRESET 4

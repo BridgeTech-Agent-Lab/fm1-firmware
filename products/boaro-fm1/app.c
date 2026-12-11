@@ -64,6 +64,49 @@ static int32_t boaro_clamp(int32_t value, int32_t low, int32_t high)
     return value < low ? low : value > high ? high : value;
 }
 
+/* Multiply a Q0.32 phase increment by a Q0.16 fraction without requiring a
+ * target 64-bit runtime helper. */
+static uint32_t phase_increment_fraction(uint32_t value, uint32_t fraction)
+{
+    return (value >> 16) * fraction
+        + (((value & 0xFFFFu) * fraction) >> 16);
+}
+
+static int32_t b_interval_q16(void)
+{
+    int32_t control = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -64, 63);
+
+    /* The physical control is intentionally asymmetric: -4 semitones at the
+     * bottom, +6 at its midpoint, and +26 at the top. */
+    if (control <= 0)
+        return -4 * 65536 + ((control + 64) * 10 * 65536) / 64;
+    return 6 * 65536 + (control * 20 * 65536) / 63;
+}
+
+static int32_t q16_round_to_int(int32_t value)
+{
+    return value >= 0
+        ? (value + 32768) / 65536
+        : -((-value + 32768) / 65536);
+}
+
+static uint32_t note_phase_increment_fractional(int note, int32_t interval_q16)
+{
+    int32_t whole = interval_q16 / 65536;
+    int32_t fraction = interval_q16 % 65536;
+    int base;
+    uint32_t lower, upper;
+
+    if (fraction < 0) {
+        --whole;
+        fraction += 65536;
+    }
+    base = boaro_clamp(note + whole, 0, 127);
+    lower = note_phase_increment(base);
+    upper = base < 127 ? note_phase_increment(base + 1) : lower;
+    return lower + phase_increment_fraction(upper - lower, (uint32_t)fraction);
+}
+
 static uint32_t envelope_time_step(uint32_t milliseconds)
 {
     uint32_t samples = (milliseconds * BOARO_AUDIO_RATE + 999u) / 1000u;
@@ -81,16 +124,14 @@ static void encoder_bounds(uint32_t page, uint32_t role, int32_t *low, int32_t *
 
 static void refresh_pitch(void)
 {
-    int interval = (int)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
-    int note_b = boaro_clamp(voice.note + interval, 0, 127);
-
     /* Keep both oscillators running through release.  A's increment was
      * already retained on note-off, but B was being set to zero here.  That
      * froze B at one waveform phase while its envelope fell, making the
      * audible B release disappear even though EB showed the correct state. */
     if (voice.note >= 0) {
         voice.phase_increment = note_phase_increment(voice.note);
-        voice.phase_increment_b = note_phase_increment(note_b);
+        voice.phase_increment_b = note_phase_increment_fractional(
+            voice.note, b_interval_q16());
     }
 }
 
@@ -430,7 +471,10 @@ static void draw_ui(void)
         int32_t x = 8 + (int32_t)(role % 4u) * 58;
         int32_t y = 52 + (int32_t)(role / 4u) * 25;
         cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
-        boaro_int_text(voice.page_values[voice.page][role], value);
+        boaro_int_text(
+            voice.page == BOARO_PAGE_PITCH && role == 3u
+                ? q16_round_to_int(b_interval_q16())
+                : voice.page_values[voice.page][role], value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
@@ -508,7 +552,7 @@ int app_expect(const char *what, int *got)
              && what[4] <= '6' && what[5] == 0)
         *got = voice.page_values[voice.page][what[4] - '0'];
     else if (same_text(what, "b_interval"))
-        *got = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
+        *got = q16_round_to_int(b_interval_q16());
     else if (same_text(what, "mix"))
         *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
     else if (same_text(what, "amp_attack"))

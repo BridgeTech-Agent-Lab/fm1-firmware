@@ -64,6 +64,12 @@ affects every preset.
 | Vol Sustain Level | Knob 3 |
 | Vol Decay | Knob 4 |
 
+Oscillator B tracks oscillator A with a continuous, intentionally asymmetric
+frequency interval. At the low, midpoint, and high physical positions of B
+FREQ, the interval is respectively `A − 4`, `A + 6`, and `A + 26` semitones.
+Fractional positions are retained so close settings can produce audible
+beating; the control is not quantized to semitone steps.
+
 ### Page 2 — mixer and filter
 
 | Source control | FM-1 control |
