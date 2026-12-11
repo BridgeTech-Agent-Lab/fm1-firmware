@@ -109,7 +109,7 @@ jobs:
           grep -Fq 'phase_increment' boaro/app.c
           grep -Fq 'BOARO_PAGE_FILTER' boaro/app.c
           grep -Fq 'phase_increment_b' boaro/app.c
-          grep -Fq 'sustain_q16' boaro/app.c
+          grep -Fq 'sustain_level' boaro/app.c
           grep -Fq 'BOARO_BIPOLAR_MIN' boaro/app.c
           python3 - <<'PY'
           import hashlib
