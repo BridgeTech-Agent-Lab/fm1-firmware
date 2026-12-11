@@ -101,8 +101,12 @@ jobs:
 
           cp ../project/products/boaro-fm1/filter-diagnostic.txt boaro/tests/filter-diagnostic.txt
           "$host_bin" boaro/tests/filter-diagnostic.txt boaro/build/host
-          test -s boaro/build/host/boaro-filter-live-low.wav
-          test -s boaro/build/host/boaro-filter-live-high.wav
+          test -s boaro/build/host/boaro-filter-big-closed.wav
+          test -s boaro/build/host/boaro-filter-big-open.wav
+          test -s boaro/build/host/boaro-filter-cutoff-open.wav
+          test -s boaro/build/host/boaro-filter-cutoff-and-big-open.wav
+          test -s boaro/build/host/boaro-filter-emphasis-flat.wav
+          test -s boaro/build/host/boaro-filter-emphasis-high.wav
           test -s boaro/build/host/boaro-filter-contour-flat.wav
           test -s boaro/build/host/boaro-filter-contour-open.wav
 
@@ -137,8 +141,12 @@ jobs:
           from pathlib import Path
 
           names = (
-              "boaro-filter-live-low.wav",
-              "boaro-filter-live-high.wav",
+              "boaro-filter-big-closed.wav",
+              "boaro-filter-big-open.wav",
+              "boaro-filter-cutoff-open.wav",
+              "boaro-filter-cutoff-and-big-open.wav",
+              "boaro-filter-emphasis-flat.wav",
+              "boaro-filter-emphasis-high.wav",
               "boaro-filter-contour-flat.wav",
               "boaro-filter-contour-open.wav",
           )
@@ -166,32 +174,36 @@ jobs:
               assert len(left) == len(right)
               return sum(abs(a - b) for a, b in zip(left, right)) / len(left)
 
-          signals = {
-              names[0]: read_mono(names[0], False),
-              names[1]: read_mono(names[1], True),
-              names[2]: read_mono(names[2], False),
-              names[3]: read_mono(names[3], True),
-          }
-          live_difference = mean_absolute_difference(
-              signals[names[0]], signals[names[1]])
-          contour_difference = mean_absolute_difference(
-              signals[names[2]], signals[names[3]])
-          assert live_difference > 1.0, live_difference
+          signals = {name: read_mono(name, True) for name in names}
+          big_difference = mean_absolute_difference(signals[names[0]], signals[names[1]])
+          cutoff_difference = mean_absolute_difference(signals[names[0]], signals[names[2]])
+          headroom_difference = mean_absolute_difference(signals[names[2]], signals[names[3]])
+          emphasis_difference = mean_absolute_difference(signals[names[4]], signals[names[5]])
+          contour_difference = mean_absolute_difference(signals[names[6]], signals[names[7]])
+          assert big_difference > 1.0, big_difference
+          assert cutoff_difference > 1.0, cutoff_difference
+          assert emphasis_difference > 1.0, emphasis_difference
           assert contour_difference > 1.0, contour_difference
 
           evidence = [
               "diagnostic_scope host_only_no_hardware_flash",
-              f"live_low_rms {rms(signals[names[0]]):.3f}",
-              f"live_low_first_difference_rms {first_difference(signals[names[0]]):.3f}",
-              f"live_high_rms {rms(signals[names[1]]):.3f}",
-              f"live_high_first_difference_rms {first_difference(signals[names[1]]):.3f}",
-              f"live_pair_mean_absolute_difference {live_difference:.3f}",
-              f"contour_flat_rms {rms(signals[names[2]]):.3f}",
-              f"contour_flat_first_difference_rms {first_difference(signals[names[2]]):.3f}",
-              f"contour_open_rms {rms(signals[names[3]]):.3f}",
-              f"contour_open_first_difference_rms {first_difference(signals[names[3]]):.3f}",
+              f"big_closed_rms {rms(signals[names[0]]):.3f}",
+              f"big_open_rms {rms(signals[names[1]]):.3f}",
+              f"big_filter_pair_mean_absolute_difference {big_difference:.3f}",
+              f"cutoff_open_rms {rms(signals[names[2]]):.3f}",
+              f"cutoff_and_big_open_rms {rms(signals[names[3]]):.3f}",
+              f"cutoff_pair_mean_absolute_difference {cutoff_difference:.3f}",
+              f"cutoff_open_big_filter_headroom_difference {headroom_difference:.3f}",
+              f"emphasis_flat_rms {rms(signals[names[4]]):.3f}",
+              f"emphasis_high_rms {rms(signals[names[5]]):.3f}",
+              f"emphasis_pair_mean_absolute_difference {emphasis_difference:.3f}",
+              f"contour_flat_rms {rms(signals[names[6]]):.3f}",
+              f"contour_open_rms {rms(signals[names[7]]):.3f}",
               f"contour_pair_mean_absolute_difference {contour_difference:.3f}",
-              "live_filter_audio_difference true",
+              "big_filter_closed_cutoff_audio_difference true",
+              "cutoff_big_filter_closed_audio_difference true",
+              "big_filter_headroom_pair_recorded true",
+              "filter_emphasis_audio_difference true",
               "filter_contour_audio_difference true",
           ]
           Path("boaro-filter-diagnostic-evidence.txt").write_text("\n".join(evidence) + "\n")
@@ -225,6 +237,8 @@ jobs:
           grep -Fq 'debug_filter_q16' boaro/app.c
           grep -Fq 'debug_filter_feedback_q16' boaro/app.c
           grep -Fq 'debug_filter_envelope' boaro/app.c
+          grep -Fq 'debug_filter_output_peak' boaro/app.c
+          grep -Fq 'debug_audio_output_peak' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           python3 - <<'PY'
           import hashlib
@@ -279,9 +293,10 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r41 true\n"
+              "boaro_visible_build_id_r42 true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
+              "boaro_filter_output_telemetry true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"
@@ -303,8 +318,12 @@ jobs:
             fm1-base/boaro/build/host/boaro-high-note.wav
             fm1-base/boaro/build/host/boaro-a-envelope.wav
             fm1-base/boaro/build/host/boaro-b-envelope.wav
-            fm1-base/boaro/build/host/boaro-filter-live-low.wav
-            fm1-base/boaro/build/host/boaro-filter-live-high.wav
+            fm1-base/boaro/build/host/boaro-filter-big-closed.wav
+            fm1-base/boaro/build/host/boaro-filter-big-open.wav
+            fm1-base/boaro/build/host/boaro-filter-cutoff-open.wav
+            fm1-base/boaro/build/host/boaro-filter-cutoff-and-big-open.wav
+            fm1-base/boaro/build/host/boaro-filter-emphasis-flat.wav
+            fm1-base/boaro/build/host/boaro-filter-emphasis-high.wav
             fm1-base/boaro/build/host/boaro-filter-contour-flat.wav
             fm1-base/boaro/build/host/boaro-filter-contour-open.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png

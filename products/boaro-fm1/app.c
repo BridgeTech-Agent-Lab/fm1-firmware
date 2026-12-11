@@ -22,6 +22,8 @@ typedef struct {
     uint32_t debug_filter_q16;
     uint32_t debug_filter_feedback_q16;
     uint32_t debug_filter_envelope;
+    uint32_t debug_filter_output_peak;
+    uint32_t debug_audio_output_peak;
     int note;
     int gate;
     uint8_t held[128];
@@ -53,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R41";
+static const char *const boaro_build_id = "BOARO R42";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -124,6 +126,11 @@ static int32_t filter_q16_multiply(int32_t value, uint32_t fraction)
         + (((magnitude & 0xFFFFu) * fraction) >> 16);
 
     return negative ? -(int32_t)product : (int32_t)product;
+}
+
+static uint32_t boaro_abs_sample(int32_t value)
+{
+    return value < 0 ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
 }
 
 static int32_t b_interval_q16(void)
@@ -532,6 +539,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t mix_q12, filter_q16;
     uint32_t attack_step, sustain_level, decay_step;
     uint32_t filter_attack_step, filter_decay_step, filter_contour_amount;
+    uint32_t filter_output_peak = 0;
+    uint32_t audio_output_peak = 0;
     drain_midi();
     set_pitch_target(0);
     envelope_parameters(&attack_step, &sustain_level, &decay_step);
@@ -625,15 +634,28 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             drive_b = voice.filter_state_b[stage];
         }
 
+        {
+            uint32_t peak_a = boaro_abs_sample(voice.filter_state_a[3]);
+            uint32_t peak_b = boaro_abs_sample(voice.filter_state_b[3]);
+            if (peak_a > filter_output_peak)
+                filter_output_peak = peak_a;
+            if (peak_b > filter_output_peak)
+                filter_output_peak = peak_b;
+        }
+
         uint32_t vca_a_q12 = voice.envelope >> 12;
         uint32_t vca_b_q12 = voice.envelope_b >> 12;
         vca_a = (voice.filter_state_a[3] * (int32_t)vca_a_q12) >> 12;
         vca_b = (voice.filter_state_b[3] * (int32_t)vca_b_q12) >> 12;
         sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
         sample = (sample * (int32_t)master) >> 8;
+        if (boaro_abs_sample(sample) > audio_output_peak)
+            audio_output_peak = boaro_abs_sample(sample);
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
+    voice.debug_filter_output_peak = filter_output_peak;
+    voice.debug_audio_output_peak = audio_output_peak;
 }
 
 void app_panic(void) { app_init(); }
@@ -804,18 +826,12 @@ static void draw_developer_ui(void)
     boaro_int_text((int32_t)(voice.debug_filter_envelope >> 9), value);
     cv_text(170, 104, &FONT_XS, value, C_HI);
 
-    cv_text(8, 119, &FONT_XS, "G", C_GRAY);
-    cv_text(18, 119, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
-    cv_text(48, 119, &FONT_XS, "GLD", C_GRAY);
-    cv_text(74, 119, &FONT_XS, voice.glide ? "ON" : "OFF", voice.glide ? C_HI : C_DIM);
-    cv_text(104, 119, &FONT_XS, "DEC", C_GRAY);
-    cv_text(130, 119, &FONT_XS, voice.decay ? "ON" : "OFF", voice.decay ? C_HI : C_DIM);
-    cv_text(164, 119, &FONT_XS, "OCT", C_GRAY);
-    boaro_int_text(voice.octave, value);
-    cv_text(187, 119, &FONT_XS, value, C_HI);
-    cv_text(208, 119, &FONT_XS, "P", C_GRAY);
-    boaro_int_text(voice.performance_octave, value);
-    cv_text(222, 119, &FONT_XS, value, C_HI);
+    cv_text(8, 119, &FONT_XS, "FO", C_GRAY);
+    boaro_int_text((int32_t)voice.debug_filter_output_peak, value);
+    cv_text(24, 119, &FONT_XS, value, C_HI);
+    cv_text(92, 119, &FONT_XS, "AO", C_GRAY);
+    boaro_int_text((int32_t)voice.debug_audio_output_peak, value);
+    cv_text(108, 119, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
@@ -907,6 +923,10 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.debug_filter_feedback_q16;
     else if (same_text(what, "filter_debug_env"))
         *got = (int)(voice.debug_filter_envelope >> 9);
+    else if (same_text(what, "filter_peak"))
+        *got = (int)voice.debug_filter_output_peak;
+    else if (same_text(what, "output_peak"))
+        *got = (int)voice.debug_audio_output_peak;
     else if (same_text(what, "app_name"))
         *got = 5;
     else if (same_text(what, "dev_ui"))
