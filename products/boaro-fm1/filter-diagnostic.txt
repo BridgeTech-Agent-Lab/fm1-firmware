@@ -12,6 +12,8 @@ turn K4 -24
 wait 30
 midi 90 3C 64
 wait 100
+expect filter_q16 512
+expect filter_feedback 0
 wav boaro-filter-live-low.wav
 wait 250
 wavstop
@@ -23,6 +25,8 @@ turn K1 127
 wait 30
 midi 90 3C 64
 wait 100
+expect filter_q16 32768
+expect filter_feedback 30000
 wav boaro-filter-live-high.wav
 wait 250
 wavstop
@@ -34,6 +38,7 @@ turn K1 -127
 wait 30
 midi 90 3C 64
 wait 20
+expect filter_q16 512
 wav boaro-filter-contour-flat.wav
 wait 300
 wavstop
@@ -45,6 +50,8 @@ turn K4 127
 wait 30
 midi 90 3C 64
 wait 20
+expect filter_q16 >512
+expect filter_debug_env >0
 wav boaro-filter-contour-open.wav
 wait 300
 wavstop

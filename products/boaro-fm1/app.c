@@ -19,6 +19,9 @@ typedef struct {
     int32_t filter_state_b[4];
     uint32_t filter_envelope;
     uint8_t filter_stage;
+    uint32_t debug_filter_q16;
+    uint32_t debug_filter_feedback_q16;
+    uint32_t debug_filter_envelope;
     int note;
     int gate;
     uint8_t held[128];
@@ -50,7 +53,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R32";
+static const char *const boaro_build_id = "BOARO R40";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -592,6 +595,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             512, 32768);
         uint32_t emphasis_q16 = (uint32_t)boaro_clamp(
             voice.page_values[BOARO_PAGE_FILTER][3] * 30000 / 127, 0, 30000);
+        voice.debug_filter_q16 = filter_q16;
+        voice.debug_filter_feedback_q16 = emphasis_q16;
+        voice.debug_filter_envelope = voice.filter_envelope;
         int32_t drive_a = saw_a - (voice.filter_state_a[3] * (int32_t)emphasis_q16 >> 16);
         int32_t drive_b = saw_b - (voice.filter_state_b[3] * (int32_t)emphasis_q16 >> 16);
         drive_a = boaro_clamp(drive_a, -65535, 65535);
@@ -774,6 +780,16 @@ static void draw_developer_ui(void)
         cv_text(148, 102, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
     }
 
+    cv_text(8, 104, &FONT_XS, "FQ", C_GRAY);
+    boaro_int_text((int32_t)voice.debug_filter_q16, value);
+    cv_text(24, 104, &FONT_XS, value, C_HI);
+    cv_text(76, 104, &FONT_XS, "FB", C_GRAY);
+    boaro_int_text((int32_t)voice.debug_filter_feedback_q16, value);
+    cv_text(92, 104, &FONT_XS, value, C_HI);
+    cv_text(154, 104, &FONT_XS, "FE", C_GRAY);
+    boaro_int_text((int32_t)(voice.debug_filter_envelope >> 9), value);
+    cv_text(170, 104, &FONT_XS, value, C_HI);
+
     cv_text(8, 119, &FONT_XS, "G", C_GRAY);
     cv_text(18, 119, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
     cv_text(48, 119, &FONT_XS, "GLD", C_GRAY);
@@ -871,6 +887,12 @@ int app_expect(const char *what, int *got)
         *got = (int)(voice.filter_envelope >> 9);
     else if (same_text(what, "filter_stage"))
         *got = voice.filter_stage;
+    else if (same_text(what, "filter_q16"))
+        *got = (int)voice.debug_filter_q16;
+    else if (same_text(what, "filter_feedback"))
+        *got = (int)voice.debug_filter_feedback_q16;
+    else if (same_text(what, "filter_debug_env"))
+        *got = (int)(voice.debug_filter_envelope >> 9);
     else if (same_text(what, "app_name"))
         *got = 5;
     else if (same_text(what, "dev_ui"))
