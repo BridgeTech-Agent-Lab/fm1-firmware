@@ -1,0 +1,133 @@
+# BoarO research: Taurus/TORO loudness envelope
+
+Status: design decision for the next implementation increment
+
+Date: 2026-12-11
+
+This record captures the envelope research that follows the first BoarO
+hardware tests. It separates published target behavior from our clean-room
+implementation decision. It does not claim that the current firmware already
+implements the behavior described here.
+
+## Target behavior established by documentation
+
+The Taurus 205A and Behringer TORO expose three loudness controls:
+
+- Attack
+- Sustain Level
+- Decay
+
+They also provide a separate Decay foot/button switch. This is an ASD-style
+loudness contour rather than a conventional four-knob ADSR.
+
+The published TORO guide describes the following ranges and functions:
+
+- Attack: approximately 5–560 ms
+- Sustain Level: held loudness level
+- Decay: approximately 50 ms–2.8 s
+- Decay switch: enables or disables the decaying release behavior
+
+The Taurus manual describes the same operating model: Attack controls the
+onset, Sustain Level controls the loudness while the note is held, and Decay
+controls how the sound dies after release when the Decay switch is enabled.
+With Decay disabled, release is immediate.
+
+Sources:
+
+- [Behringer TORO Quick Start Guide](https://www.manualowl.com/m/Behringer/TORO/Manual/701689?page=11)
+- [Moog Taurus Model 205A Owner’s and Service Manual](https://static1.squarespace.com/static/5b8ede67f8370ad56d7d0d50/t/61ba6d5c48451242d52a8f14/1639607652978/Moog%2BTaurus%2BModel%2B205A%2BOwners%2B%26%2BService%2BManual.pdf)
+
+## Agreed BoarO state machine
+
+```text
+IDLE
+  │ first note pressed
+  ▼
+ATTACK
+  │ reaches Sustain Level
+  ▼
+SUSTAIN
+  │ all notes released + Decay OFF
+  ├──────────────────────────────► IDLE
+  │
+  │ all notes released + Decay ON
+  ▼
+DECAY_RELEASE
+  │ reaches zero
+  ▼
+IDLE
+```
+
+The initial implementation will use these rules:
+
+1. A gate transition from off to on starts Attack from zero.
+2. Attack rises toward the selected Sustain Level.
+3. Sustain holds while at least one note remains held.
+4. With Decay OFF, releasing the final held note closes the VCA promptly.
+5. With Decay ON, releasing the final held note enters `DECAY_RELEASE`.
+6. `DECAY_RELEASE` moves the VCA level to zero at the selected Decay rate.
+7. A new note after the gate has closed starts a fresh Attack.
+8. A new note while another note remains held is initially treated as legato;
+   it does not retrigger the envelope.
+
+This is deliberately not a standard ADSR. The target does not expose a
+separate held-note Decay stage or a separate Release knob. A conventional
+ADSR would add a peak, a fall from that peak to Sustain while the gate remains
+high, and a separate Release stage. That would be a different design choice.
+
+## Parameter mapping
+
+The FM-1 controls use 128 positions for ordinary parameters:
+
+| Control | UI range | Target behavior |
+| --- | ---: | --- |
+| Attack | 0–127 | approximately 5–560 ms, low to high |
+| Sustain | 0–127 | VCA level, silence to full level |
+| Decay | 0–127 | approximately 50 ms–2.8 s, short to long |
+| SAVE / Decay button | on/off | immediate release versus decaying release |
+
+The exact curve from an encoder position to time will be nonlinear or
+otherwise shaped as needed to make the useful musical range easy to control.
+The published endpoints are the behavioral targets; the intermediate curve
+will be validated by listening tests and host measurements.
+
+## Why the first implementation was misleading
+
+The first envelope implementation stored the three control values and applied
+an amplitude multiplier, but it did not represent explicit envelope stages.
+In particular:
+
+- Attack moved directly toward the Sustain target.
+- There was no explicit `DECAY_RELEASE` state.
+- The Decay button changed a UI flag without selecting the release behavior.
+- Envelope tests checked parameter state more directly than they checked the
+  audio envelope over time.
+
+That explains why Sustain could be heard as attenuation while Attack and
+Decay did not reliably sound like Taurus-style articulation.
+
+## Required implementation and tests
+
+The next envelope increment should add an explicit stage field and host tests
+that measure level over simulated time. Tests should prove:
+
+- Attack rises after a fresh gate.
+- Attack time changes measurably with the Attack control.
+- Sustain changes the held VCA level.
+- Decay OFF reaches silence promptly after final note-off.
+- Decay ON produces a measurable release tail.
+- Higher Decay values produce longer release times.
+- Repeated notes after full release restart from zero.
+- Legato note changes do not unexpectedly retrigger the envelope.
+
+The filter contour is a separate future envelope. The Taurus documentation
+describes independent contour amount, contour attack, and contour decay
+controls for dynamic filter movement; those controls should not be conflated
+with the loudness state machine.
+
+## Clean-room boundary
+
+This research uses public manuals and authorized behavioral observations. It
+does not reproduce proprietary source code, confidential schematics, or
+implementation details. The state machine is a behavioral model chosen to
+match documented controls and audible behavior.
