@@ -61,7 +61,7 @@ tap FX
 wait 30
 expect page 1
 expect mode 0
-turn PRESETS 64
+turn PRESET 64
 wait 30
 tap HOME
 wait 30
