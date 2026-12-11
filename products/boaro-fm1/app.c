@@ -342,13 +342,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             break;
         }
 
-        uint32_t amplitude = (voice.envelope >> 8);
-        vca_a = (saw_a * (int32_t)amplitude) >> 12;
-        vca_b = (saw_b * (int32_t)amplitude) >> 12;
+        uint32_t vca_q12 = voice.envelope >> 12;
+        vca_a = (saw_a * (int32_t)vca_q12) >> 12;
+        vca_b = (saw_b * (int32_t)vca_q12) >> 12;
         sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
         voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
-        amplitude = (amplitude * master + 2048u) >> 12;
-        sample = (voice.filter_state * (int32_t)amplitude) >> 4;
+        sample = (voice.filter_state * (int32_t)master) >> 8;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
