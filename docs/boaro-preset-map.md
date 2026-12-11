@@ -28,7 +28,7 @@ source value maps approximately to `−64…63`; a unipolar value maps to
 | Decay | `50` ← source 3.9 | `inherit*` | `inherit*` |
 | Cutoff | `64` ← source 5 | `16` ← 1.25 | `17` ← 1.3 |
 | Emphasis | `27` ← source 2.1 | `44` ← 3.5 | `29` ← 2.3 |
-| Contour Amount | **unknown** | `67` ← 5.25 | `102` ← 8 |
+| Contour Amount | `50` ← source 3.9 | `67` ← 5.25 | `102` ← 8 |
 | Contour Attack | `48` ← source 3.8 | `76` ← 6 | `27` ← 2.1 |
 | Contour Decay | `24` ← source 1.9 | `75` ← 5.9 | `0` |
 | Big Filter | `127` ← source 10 | Global/live | Global/live |
@@ -68,7 +68,7 @@ Unlisted values inherit the Toro baseline provisionally.
 ## Evidence status
 
 - Toro baseline: owner-confirmed from the supplied Variable settings and the
-  owner's close Toro match.
+  owner's close Toro match, including Contour Amount 3.9.
 - Variable baseline: owner-confirmed starting point, with later personal edits
   allowed.
 - Tuba overrides: owner-provided initial slider values; B-only mix is

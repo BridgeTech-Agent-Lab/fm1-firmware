@@ -21,6 +21,7 @@ are also the fixed Toro voicing:
 | Decay | 3.9 |
 | Cutoff | 5 |
 | Emphasis | 2.1 |
+| Contour Amount | 3.9 |
 | Contour Attack | 3.8 |
 | Contour Decay | 1.9 |
 | Big Filter | 10 |
