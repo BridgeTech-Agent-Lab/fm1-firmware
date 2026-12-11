@@ -40,3 +40,29 @@ rejecting materially different recording durations. A measurable isolated host
 difference confirms that each control reaches the host DSP. The fully-open
 headroom pair should now show little or no difference because the manual
 cutoff model saturates at its maximum.
+
+## R45 hardware aliasing observation
+
+The R45 hardware test produced audible aliasing at high resonance. This is a
+listening observation from the identified FM-1, not a spectral measurement;
+no new WAV capture was supplied.
+
+Reported boundaries:
+
+- With Cutoff at `30` or lower, aliasing begins at approximately Emphasis `96`
+  and above.
+- With Cutoff fully open at `127`, aliasing begins at approximately Emphasis
+  `117` and above.
+- At the lower-Cutoff boundary, the artifact was heard only while the
+  envelope was in its decay stage.
+
+These values are diagnostic observations, not product acceptance limits. They
+indicate that the high-feedback nonlinear loop can create energy that folds
+back at the FM-1's 44.1 kHz rate. The decay-stage correlation may also involve
+time-varying filter or envelope state and must be isolated before assigning a
+single root cause.
+
+No anti-aliasing correction has been applied. Candidate remedies include
+internal oversampling, smoother saturation than the current bounded drive,
+and/or a frequency-aware Emphasis ceiling. Any correction must preserve the
+audible Toro-style resonance and self-oscillation behavior.
