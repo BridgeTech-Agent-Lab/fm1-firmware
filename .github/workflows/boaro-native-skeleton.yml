@@ -142,6 +142,7 @@ jobs:
               "boaro_retriggered_attack true\n"
               "boaro_extended_release true\n"
               "boaro_gate_glide_ui_distinct true\n"
+              "boaro_asd_envelope_state_machine true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

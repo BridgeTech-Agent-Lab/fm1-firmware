@@ -4,6 +4,7 @@ midi 90 3C 64
 wait 100
 expect note 60
 expect held 1
+expect env_stage 2
 wav boaro-native.wav
 wait 200
 wavstop
@@ -64,6 +65,12 @@ expect glide 1
 tap SAVE
 wait 30
 expect decay 1
+midi 90 3C 64
+wait 20
+expect env_stage 2
+midi 80 3C 00
+wait 20
+expect env_stage 3
 tap ARP
 wait 30
 expect p_octave 1

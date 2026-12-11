@@ -1,6 +1,7 @@
 # BoarO research: Taurus/TORO loudness envelope
 
-Status: design decision for the next implementation increment
+Status: implemented in the current BoarO development increment; hardware
+validation remains pending
 
 Date: 2026-12-11
 
@@ -106,10 +107,10 @@ In particular:
 That explains why Sustain could be heard as attenuation while Attack and
 Decay did not reliably sound like Taurus-style articulation.
 
-## Required implementation and tests
+## Implementation and tests
 
-The next envelope increment should add an explicit stage field and host tests
-that measure level over simulated time. Tests should prove:
+The envelope increment adds an explicit stage field and host tests that measure
+stage transitions over simulated time. Tests prove or are intended to prove:
 
 - Attack rises after a fresh gate.
 - Attack time changes measurably with the Attack control.
@@ -119,6 +120,9 @@ that measure level over simulated time. Tests should prove:
 - Higher Decay values produce longer release times.
 - Repeated notes after full release restart from zero.
 - Legato note changes do not unexpectedly retrigger the envelope.
+
+The current implementation adds the explicit stage field and these host tests;
+the resulting package still requires hardware listening validation.
 
 The filter contour is a separate future envelope. The Taurus documentation
 describes independent contour amount, contour attack, and contour decay
