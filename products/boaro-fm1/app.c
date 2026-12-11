@@ -53,7 +53,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R40";
+static const char *const boaro_build_id = "BOARO R41";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -110,6 +110,20 @@ static uint32_t phase_increment_fraction(uint32_t value, uint32_t fraction)
 {
     return (value >> 16) * fraction
         + (((value & 0xFFFFu) * fraction) >> 16);
+}
+
+/* Multiply a bounded signed value by a Q16 fraction without relying on
+ * overflowing signed 32-bit arithmetic. The target has no 64-bit runtime
+ * helper in this build, so split the value at the binary point instead. */
+static int32_t filter_q16_multiply(int32_t value, uint32_t fraction)
+{
+    int negative = value < 0;
+    uint32_t magnitude = negative
+        ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+    uint32_t product = (magnitude >> 16) * fraction
+        + (((magnitude & 0xFFFFu) * fraction) >> 16);
+
+    return negative ? -(int32_t)product : (int32_t)product;
 }
 
 static int32_t b_interval_q16(void)
@@ -598,15 +612,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         voice.debug_filter_q16 = filter_q16;
         voice.debug_filter_feedback_q16 = emphasis_q16;
         voice.debug_filter_envelope = voice.filter_envelope;
-        int32_t drive_a = saw_a - (voice.filter_state_a[3] * (int32_t)emphasis_q16 >> 16);
-        int32_t drive_b = saw_b - (voice.filter_state_b[3] * (int32_t)emphasis_q16 >> 16);
+        int32_t drive_a = saw_a - filter_q16_multiply(voice.filter_state_a[3], emphasis_q16);
+        int32_t drive_b = saw_b - filter_q16_multiply(voice.filter_state_b[3], emphasis_q16);
         drive_a = boaro_clamp(drive_a, -65535, 65535);
         drive_b = boaro_clamp(drive_b, -65535, 65535);
         for (uint32_t stage = 0; stage < 4u; ++stage) {
             voice.filter_state_a[stage] +=
-                ((drive_a - voice.filter_state_a[stage]) * (int32_t)filter_q16) >> 16;
+                filter_q16_multiply(drive_a - voice.filter_state_a[stage], filter_q16);
             voice.filter_state_b[stage] +=
-                ((drive_b - voice.filter_state_b[stage]) * (int32_t)filter_q16) >> 16;
+                filter_q16_multiply(drive_b - voice.filter_state_b[stage], filter_q16);
             drive_a = voice.filter_state_a[stage];
             drive_b = voice.filter_state_b[stage];
         }

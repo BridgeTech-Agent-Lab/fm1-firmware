@@ -218,6 +218,7 @@ jobs:
           grep -Fq 'debug_filter_q16' boaro/app.c
           grep -Fq 'debug_filter_feedback_q16' boaro/app.c
           grep -Fq 'debug_filter_envelope' boaro/app.c
+          grep -Fq 'filter_q16_multiply' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -271,8 +272,9 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r40 true\n"
+              "boaro_visible_build_id_r41 true\n"
               "boaro_filter_runtime_telemetry true\n"
+              "boaro_filter_signed_q16_safe true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"
