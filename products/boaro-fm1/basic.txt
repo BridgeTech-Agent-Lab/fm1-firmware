@@ -21,7 +21,7 @@ release EDIT
 reboot
 wait 30
 expect dev_ui 0
-shot boaro-normal-boot.png
+shot boaro-product-screen-1.png
 midi 80 3C 00
 wait 150
 expect note -1

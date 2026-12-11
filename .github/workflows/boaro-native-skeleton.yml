@@ -142,6 +142,7 @@ jobs:
           grep -Fq 'page_chord' boaro/app.c
           grep -Fq 'developer_ui' boaro/app.c
           grep -Fq '"DEV"' boaro/app.c
+          grep -Fq 'draw_product_ui' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -191,7 +192,8 @@ jobs:
               "boaro_developer_page_navigation true\n"
               "boaro_developer_boot_trigger true\n"
               "boaro_visible_dev_indicator true\n"
-              "boaro_visible_build_id_r29 true\n"
+              "boaro_product_screen1_ui true\n"
+              "boaro_visible_build_id_r30 true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "hardware_flash_authorized false\n"
@@ -214,5 +216,5 @@ jobs:
             fm1-base/boaro/build/host/boaro-a-envelope.wav
             fm1-base/boaro/build/host/boaro-b-envelope.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
-            fm1-base/boaro/build/host/boaro-normal-boot.png
+            fm1-base/boaro/build/host/boaro-product-screen-1.png
             fm1-base/boaro-envelope-routing-evidence.txt
