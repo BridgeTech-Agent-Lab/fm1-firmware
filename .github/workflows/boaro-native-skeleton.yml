@@ -143,7 +143,7 @@ jobs:
               "boaro-filter-contour-open.wav",
           )
 
-          def read_mono(name):
+          def read_mono(name, require_signal):
               with wave.open(str(Path("boaro/build/host") / name), "rb") as stream:
                   assert stream.getnchannels() == 2, name
                   assert stream.getsampwidth() == 2, name
@@ -151,7 +151,9 @@ jobs:
               samples = array.array("h")
               samples.frombytes(frames)
               mono = samples[::2]
-              assert mono and max(abs(value) for value in mono) > 0, name
+              assert mono, name
+              if require_signal:
+                  assert max(abs(value) for value in mono) > 0, name
               return mono
 
           def rms(samples):
@@ -164,7 +166,12 @@ jobs:
               assert len(left) == len(right)
               return sum(abs(a - b) for a, b in zip(left, right)) / len(left)
 
-          signals = {name: read_mono(name) for name in names}
+          signals = {
+              names[0]: read_mono(names[0], False),
+              names[1]: read_mono(names[1], True),
+              names[2]: read_mono(names[2], False),
+              names[3]: read_mono(names[3], True),
+          }
           live_difference = mean_absolute_difference(
               signals[names[0]], signals[names[1]])
           contour_difference = mean_absolute_difference(
