@@ -139,6 +139,12 @@ make the shared amplitude contour unambiguous on the target. It also refines
 Decay OFF so a zero Decay control is immediate while a nonzero control retains
 a short tail; Decay ON retains the full release range.
 
+After hardware testing showed that B-only release still behaved like a gate,
+the implementation gives each oscillator an explicit VCA envelope level. The
+two levels are driven by the same ASD state and parameters, but B now has its
+own release-applied gain rather than relying on a single shared value at the
+mix boundary.
+
 The filter contour is a separate future envelope. The Taurus documentation
 describes independent contour amount, contour attack, and contour decay
 controls for dynamic filter movement; those controls should not be conflated

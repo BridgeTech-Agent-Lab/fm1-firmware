@@ -10,6 +10,7 @@ typedef struct {
     uint32_t phase_b;
     uint32_t phase_increment_b;
     uint32_t envelope;
+    uint32_t envelope_b;
     uint8_t envelope_stage;
     int32_t filter_state;
     int note;
@@ -150,6 +151,7 @@ static void note_event(int on, int note)
     if (on) {
         if (!voice.gate) {
             voice.envelope = 0;
+            voice.envelope_b = 0;
             voice.envelope_stage = BOARO_ENV_ATTACK;
         }
         if (voice.held_count < sizeof voice.held)
@@ -177,6 +179,7 @@ static void note_event(int on, int note)
                 voice.envelope_stage = BOARO_ENV_DECAY_RELEASE;
             } else {
                 voice.envelope = 0;
+                voice.envelope_b = 0;
                 voice.envelope_stage = BOARO_ENV_IDLE;
             }
         }
@@ -254,6 +257,7 @@ static void drain_buttons(void)
         voice.decay ^= 1u;
         if (!voice.decay && !voice.gate) {
             voice.envelope = 0;
+            voice.envelope_b = 0;
             voice.envelope_stage = BOARO_ENV_IDLE;
         }
     }
@@ -317,34 +321,43 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         case BOARO_ENV_ATTACK:
             if (!sustain_level) {
                 voice.envelope = 0;
+                voice.envelope_b = 0;
                 voice.envelope_stage = BOARO_ENV_SUSTAIN;
             } else if (voice.envelope + attack_step >= sustain_level) {
                 voice.envelope = sustain_level;
+                voice.envelope_b = sustain_level;
                 voice.envelope_stage = BOARO_ENV_SUSTAIN;
             } else {
                 voice.envelope += attack_step;
+                voice.envelope_b += attack_step;
             }
             break;
         case BOARO_ENV_SUSTAIN:
             voice.envelope = sustain_level;
+            voice.envelope_b = sustain_level;
             break;
         case BOARO_ENV_DECAY_RELEASE:
             if (voice.envelope <= decay_step) {
                 voice.envelope = 0;
+                voice.envelope_b = 0;
                 voice.envelope_stage = BOARO_ENV_IDLE;
             } else {
                 voice.envelope -= decay_step;
+                voice.envelope_b = voice.envelope_b > decay_step
+                    ? voice.envelope_b - decay_step : 0;
             }
             break;
         default:
             voice.envelope = 0;
+            voice.envelope_b = 0;
             voice.envelope_stage = BOARO_ENV_IDLE;
             break;
         }
 
-        uint32_t vca_q12 = voice.envelope >> 12;
-        vca_a = (saw_a * (int32_t)vca_q12) >> 12;
-        vca_b = (saw_b * (int32_t)vca_q12) >> 12;
+        uint32_t vca_a_q12 = voice.envelope >> 12;
+        uint32_t vca_b_q12 = voice.envelope_b >> 12;
+        vca_a = (saw_a * (int32_t)vca_a_q12) >> 12;
+        vca_b = (saw_b * (int32_t)vca_b_q12) >> 12;
         sample = (vca_a * (int32_t)(4096u - mix_q12) + vca_b * (int32_t)mix_q12) >> 12;
         voice.filter_state += ((sample - voice.filter_state) * (int32_t)filter_q16) >> 16;
         sample = (voice.filter_state * (int32_t)master) >> 8;
