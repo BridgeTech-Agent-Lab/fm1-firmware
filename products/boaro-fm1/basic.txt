@@ -69,7 +69,7 @@ tap FX
 wait 30
 turn K2 5
 turn K3 -10
-turn K4 8
+turn K4 10
 wait 30
 expect amp_attack 5
 expect amp_sustain -10
