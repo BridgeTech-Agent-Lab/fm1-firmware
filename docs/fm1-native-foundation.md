@@ -26,6 +26,6 @@ pages remain future layers.
 The workflow must pass native target build, host audio, onboard-key host
 simulation, package identity, and non-silent PCM checks. The resulting
 artifact must be reviewed and archived before any hardware installation is
-considered. Hardware flashing remains a separate explicit authorization. Phase
+considered. Hardware flashing remains a separate explicit authorization.
 Foundation probe changes also require static review to confirm that the
 working keybed, MIDI, oscillator, and MASTER paths remain intact.

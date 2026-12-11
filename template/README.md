@@ -1,18 +1,11 @@
-# BoarO
+# Legacy template directory
 
-BoarO is a minimal FM-1 firmware voice on top of fm1-base. It keeps the platform layer, simulator, packaging and test harness from fm1-base and swaps in a compact monophonic synth voice with two oscillators, a filter, loudness and filter envelopes, and basic glide.
+This local directory belongs to the abandoned earlier scaffold and is not the
+current FM-1 firmware foundation. The active build path checks out the pinned
+upstream [`charlesvestal/fm1-base`](https://github.com/charlesvestal/fm1-base)
+repository recursively and overlays [`foundation/`](../foundation/).
 
-## Build and test
-
-From the fm1-base directory:
-
-```sh
-tools/build.py template --host
-template/build/host/template_host template/tests/basic.txt template/build/host
-```
-
-## Notes
-
-- `template/app.c` implements the BoarO voice and the minimal app contract.
-- `template/fm1.toml` identifies the firmware as BoarO for packaging and metadata.
-- `template/tests/basic.txt` exercises note handling, envelopes, oscillator mix, filter response and glide.
+Use the repository root [`README.md`](../README.md) and
+[`docs/fm1-native-foundation.md`](../docs/fm1-native-foundation.md) for the
+current project instructions. Historical files are retained for provenance
+and are not the active product build.
