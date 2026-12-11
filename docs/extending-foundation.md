@@ -1,0 +1,65 @@
+# Extending the FM-1 Native Instrument Foundation
+
+This guide describes how to create a product firmware from the frozen
+Foundation Probe without confusing the reusable platform work with a
+product-specific instrument.
+
+## Starting point
+
+Use the `foundation-probe-v1.0.1` prerelease and preserve these inputs:
+
+- `fm1-base` revision `4860f8cd8ae671a8f69cccf279fbc1c2dc475680`
+- Recursive `felucca-bsp` submodule at the revision selected by that checkout
+- The pinned toolchain and dependency setup in the Foundation workflow
+- The native `fm1-base` `.fwsc` packaging path
+
+The local `template/` directory is historical and is not the active target
+foundation. Product work should begin from `foundation/` and the current
+workflow structure.
+
+## Product-layer responsibilities
+
+A product application owns its:
+
+- Audio voice and modulation model
+- Encoder ranges and parameter mapping
+- Button actions and page behavior
+- Preset/state model and persistence policy
+- Product display and terminology
+- Host scenarios and product-specific acceptance tests
+- Product metadata in `fm1.toml`
+
+The Foundation supplies the FM-1 application lifecycle, audio callback,
+keybed/touch path, MIDI plumbing, display primitives, encoder detents, host
+simulator contract, and native package path.
+
+## Build and review rules
+
+1. Keep the foundation revision and recursive submodule pinned.
+2. Make the product overlay explicit in the workflow.
+3. Use machine-safe package IDs and executable names; human-readable display
+   names belong in metadata or the UI.
+4. Do not call private helpers from the upstream template unless they are
+   copied deliberately and reviewed; the unity build can make private symbols
+   look deceptively available.
+5. Avoid unsupported target arithmetic, especially 64-bit division.
+6. Add host tests before hardware testing for every control or state change.
+7. Archive the exact package and SHA-256 before any flash.
+
+## Licensing and attribution
+
+The Foundation application files are MPL-2.0. Keep their SPDX headers and
+make modified MPL-covered source available under the applicable terms.
+Preserve the upstream `fm1-base` and `felucca-bsp` notices. Review
+`THIRD_PARTY_NOTICES.md` before enabling optional Bluetooth, Wi-Fi, SD, font,
+or Ableton Link features.
+
+Do not imply endorsement by fm1-base contributors, Felucca contributors,
+M-VAVE, JieLi, or any instrument manufacturer used as a sonic reference.
+
+## Hardware boundary
+
+A successful host build is not hardware authorization. The candidate must
+have a package review, full-flash backup, M-Flasher preflight, and explicit
+write authorization. The current validated unit has flash ID `0x856014` and
+chip key `0x980F`; other flash variants require separate validation.

@@ -76,6 +76,9 @@ and [`boaro-postmortem.md`](boaro-postmortem.md).
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 foundation probe application |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope, build, and validation contract |
+| [`docs/extending-foundation.md`](docs/extending-foundation.md) | Forking, extension, licensing, and hardware rules |
+| [`docs/foundation-v1.0.1-validation.md`](docs/foundation-v1.0.1-validation.md) | Frozen Foundation hardware-validation record |
+| [`docs/boaro-product-contract.md`](docs/boaro-product-contract.md) | BoarO product mapping and acceptance contract |
 | [`.github/workflows/foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml) | Pinned build and host/package verification |
 | [`docs/`](docs/) | Architecture, decisions, validation, and research records |
 | [`boaro-postmortem.md`](boaro-postmortem.md) | Historical record of the abandoned V16/package-transplant path |

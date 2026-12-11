@@ -1,0 +1,107 @@
+# BoarO product contract
+
+This document defines the product layer to be built on the frozen FM-1 Native
+Instrument Foundation. It is a design contract and planning target, not yet a
+claim that the controls or sound have been implemented.
+
+## Product identity
+
+BoarO is a monophonic Taurus-inspired instrument. It has two intended styles:
+
+- **Angry** — modeled toward the Taurus 205A behavior
+- **Evil** — modeled toward the Behringer TORO behavior
+
+Where the styles differ, Evil/TORO is the priority reference. No proprietary
+code or confidential implementation details are to be copied; the work is a
+clean-room behavioral and circuit-informed emulation.
+
+## Presets
+
+The product has four user-visible preset states:
+
+1. **Variable** — editable controls determine the sound.
+2. **Toro** — fixed reference voicing.
+3. **Tuba** — fixed reference voicing.
+4. **Bass** — fixed reference voicing.
+
+Variable is the only preset whose full parameter state is edited directly.
+The fixed presets use the preset buttons and the dedicated Big Filter control;
+their filenames and reference recordings are not evidence that unrelated
+controls were separately sampled.
+
+The Variable octave switch is distinct from the FM-1 `OCT-`/`OCT+` buttons.
+Variable uses the source instrument’s low/medium/high octave switch. The fixed
+reference presets use the FM-1 octave buttons because their source controls are
+not independently variable in the provided recordings.
+
+## Proposed FM-1 mapping
+
+MASTER is always the volume control. The Big Filter control is also global and
+affects every preset.
+
+### Page 1 — pitch and loudness
+
+| Source control | FM-1 control |
+| --- | --- |
+| Tune | SELECT |
+| Beat | ALGORITHM |
+| Glide | PRESETS |
+| Osc B Freq | Knob 1 |
+| Vol Attack | Knob 2 |
+| Vol Sustain Level | Knob 3 |
+| Vol Decay | Knob 4 |
+
+### Page 2 — mixer and filter
+
+| Source control | FM-1 control |
+| --- | --- |
+| B-Mix-A | PRESETS |
+| Filter (large dedicated knob) | ALGORITHM |
+| Filter Cutoff | SELECT |
+| Filter Emphasis | Knob 1 |
+| Filter Contour Amount | Knob 2 |
+| Filter Contour Attack | Knob 3 |
+| Filter Contour Decay | Knob 4 |
+
+### Buttons
+
+| FM-1 button | Proposed action |
+| --- | --- |
+| FX | Variable preset |
+| SEL | Toro preset |
+| ENV | Tuba preset |
+| LFO | Bass preset |
+| HOME | Glide |
+| SAVE | Decay |
+| ARP | Octave |
+
+## UI proposal
+
+The screen should show the active page, encoder labels, values, preset/style,
+octave state, and MASTER. For fixed presets, controls that do not affect the
+selected sound should be visibly disabled or marked fixed.
+
+An optional keyboard view may resemble the Taurus pedal layout when the
+keyboard is played. This is a UX proposal, not a Foundation requirement.
+
+Fixed recall opening on Page 2 remains a paper-test proposal until tested for
+understandability and control pickup behavior.
+
+## Acceptance targets
+
+Before calling BoarO product-ready, host and hardware tests should cover:
+
+- Pitch, tuning, beat/detune, glide, and octave behavior
+- Oscillator-B frequency and A/B mix
+- Loudness attack, sustain, and decay
+- Big Filter behavior on every preset
+- Filter cutoff, emphasis, contour amount, attack, and decay
+- Preset recall and Variable edit retention
+- Encoder pickup or takeover behavior
+- MASTER response and silent release
+- TRS and USB MIDI behavior
+- Power-cycle persistence where specified
+- Audible comparison against the supplied reference recordings
+
+No new recordings are currently required. When evidence and circuit behavior
+disagree, use the documented circuit model and record the decision.
