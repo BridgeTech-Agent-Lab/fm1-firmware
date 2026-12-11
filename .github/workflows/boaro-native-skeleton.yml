@@ -96,6 +96,32 @@ jobs:
           "$host_bin" boaro/tests/basic.txt boaro/build/host
           test -s boaro/build/host/boaro-native.wav
           test -s boaro/build/host/boaro-high-note.wav
+          test -s boaro/build/host/boaro-a-envelope.wav
+          test -s boaro/build/host/boaro-b-envelope.wav
+
+          python3 - <<'PY'
+          import array
+          import math
+          import wave
+          from pathlib import Path
+
+          evidence = []
+          for name in ("boaro-a-envelope.wav", "boaro-b-envelope.wav"):
+              path = Path("boaro/build/host") / name
+              with wave.open(str(path), "rb") as stream:
+                  assert stream.getnchannels() == 2
+                  assert stream.getsampwidth() == 2
+                  frames = stream.readframes(stream.getnframes())
+              samples = array.array("h")
+              samples.frombytes(frames)
+              mono = samples[::2]
+              assert mono and max(abs(value) for value in mono) > 0, name
+              cuts = [mono[: len(mono) // 3], mono[len(mono) // 3 : 2 * len(mono) // 3], mono[2 * len(mono) // 3 :]]
+              rms = [math.sqrt(sum(value * value for value in segment) / len(segment)) for segment in cuts if segment]
+              evidence.append(f"{name} frames={len(mono)} rms=" + ",".join(f"{value:.2f}" for value in rms))
+          Path("boaro-envelope-routing-evidence.txt").write_text("\n".join(evidence) + "\n")
+          print(Path("boaro-envelope-routing-evidence.txt").read_text())
+          PY
 
       - name: Verify BoarO skeleton package
         working-directory: fm1-base
@@ -143,6 +169,7 @@ jobs:
               "boaro_extended_release true\n"
               "boaro_gate_glide_ui_distinct true\n"
               "boaro_asd_envelope_state_machine true\n"
+              "boaro_asd_mix_diagnostic true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())
@@ -160,3 +187,6 @@ jobs:
             fm1-base/boaro/build/**/*.sha256
             fm1-base/boaro/build/host/boaro-native.wav
             fm1-base/boaro/build/host/boaro-high-note.wav
+            fm1-base/boaro/build/host/boaro-a-envelope.wav
+            fm1-base/boaro/build/host/boaro-b-envelope.wav
+            fm1-base/boaro-envelope-routing-evidence.txt

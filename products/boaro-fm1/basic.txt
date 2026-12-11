@@ -114,3 +114,24 @@ wavstop
 midi 80 67 00
 wait 100
 expect note -1
+
+tap FX
+wait 30
+turn K2 -5
+turn K3 100
+tap SEL
+wait 30
+turn PRESET -127
+wav boaro-a-envelope.wav
+midi 90 3C 64
+wait 150
+midi 80 3C 00
+wait 150
+wavstop
+turn PRESET 127
+wav boaro-b-envelope.wav
+midi 90 3C 64
+wait 150
+midi 80 3C 00
+wait 150
+wavstop
