@@ -45,7 +45,7 @@ turn K4 -2
 wait 30
 expect enc0 3
 expect enc6 -2
-expect para6 0
+expect para6 62
 tap SEL
 wait 30
 expect page 2
