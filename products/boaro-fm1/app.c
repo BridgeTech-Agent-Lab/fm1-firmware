@@ -289,8 +289,15 @@ static void filter_parameters(uint32_t *attack_step, uint32_t *decay_step,
     uint32_t attack_ms = 5u + (attack * 51u) / 127u;
     uint32_t decay_ms = 50u + (decay * 2750u) / 127u;
 
-    *attack_step = envelope_time_step(attack_ms);
-    *decay_step = envelope_time_step(decay_ms);
+    uint32_t attack_samples = (attack_ms * BOARO_AUDIO_RATE + 999u) / 1000u;
+    uint32_t decay_samples = (decay_ms * BOARO_AUDIO_RATE + 999u) / 1000u;
+
+    *attack_step = 65535u / attack_samples;
+    *decay_step = 65535u / decay_samples;
+    if (!*attack_step)
+        *attack_step = 1u;
+    if (!*decay_step)
+        *decay_step = 1u;
     *contour_amount = amount * 65535u / 127u;
 }
 
