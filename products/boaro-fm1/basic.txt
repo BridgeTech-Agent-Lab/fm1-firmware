@@ -45,6 +45,7 @@ turn K4 -2
 wait 30
 expect enc0 3
 expect enc6 -2
+expect para6 0
 tap SEL
 wait 30
 expect page 2
@@ -68,12 +69,12 @@ expect p_octave 1
 tap FX
 wait 30
 turn K2 5
-turn K3 -10
+turn K3 10
 turn K4 10
 wait 30
 expect amp_attack 5
-expect amp_sustain -10
-expect amp_decay 8
+expect amp_sustain 10
+expect amp_decay 10
 turn K1 7
 wait 30
 expect b_interval 7
@@ -82,12 +83,18 @@ wait 30
 turn PRESET 4
 wait 30
 expect mix 4
-turn SELECT 100
+turn PRESET -100
 wait 30
-expect para0 63
-turn SELECT -200
+expect mix -64
+turn PRESET 200
 wait 30
-expect para0 -64
+expect mix 63
+turn SELECT 200
+wait 30
+expect para0 127
+turn SELECT -300
+wait 30
+expect para0 0
 midi 90 67 64
 wait 100
 expect note 103

@@ -110,7 +110,7 @@ jobs:
           grep -Fq 'BOARO_PAGE_FILTER' boaro/app.c
           grep -Fq 'phase_increment_b' boaro/app.c
           grep -Fq 'sustain_q16' boaro/app.c
-          grep -Fq 'BOARO_VALUE_MIN' boaro/app.c
+          grep -Fq 'BOARO_BIPOLAR_MIN' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -136,6 +136,7 @@ jobs:
               "boaro_dual_oscillator_filter true\n"
               "boaro_loudness_envelope true\n"
               "boaro_encoder_resolution_128 true\n"
+              "boaro_signed_unsigned_parameter_ranges true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

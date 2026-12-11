@@ -32,7 +32,8 @@ static BoaroOscillator voice;
 
 enum { BOARO_PAGE_PITCH = 0, BOARO_PAGE_FILTER = 1 };
 enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
-enum { BOARO_VALUE_MIN = -64, BOARO_VALUE_MAX = 63 };
+enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
+enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
@@ -56,6 +57,14 @@ static int32_t boaro_clamp(int32_t value, int32_t low, int32_t high)
     return value < low ? low : value > high ? high : value;
 }
 
+static void encoder_bounds(uint32_t page, uint32_t role, int32_t *low, int32_t *high)
+{
+    int bipolar = (page == BOARO_PAGE_PITCH && (role == 0u || role == 1u || role == 3u))
+        || (page == BOARO_PAGE_FILTER && role == 2u);
+    *low = bipolar ? BOARO_BIPOLAR_MIN : BOARO_UNIPOLAR_MIN;
+    *high = bipolar ? BOARO_BIPOLAR_MAX : BOARO_UNIPOLAR_MAX;
+}
+
 static void refresh_pitch(void)
 {
     int interval = (int)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
@@ -68,13 +77,13 @@ static void refresh_pitch(void)
 
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_q16, uint32_t *decay_step)
 {
-    int32_t attack = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][4], -32, 32);
-    int32_t sustain = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], -48, 16);
-    int32_t decay = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], -32, 32);
+    uint32_t attack = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][4], 0, 127);
+    uint32_t sustain = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], 0, 127);
+    uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
 
-    *attack_step = (uint32_t)boaro_clamp(256 + attack * 32, 32, 4096);
-    *sustain_q16 = (uint32_t)boaro_clamp(49152 + sustain * 1024, 0, 65535);
-    *decay_step = (uint32_t)boaro_clamp(1323 - decay * 32, 64, 4096);
+    *attack_step = 32u + attack * 32u;
+    *sustain_q16 = 32768u + sustain * 256u;
+    *decay_step = 4096u - decay * 32u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -225,11 +234,13 @@ static void drain_buttons(void)
 static void drain_encoders(void)
 {
     for (uint32_t role = 0; role < NE; ++role) {
+        int32_t low, high;
         int32_t delta = plat_enc((int)role);
+        encoder_bounds(voice.page, role, &low, &high);
         voice.encoders[role] += delta;
         voice.page_values[voice.page][role] = boaro_clamp(
             voice.page_values[voice.page][role] + delta,
-            BOARO_VALUE_MIN, BOARO_VALUE_MAX);
+            low, high);
     }
 }
 
@@ -251,8 +262,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     refresh_pitch();
     envelope_parameters(&attack_step, &sustain_q16, &decay_step);
 
-    mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
-    mix_q12 = (uint32_t)boaro_clamp(2048 + mix_raw * 128, 0, 4096);
+    mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
+    mix_q12 = (uint32_t)(((mix_raw + 64) * 4096 + 63) / 127);
     filter_q16 = (uint32_t)boaro_clamp(
         8192 + voice.page_values[BOARO_PAGE_FILTER][0] * 256 + voice.page_values[BOARO_PAGE_FILTER][1] * 256,
         512, 32768);
@@ -400,7 +411,7 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "b_interval"))
         *got = boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
     else if (same_text(what, "mix"))
-        *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -16, 16);
+        *got = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
     else if (same_text(what, "amp_attack"))
         *got = voice.page_values[BOARO_PAGE_PITCH][4];
     else if (same_text(what, "amp_sustain"))
