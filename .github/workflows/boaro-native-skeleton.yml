@@ -99,6 +99,13 @@ jobs:
           test -s boaro/build/host/boaro-a-envelope.wav
           test -s boaro/build/host/boaro-b-envelope.wav
 
+          cp project/products/boaro-fm1/filter-diagnostic.txt boaro/tests/filter-diagnostic.txt
+          "$host_bin" boaro/tests/filter-diagnostic.txt boaro/build/host
+          test -s boaro/build/host/boaro-filter-live-low.wav
+          test -s boaro/build/host/boaro-filter-live-high.wav
+          test -s boaro/build/host/boaro-filter-contour-flat.wav
+          test -s boaro/build/host/boaro-filter-contour-open.wav
+
           python3 - <<'PY'
           import array
           import math
@@ -121,6 +128,67 @@ jobs:
               evidence.append(f"{name} frames={len(mono)} rms=" + ",".join(f"{value:.2f}" for value in rms))
           Path("boaro-envelope-routing-evidence.txt").write_text("\n".join(evidence) + "\n")
           print(Path("boaro-envelope-routing-evidence.txt").read_text())
+          PY
+
+          python3 - <<'PY'
+          import array
+          import math
+          import wave
+          from pathlib import Path
+
+          names = (
+              "boaro-filter-live-low.wav",
+              "boaro-filter-live-high.wav",
+              "boaro-filter-contour-flat.wav",
+              "boaro-filter-contour-open.wav",
+          )
+
+          def read_mono(name):
+              with wave.open(str(Path("boaro/build/host") / name), "rb") as stream:
+                  assert stream.getnchannels() == 2, name
+                  assert stream.getsampwidth() == 2, name
+                  frames = stream.readframes(stream.getnframes())
+              samples = array.array("h")
+              samples.frombytes(frames)
+              mono = samples[::2]
+              assert mono and max(abs(value) for value in mono) > 0, name
+              return mono
+
+          def rms(samples):
+              return math.sqrt(sum(value * value for value in samples) / len(samples))
+
+          def first_difference(samples):
+              return rms([samples[index] - samples[index - 1] for index in range(1, len(samples))])
+
+          def mean_absolute_difference(left, right):
+              assert len(left) == len(right)
+              return sum(abs(a - b) for a, b in zip(left, right)) / len(left)
+
+          signals = {name: read_mono(name) for name in names}
+          live_difference = mean_absolute_difference(
+              signals[names[0]], signals[names[1]])
+          contour_difference = mean_absolute_difference(
+              signals[names[2]], signals[names[3]])
+          assert live_difference > 1.0, live_difference
+          assert contour_difference > 1.0, contour_difference
+
+          evidence = [
+              "diagnostic_scope host_only_no_hardware_flash",
+              f"live_low_rms {rms(signals[names[0]]):.3f}",
+              f"live_low_first_difference_rms {first_difference(signals[names[0]]):.3f}",
+              f"live_high_rms {rms(signals[names[1]]):.3f}",
+              f"live_high_first_difference_rms {first_difference(signals[names[1]]):.3f}",
+              f"live_pair_mean_absolute_difference {live_difference:.3f}",
+              f"contour_flat_rms {rms(signals[names[2]]):.3f}",
+              f"contour_flat_first_difference_rms {first_difference(signals[names[2]]):.3f}",
+              f"contour_open_rms {rms(signals[names[3]]):.3f}",
+              f"contour_open_first_difference_rms {first_difference(signals[names[3]]):.3f}",
+              f"contour_pair_mean_absolute_difference {contour_difference:.3f}",
+              "live_filter_audio_difference true",
+              "filter_contour_audio_difference true",
+          ]
+          Path("boaro-filter-diagnostic-evidence.txt").write_text("\n".join(evidence) + "\n")
+          print(Path("boaro-filter-diagnostic-evidence.txt").read_text())
           PY
 
       - name: Verify BoarO skeleton package
@@ -222,6 +290,11 @@ jobs:
             fm1-base/boaro/build/host/boaro-high-note.wav
             fm1-base/boaro/build/host/boaro-a-envelope.wav
             fm1-base/boaro/build/host/boaro-b-envelope.wav
+            fm1-base/boaro/build/host/boaro-filter-live-low.wav
+            fm1-base/boaro/build/host/boaro-filter-live-high.wav
+            fm1-base/boaro/build/host/boaro-filter-contour-flat.wav
+            fm1-base/boaro/build/host/boaro-filter-contour-open.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
             fm1-base/boaro/build/host/boaro-product-screen-1.png
             fm1-base/boaro-envelope-routing-evidence.txt
+            fm1-base/boaro-filter-diagnostic-evidence.txt

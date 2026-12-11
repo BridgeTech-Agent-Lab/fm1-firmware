@@ -1,0 +1,52 @@
+wait 100
+press HOME
+tap FX
+release HOME
+wait 30
+turn SELECT -64
+turn ALGO -127
+turn K1 -27
+turn K2 -50
+turn K3 -48
+turn K4 -24
+wait 30
+midi 90 3C 64
+wait 100
+wav boaro-filter-live-low.wav
+wait 250
+wavstop
+midi 80 3C 00
+wait 100
+turn SELECT 127
+turn ALGO 127
+turn K1 127
+wait 30
+midi 90 3C 64
+wait 100
+wav boaro-filter-live-high.wav
+wait 250
+wavstop
+midi 80 3C 00
+wait 100
+turn SELECT -127
+turn ALGO -127
+turn K1 -127
+wait 30
+midi 90 3C 64
+wait 20
+wav boaro-filter-contour-flat.wav
+wait 300
+wavstop
+midi 80 3C 00
+wait 100
+turn K2 127
+turn K3 127
+turn K4 127
+wait 30
+midi 90 3C 64
+wait 20
+wav boaro-filter-contour-open.wav
+wait 300
+wavstop
+midi 80 3C 00
+wait 100
