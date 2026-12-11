@@ -302,7 +302,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r44 true\n"
+              "boaro_visible_build_id_r45 true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"

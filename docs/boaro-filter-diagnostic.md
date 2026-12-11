@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R44 filter-control report. It does not
+This is a host-only diagnostic for the R45 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -24,9 +24,11 @@ their oscillator phase and filter state start from the same conditions.
 
 Emphasis is modeled as resonance feedback rather than output level. Its
 response is deliberately squared: the lower range remains restrained while
-the top of the control can approach the feedback gain needed for ladder-style
-self-oscillation. Big Filter changes cutoff headroom; it does not add
-resonance. The owner's hardware observation is that, with Big Filter fully
+the top of the control can reach the higher feedback gain needed for
+ladder-style self-oscillation. R45 raises the maximum feedback from roughly
+4× to roughly 8× because R44 produced resonance but did not sustain
+oscillation on the hardware. Big Filter changes cutoff headroom; it does not
+add resonance. The owner's hardware observation is that, with Big Filter fully
 open, lowering Cutoff lowers the self-oscillation frequency, reaching roughly
 880 Hz at the fully closed Cutoff setting.
 

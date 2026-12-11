@@ -55,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R44";
+static const char *const boaro_build_id = "BOARO R45";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -348,7 +348,9 @@ static uint32_t filter_manual_q16(void)
 /* Emphasis is resonance, not a linear level control. A squared response keeps
  * the lower range tame while allowing the top of the control to approach the
  * feedback gain needed for ladder-style self-oscillation. The gain is kept
- * separate from Big Filter: Big Filter changes cutoff headroom, not Q. */
+ * separate from Big Filter: Big Filter changes cutoff headroom, not Q. The
+ * eight-times ceiling is intentional: R44 reached audible resonance but did
+ * not sustain oscillation on the hardware. */
 static uint32_t filter_feedback_q16(void)
 {
     uint32_t emphasis = (uint32_t)boaro_clamp(
@@ -356,7 +358,7 @@ static uint32_t filter_feedback_q16(void)
     uint32_t emphasis_q16 = emphasis * 65535u / 127u;
     uint32_t curve = (emphasis_q16 * emphasis_q16) >> 16;
 
-    return curve * 4u;
+    return curve * 8u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
