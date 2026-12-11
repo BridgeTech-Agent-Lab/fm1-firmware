@@ -1,6 +1,6 @@
 # BoarO research: Taurus/TORO loudness envelope
 
-Status: implemented in the current BoarO development increment; hardware
+Status: implemented and hardware-confirmed in BoarO R21; broader product
 validation remains pending
 
 Date: 2026-12-11
@@ -146,6 +146,14 @@ own release-applied gain rather than relying on a single shared value at the
 mix boundary. The target diagnostic correction also isolates the filtered A
 and B branches before their independent VCAs and final mix, so the B-only
 signal cannot bypass its release gain through a shared filter/output state.
+
+R21 exposed the remaining phase-lifecycle defect. On final note-off,
+`refresh_pitch()` was setting oscillator B's phase increment to zero while
+preserving oscillator A's increment. B's envelope therefore fell visibly but
+multiplied a frozen waveform phase. R21 retains both phase increments through
+release. The identified FM-1 now produces the expected audible B-only release
+tail with Decay enabled. The full decision record is in
+[`boaro-r21-release-fix.md`](decisions/boaro-r21-release-fix.md).
 
 The filter contour is a separate future envelope. The Taurus documentation
 describes independent contour amount, contour attack, and contour decay
