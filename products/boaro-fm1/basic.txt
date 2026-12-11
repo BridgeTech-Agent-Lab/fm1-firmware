@@ -50,6 +50,7 @@ tap SEL
 wait 30
 expect page 2
 expect mode 1
+expect para0 127
 turn ALGO 2
 wait 30
 expect para1 2
@@ -68,6 +69,8 @@ wait 30
 expect p_octave 1
 tap FX
 wait 30
+turn K3 -96
+turn K4 -64
 turn K2 5
 turn K3 10
 turn K4 10

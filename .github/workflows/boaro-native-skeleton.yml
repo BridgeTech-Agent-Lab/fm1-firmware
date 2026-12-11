@@ -137,6 +137,8 @@ jobs:
               "boaro_loudness_envelope true\n"
               "boaro_encoder_resolution_128 true\n"
               "boaro_signed_unsigned_parameter_ranges true\n"
+              "boaro_cutoff_default_open true\n"
+              "boaro_live_sustain_tracking true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

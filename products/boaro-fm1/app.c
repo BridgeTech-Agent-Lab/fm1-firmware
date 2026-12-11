@@ -81,9 +81,9 @@ static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_q16, ui
     uint32_t sustain = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][5], 0, 127);
     uint32_t decay = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
 
-    *attack_step = 32u + attack * 32u;
-    *sustain_q16 = 32768u + sustain * 256u;
-    *decay_step = 4096u - decay * 32u;
+    *attack_step = 32u + (127u - attack) * 8u;
+    *sustain_q16 = sustain * 512u;
+    *decay_step = 8u + (127u - decay) * 8u;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -248,6 +248,9 @@ void app_init(void)
 {
     voice = (BoaroOscillator){0};
     voice.note = -1;
+    voice.page_values[BOARO_PAGE_PITCH][5] = 96;
+    voice.page_values[BOARO_PAGE_PITCH][6] = 64;
+    voice.page_values[BOARO_PAGE_FILTER][0] = 127;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
 }
@@ -284,6 +287,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             if (voice.envelope < sustain_q16)
                 voice.envelope = voice.envelope + attack_step > sustain_q16
                     ? sustain_q16 : voice.envelope + attack_step;
+            else if (voice.envelope > sustain_q16)
+                voice.envelope = sustain_q16;
         } else if (voice.envelope > 0u) {
             voice.envelope = voice.envelope > decay_step ? voice.envelope - decay_step : 0u;
         }

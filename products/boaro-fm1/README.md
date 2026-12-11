@@ -13,7 +13,8 @@ mapped filter, and mapped loudness attack, sustain, and decay. Presets, Taurus
 styles, filter-envelope behavior, and final synthesis behavior will be added
 in later increments. Page encoder values are currently bounded to 128
 positions: bipolar controls use -64…63, while ordinary parameter controls use
-0…127 before they are mapped into DSP ranges.
+0…127 before they are mapped into DSP ranges. The low-pass cutoff starts at
+127 (fully open), and the amplitude sustain target follows held notes.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate
