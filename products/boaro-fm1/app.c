@@ -84,9 +84,14 @@ static void refresh_pitch(void)
     int interval = (int)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][3], -24, 24);
     int note_b = boaro_clamp(voice.note + interval, 0, 127);
 
-    if (voice.note >= 0)
+    /* Keep both oscillators running through release.  A's increment was
+     * already retained on note-off, but B was being set to zero here.  That
+     * froze B at one waveform phase while its envelope fell, making the
+     * audible B release disappear even though EB showed the correct state. */
+    if (voice.note >= 0) {
         voice.phase_increment = note_phase_increment(voice.note);
-    voice.phase_increment_b = voice.note >= 0 ? note_phase_increment(note_b) : 0;
+        voice.phase_increment_b = note_phase_increment(note_b);
+    }
 }
 
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
