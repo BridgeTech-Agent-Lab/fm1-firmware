@@ -18,6 +18,9 @@ verifies the owner's observation that Big Filter has little or no audible
 headroom when Cutoff is fully open. Emphasis and contour are tested with the
 manual cutoff controls held fixed.
 
+The two fully-open Cutoff captures reboot the host instrument independently so
+their oscillator phase and filter state start from the same conditions.
+
 The workflow compares the WAVs and records RMS, first-difference brightness,
 and pairwise mean absolute difference in
 `boaro-filter-diagnostic-evidence.txt`. A measurable isolated host difference
