@@ -41,7 +41,8 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R19";
+static const char *const boaro_build_id = "BOARO R20";
+static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
 
@@ -390,6 +391,11 @@ static void boaro_int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static int envelope_level(uint32_t value)
+{
+    return (int)(value >> 17);
+}
+
 static void draw_ui(void)
 {
     char value[16];
@@ -423,19 +429,27 @@ static void draw_ui(void)
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
-    /* Gate is the live note state; Glide and Decay are separate mode flags. */
-    cv_text(8, 102, &FONT_XS, "GATE", C_GRAY);
-    cv_text(38, 102, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
-    cv_text(70, 102, &FONT_XS, "GLIDE", C_GRAY);
-    cv_text(106, 102, &FONT_XS, voice.glide ? "ON" : "OFF", voice.glide ? C_HI : C_DIM);
-    cv_text(142, 102, &FONT_XS, "DECAY", C_GRAY);
-    cv_text(178, 102, &FONT_XS, voice.decay ? "ON" : "OFF", voice.decay ? C_HI : C_DIM);
-    cv_text(8, 119, &FONT_XS, "OCT", C_GRAY);
+    cv_text(8, 102, &FONT_XS, "EA", C_GRAY);
+    boaro_int_text(envelope_level(voice.envelope), value);
+    cv_text(24, 102, &FONT_XS, value, C_HI);
+    cv_text(58, 102, &FONT_XS, "EB", C_GRAY);
+    boaro_int_text(envelope_level(voice.envelope_b), value);
+    cv_text(74, 102, &FONT_XS, value, C_HI);
+    cv_text(108, 102, &FONT_XS, "STAGE", C_GRAY);
+    cv_text(148, 102, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
+
+    cv_text(8, 119, &FONT_XS, "G", C_GRAY);
+    cv_text(18, 119, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
+    cv_text(48, 119, &FONT_XS, "GLD", C_GRAY);
+    cv_text(74, 119, &FONT_XS, voice.glide ? "ON" : "OFF", voice.glide ? C_HI : C_DIM);
+    cv_text(104, 119, &FONT_XS, "DEC", C_GRAY);
+    cv_text(130, 119, &FONT_XS, voice.decay ? "ON" : "OFF", voice.decay ? C_HI : C_DIM);
+    cv_text(164, 119, &FONT_XS, "OCT", C_GRAY);
     boaro_int_text(voice.octave, value);
-    cv_text(34, 119, &FONT_XS, value, C_HI);
-    cv_text(70, 119, &FONT_XS, "P-OCT", C_GRAY);
+    cv_text(187, 119, &FONT_XS, value, C_HI);
+    cv_text(208, 119, &FONT_XS, "P", C_GRAY);
     boaro_int_text(voice.performance_octave, value);
-    cv_text(113, 119, &FONT_XS, value, C_HI);
+    cv_text(222, 119, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
@@ -500,6 +514,10 @@ int app_expect(const char *what, int *got)
         *got = voice.page_values[BOARO_PAGE_PITCH][6];
     else if (same_text(what, "env_stage"))
         *got = voice.envelope_stage;
+    else if (same_text(what, "env_a"))
+        *got = envelope_level(voice.envelope);
+    else if (same_text(what, "env_b"))
+        *got = envelope_level(voice.envelope_b);
     else if (same_text(what, "app_name"))
         *got = 5;
     else

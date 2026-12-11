@@ -5,6 +5,8 @@ wait 100
 expect note 60
 expect held 1
 expect env_stage 2
+expect env_a 96
+expect env_b 96
 wav boaro-native.wav
 wait 200
 wavstop

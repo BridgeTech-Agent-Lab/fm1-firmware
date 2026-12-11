@@ -18,8 +18,9 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The next diagnostic candidate visibly identifies itself as `BOARO R19` so a
-hardware test can verify the running package before evaluating its sound.
+The next diagnostic candidate visibly identifies itself as `BOARO R20` and
+shows live A/B envelope levels and stage so a hardware test can verify the
+running package and envelope state before evaluating its sound.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate
