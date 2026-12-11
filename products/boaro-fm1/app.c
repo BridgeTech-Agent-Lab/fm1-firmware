@@ -355,14 +355,19 @@ static void draw_ui(void)
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
-    cv_text(8, 116, &FONT_XS, voice.glide ? "GLIDE" : "GATE", voice.gate ? C_HI : C_GRAY);
-    cv_text(54, 116, &FONT_XS, voice.decay ? "DECAY" : "SUSTAIN", C_GRAY);
-    cv_text(144, 116, &FONT_XS, "OCT", C_GRAY);
+    /* Gate is the live note state; Glide and Decay are separate mode flags. */
+    cv_text(8, 102, &FONT_XS, "GATE", C_GRAY);
+    cv_text(38, 102, &FONT_XS, voice.gate ? "ON" : "OFF", voice.gate ? C_HI : C_DIM);
+    cv_text(70, 102, &FONT_XS, "GLIDE", C_GRAY);
+    cv_text(106, 102, &FONT_XS, voice.glide ? "ON" : "OFF", voice.glide ? C_HI : C_DIM);
+    cv_text(142, 102, &FONT_XS, "DECAY", C_GRAY);
+    cv_text(178, 102, &FONT_XS, voice.decay ? "ON" : "OFF", voice.decay ? C_HI : C_DIM);
+    cv_text(8, 119, &FONT_XS, "OCT", C_GRAY);
     boaro_int_text(voice.octave, value);
-    cv_text(170, 116, &FONT_XS, value, C_HI);
-    cv_text(192, 116, &FONT_XS, "P-OCT", C_GRAY);
+    cv_text(34, 119, &FONT_XS, value, C_HI);
+    cv_text(70, 119, &FONT_XS, "P-OCT", C_GRAY);
     boaro_int_text(voice.performance_octave, value);
-    cv_text(226, 116, &FONT_XS, value, C_HI);
+    cv_text(113, 119, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 

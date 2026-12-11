@@ -15,7 +15,8 @@ in later increments. Page encoder values are currently bounded to 128
 positions: bipolar controls use -64…63, while ordinary parameter controls use
 0…127 before they are mapped into DSP ranges. The low-pass cutoff starts at
 127 (fully open), the amplitude sustain target follows held notes, and new
-gates restart the attack with an extended Decay release range.
+gates restart the attack with an extended Decay release range. The UI shows
+live Gate state separately from the Glide and Decay flags.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate

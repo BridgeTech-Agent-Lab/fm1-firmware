@@ -141,6 +141,7 @@ jobs:
               "boaro_live_sustain_tracking true\n"
               "boaro_retriggered_attack true\n"
               "boaro_extended_release true\n"
+              "boaro_gate_glide_ui_distinct true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())
