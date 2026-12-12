@@ -89,7 +89,7 @@ static const uint32_t semitone_increment[12] = {
  * preserved across preset recall rather than owned by a fixed preset. */
 static const int32_t preset_values[4][2][NE] = {
     [BOARO_VARIABLE] = {
-        {0, 0, 18, 50, 0, 127, 25},
+        {0, 20, 18, 12, 0, 127, 25},
         {25, 127, 0, 51, 127, 64, 0}
     },
     [BOARO_TORO] = {

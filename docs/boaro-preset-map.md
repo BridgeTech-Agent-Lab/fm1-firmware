@@ -20,10 +20,10 @@ source value maps approximately to `−64…63`; a unipolar value maps to
 | Parameter | Toro | Variable initial | Tuba | Bass |
 | --- | ---: | ---: | ---: | ---: |
 | Tune | `0` ← source 5 | `0` ← source 5 | `inherit*` | `inherit*` |
-| Beat | `+13` ← source 6 | `0` ← Bouncy Bass center | `inherit*` | `inherit*` |
+| Beat | `+13` ← source 6 | `20` ← final Variable tuning | `inherit*` | `inherit*` |
 | Glide amount | `18` ← final default | `18` ← final default | `inherit*` | `inherit*` |
 | B-Mix-A | `0` ← source 5 / 50–50 | `0` ← source 5 / 50–50 | `−64` / A only | `0` / 50–50 |
-| B FREQ | `−39` ← hardware startup tuning | `50` ← Bouncy Bass diagram ≈9/10 | `inherit*`, inaudible | `−39`, slight flat detune |
+| B FREQ | `−39` ← hardware startup tuning | `12` ← final Variable tuning | `inherit*`, inaudible | `−39`, slight flat detune |
 | Attack | `0` | `0` | `inherit*` | `inherit*` |
 | Sustain | `86` ← source 6.8 | `127` ← Bouncy Bass diagram ≈10/10 | `inherit*` | `inherit*` |
 | Decay | `50` ← source 3.9 | `25` ← Bouncy Bass diagram ≈2/10 | `inherit*` | `inherit*` |
@@ -41,8 +41,9 @@ factory value.
 
 ### Variable
 
-Variable starts from the Bouncy Bass-derived state above. Tune and Beat start
-centered, Glide starts at the current final default `18`, and all stored
+Variable starts from the Bouncy Bass-derived state above, with Beat and B FREQ
+adjusted to the current final-tuning values. Tune starts centered, Glide starts
+at the current final default `18`, and all stored
 controls are editable, including B-Mix-A, B FREQ, loudness controls, cutoff,
 emphasis, and filter contour controls. The Variable octave control remains
 separate from the FM-1 performance Octave buttons.
@@ -95,5 +96,5 @@ The Variable startup values marked “Bouncy Bass diagram” are not recovered
 factory data. They are approximate readings from the Bouncy Bass starter patch
 shown in the official [TORO Quick Start Guide](https://images.thomann.de/pics/atg/atgdata/document/manual/565552_behringer_toro_qs_guide.pdf#page=23),
 whose Tune and Beat controls are centered and whose sliders are drawn on a
-0–10 scale. The normalized values are an initial listening-test hypothesis;
-the owner may revise them after hardware comparison.
+0–10 scale. The current Variable Beat and B FREQ values are subsequent
+owner-directed final-tuning adjustments from that initial transcription.
