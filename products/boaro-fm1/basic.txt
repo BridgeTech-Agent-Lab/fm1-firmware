@@ -1,7 +1,7 @@
 wait 200
 expect app_name 5
 midi 90 3C 64
-wait 100
+wait 20
 expect note 60
 expect held 1
 expect env_stage 2
@@ -144,14 +144,14 @@ turn K4 -2
 wait 30
 expect enc0 3
 expect enc6 -2
-expect para6 48
+expect para6 23
 expect tune_cents 85
 turn ALGO 3
 wait 30
-expect beat_bp 50
+expect beat_bp 9
 turn ALGO -3
 wait 30
-expect beat_bp 41
+expect beat_bp 0
 tap OCT+
 wait 30
 expect page 2
@@ -195,8 +195,8 @@ tap OCT+
 wait 30
 expect page 1
 expect mode 0
-expect amp_decay 48
-expect para3 -39
+expect amp_decay 23
+expect para3 50
 tap HOME
 wait 30
 expect glide 1
@@ -248,7 +248,7 @@ wait 30
 expect p_octave 0
 tap FX
 wait 30
-turn K3 -96
+turn K3 -127
 turn K4 -64
 turn K2 5
 turn K3 10
@@ -257,10 +257,10 @@ wait 30
 expect amp_attack 5
 expect amp_sustain 10
 expect amp_decay 10
-turn K1 7
+turn K1 -82
 wait 30
 expect b_interval 1
-turn K1 -100
+turn K1 -32
 wait 30
 expect b_interval -4
 turn K1 64
@@ -289,10 +289,10 @@ turn K2 5
 turn K3 5
 turn K4 5
 wait 30
-expect para3 32
-expect para4 55
-expect para5 53
-expect para6 29
+expect para3 56
+expect para4 127
+expect para5 69
+expect para6 5
 
 tap FX
 wait 30
