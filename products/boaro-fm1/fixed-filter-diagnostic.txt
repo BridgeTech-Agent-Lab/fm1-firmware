@@ -13,7 +13,7 @@ wait 30
 expect mode 1
 turn ALGO -127
 wait 30
-expect filter_q16 512
+expect filter_q16 8192
 midi 90 3C 64
 wait 100
 wav boaro-fixed-toro-big-closed.wav
@@ -48,7 +48,7 @@ wait 30
 expect mode 2
 turn ALGO -127
 wait 30
-expect filter_q16 512
+expect filter_q16 8192
 midi 90 3C 64
 wait 100
 wav boaro-fixed-tuba-big-closed.wav
@@ -83,7 +83,7 @@ wait 30
 expect mode 3
 turn ALGO -127
 wait 30
-expect filter_q16 512
+expect filter_q16 8192
 midi 90 3C 64
 wait 100
 wav boaro-fixed-bass-big-closed.wav

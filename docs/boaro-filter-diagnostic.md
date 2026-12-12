@@ -94,7 +94,8 @@ calibrated compound Cutoff/Big Filter behavior remains unchanged. In Toro, Tuba,
 and Bass, the Big Filter now scales the preset's existing baseline opening:
 
 - Big Filter `127` preserves the previous preset voicing.
-- Big Filter `0` reaches the modeled near-closed minimum.
+- Big Filter `0` reaches a heavily filtered but nonzero native minimum, avoiding
+  digital silence after the four filter stages.
 - Intermediate values provide a meaningful monotonic sweep.
 
 The host fixture `fixed-filter-diagnostic.txt` exercises all three fixed modes

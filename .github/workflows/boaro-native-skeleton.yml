@@ -332,6 +332,7 @@ jobs:
           grep -Fq 'product_screen' boaro/app.c
           grep -Fq 'draw_product_card' boaro/app.c
           grep -Fq 'draw_credits_page' boaro/app.c
+          grep -Fq 'BOARO_FIXED_FILTER_MIN_Q16 = 8192' boaro/app.c
           grep -Fq 'BOARO_EDIT_HOLD_FRAMES' boaro/app.c
           grep -Fq 'credits_page' boaro/app.c
           grep -Fq 'Haze Anderson' boaro/fm1.toml
@@ -439,6 +440,7 @@ jobs:
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
               "boaro_fixed_preset_big_filter_macro true\n"
+              "boaro_fixed_filter_minimum_nonzero true\n"
               "boaro_visible_build_id_r70 true\n"
               "boaro_splash_screen true\n"
               "boaro_credits_page true\n"

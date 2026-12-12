@@ -69,6 +69,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 enum { BOARO_EDIT_HOLD_FRAMES = 90 };
+enum { BOARO_FIXED_FILTER_MIN_Q16 = 8192 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = "BOARO R70";
@@ -365,20 +366,22 @@ static uint32_t filter_manual_q16(void)
         voice.page_values[BOARO_PAGE_FILTER][1], 0, 127);
     uint32_t cutoff_q16 = cutoff * 65535u / 127u;
     uint32_t big_filter_q16 = big_filter * 65535u / 127u;
-    uint32_t variable_openness = cutoff_q16
-        + (((65535u - cutoff_q16) * big_filter_q16) >> 17);
-    uint32_t openness = variable_openness;
-
     if (voice.mode != BOARO_VARIABLE) {
         uint32_t fixed_baseline = cutoff_q16
             + ((65535u - cutoff_q16) >> 1);
-        openness = big_filter >= 127u
-            ? fixed_baseline
-            : (fixed_baseline * big_filter_q16) >> 16;
+        uint32_t baseline_q16 = 512u
+            + (fixed_baseline * (32768u - 512u) >> 16);
+        uint32_t big_scale_q16 = big_filter >= 127u
+            ? 65536u : (big_filter * 65536u) / 127u;
+
+        return BOARO_FIXED_FILTER_MIN_Q16
+            + ((baseline_q16 - BOARO_FIXED_FILTER_MIN_Q16) * big_scale_q16 >> 16);
     }
+    uint32_t variable_openness = cutoff_q16
+        + (((65535u - cutoff_q16) * big_filter_q16) >> 17);
     uint32_t span = 32768u - 512u;
 
-    return 512u + (openness * span + 32767u) / 65536u;
+    return 512u + (variable_openness * span + 32767u) / 65536u;
 }
 
 /* Emphasis is resonance, not a linear level control. A squared response keeps
