@@ -20,17 +20,14 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The next diagnostic candidate visibly identifies itself as `BOARO R32` and
-shows live A/B envelope levels and stage so a hardware test can verify the
-running package and envelope state before evaluating its sound. R32 carries
-the provisional Toro, Tuba, and Bass fixed states, Variable-state retention,
-and fixed-mode encoder locking, and adds fixed-control display states and a compact
-Taurus-style pedal keyboard view while notes are held. The developer UI also
-uses `FX + HOME` to toggle Variable pages. R32 captures whether `EDIT` was held
-during boot and displays a `DEV` badge when Developer UI mode is selected.
-Normal boot renders Product Screen 1; the remaining Product UI screens are
-subsequent increments. It remains a host-build candidate until its artifact is
-reviewed.
+The current graphics candidate visibly identifies itself as `BOARO R60`.
+Normal boot renders the Product UI, while holding `EDIT` during boot selects
+the Developer UI. Product Screen 1 now uses the first arcade-style graphics
+pass: framed control modules, segmented meters, control ticks, active LEDs,
+page tabs, and button states. Product Screens 2 and 3 retain the established
+parameter-card layout while the visual system is expanded incrementally.
+The candidate remains host-build-only until its artifact is reviewed and
+explicitly authorized for hardware.
 
 The conceptual Product UI wireframes are in
 [`docs/ui/boaro/`](../../docs/ui/boaro/). They define three approximate screens:

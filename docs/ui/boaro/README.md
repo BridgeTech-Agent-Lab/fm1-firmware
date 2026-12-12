@@ -27,6 +27,9 @@ do not prescribe exact geometry, font sizes, or pixel measurements. The final
 UI may show a temporary numeric value while a control is moving, while resting
 on visual control positions and clear grouping.
 
-R56 is the first graphical implementation pass: it uses the wireframes as
-grouping references and renders monochrome panel frames, knob indicators,
-slider meters, and button states within the FM-1's small display canvas.
+R60 is the first arcade-style graphics pass: it uses the wireframes as
+grouping references and adds reusable monochrome frames, segmented meters,
+control ticks, active LEDs, page tabs, and button states within the FM-1's
+small display canvas. The visual language is intentionally native and crisp:
+it uses drawing primitives rather than bitmap artwork so the same components
+can be reused by future products.

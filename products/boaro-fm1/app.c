@@ -56,7 +56,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R59";
+static const char *const boaro_build_id = "BOARO R60";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -822,6 +822,39 @@ static int32_t product_slider_position(int32_t value, int bipolar)
     return value * 8 / 127;
 }
 
+/* Product UI primitives. These deliberately use the foundation's native
+ * strip-canvas operations rather than bitmap assets: they stay crisp at the
+ * FM-1's small display size and can become the shared visual language for
+ * later products such as Killer Bee. */
+static void draw_product_frame(int32_t x, int32_t y, int32_t width,
+                               int32_t height, int color)
+{
+    cv_rect(x, y, width, height, color);
+    cv_rect(x + 1, y + 1, width - 2, height - 2, C_BLACK);
+    cv_rect(x + 3, y + 3, width - 6, 1, color);
+}
+
+static void draw_product_led(int32_t x, int32_t y, int on)
+{
+    cv_rect(x, y, 6, 6, on ? C_HI : C_DIM);
+    cv_rect(x + 2, y + 2, 2, 2, on ? C_HI : C_BLACK);
+}
+
+static void draw_product_arcade_knob(int32_t x, int32_t y, const char *label,
+                                     int32_t value, int bipolar, int color)
+{
+    int32_t position = product_slider_position(value, bipolar);
+    int32_t marker = x + 7 + position * 34 / 8;
+
+    draw_product_frame(x, y, 55, 43, color);
+    cv_rect(x + 7, y + 8, 41, 18, C_DIM);
+    cv_rect(x + 9, y + 10, 37, 14, C_BLACK);
+    cv_rect(x + 10, y + 28, 35, 2, C_DIM);
+    cv_rect(marker, y + 26, 3, 6, color);
+    cv_rect(x + 10, y + 33, 35, 1, color);
+    cv_text(x + 4, y + 35, &FONT_XS, label, color);
+}
+
 static int product_control_live(uint32_t page, uint32_t role)
 {
     if (voice.mode == BOARO_VARIABLE)
@@ -830,36 +863,18 @@ static int product_control_live(uint32_t page, uint32_t role)
         || (page == BOARO_PAGE_FILTER && role == 1u);
 }
 
-static void draw_product_knob(int32_t x, int32_t y, const char *label,
-                              int32_t value, int bipolar, int color)
-{
-    int32_t position = product_slider_position(value, bipolar);
-    cv_rect(x + 5, y, 32, 25, color);
-    cv_rect(x + 8, y + 3, 26, 19, C_BLACK);
-    if (position < 3)
-        cv_rect(x + 11, y + 13, 9, 2, color);
-    else if (position > 5)
-        cv_rect(x + 25, y + 7, 2, 9, color);
-    else
-        cv_rect(x + 20, y + 4, 2, 9, color);
-    cv_text(x, y + 28, &FONT_XS, label, color);
-}
-
-static void draw_product_knob_static(int32_t x, int32_t y, const char *label,
-                                     int color)
-{
-    draw_product_knob(x, y, label, 64, 0, color);
-}
-
 static void draw_product_meter(int32_t x, int32_t y, int32_t width,
                                int32_t value, int bipolar, int color)
 {
     int32_t position = product_slider_position(value, bipolar);
     int32_t fill = position * (width - 4) / 8;
 
-    cv_rect(x, y, width, 5, C_DIM);
-    cv_rect(x + 2, y + 1, fill, 3, color);
-    cv_rect(x + 2 + fill, y - 2, 3, 9, color);
+    cv_rect(x, y, width, 7, C_DIM);
+    cv_rect(x + 2, y + 2, width - 4, 3, C_BLACK);
+    cv_rect(x + 2, y + 2, fill, 3, color);
+    for (int32_t tick = 0; tick <= 8; ++tick)
+        cv_rect(x + 2 + tick * (width - 4) / 8, y - 1, 1, 9, C_DIM);
+    cv_rect(x + 2 + fill, y - 2, 3, 11, color);
 }
 
 static void draw_product_card(int32_t x, int32_t y, int32_t width,
@@ -890,6 +905,9 @@ static void draw_product_header(uint32_t screen)
     cv_rect(1, 1, 238, 16, C_BLACK);
     cv_text(7, 4, &FONT_XS, boaro_build_id, C_GRAY);
     cv_text(77, 3, &FONT_B, mode_name[voice.mode], C_WHITE);
+    for (uint32_t tab = 0; tab < 3u; ++tab)
+        cv_rect(168 + (int32_t)tab * 12, 13, 8, 2,
+                tab == screen ? C_HI : C_DIM);
     cv_text(211, 5, &FONT_XS,
             screen == 0u ? "1/3" : screen == 1u ? "2/3" : "3/3", C_GRAY);
 }
@@ -902,21 +920,22 @@ static void draw_product_screen_performance(void)
     int filter_live = product_control_live(BOARO_PAGE_FILTER, 1);
 
     draw_product_header(0);
-    cv_text(8, 21, &FONT_XS, "VOLUME", C_GRAY);
-    draw_product_knob_static(8, 28, "VOLUME", C_WHITE);
-    draw_product_knob(66, 28, "TUNE", voice.page_values[BOARO_PAGE_PITCH][0], 1,
-                      tune_live ? C_WHITE : C_DIM);
-    draw_product_knob(122, 28, "BEAT", voice.page_values[BOARO_PAGE_PITCH][1], 1,
-                      beat_live ? C_WHITE : C_DIM);
-    draw_product_knob(178, 28, "FILTER", voice.page_values[BOARO_PAGE_FILTER][1], 0,
-                      filter_live ? C_WHITE : C_DIM);
-    cv_text(8, 67, &FONT_XS, "GLIDE", glide_live ? C_GRAY : C_DIM);
-    draw_product_meter(8, 80, 224, voice.page_values[BOARO_PAGE_PITCH][2], 0,
+    draw_product_arcade_knob(4, 20, "VOLUME", 64, 0, C_WHITE);
+    draw_product_arcade_knob(63, 20, "TUNE", voice.page_values[BOARO_PAGE_PITCH][0], 1,
+                             tune_live ? C_WHITE : C_DIM);
+    draw_product_arcade_knob(122, 20, "BEAT", voice.page_values[BOARO_PAGE_PITCH][1], 1,
+                             beat_live ? C_WHITE : C_DIM);
+    draw_product_arcade_knob(181, 20, "FILTER", voice.page_values[BOARO_PAGE_FILTER][1], 0,
+                             filter_live ? C_WHITE : C_DIM);
+    draw_product_frame(4, 67, 232, 37, glide_live ? C_WHITE : C_DIM);
+    cv_text(9, 71, &FONT_XS, "GLIDE", glide_live ? C_GRAY : C_DIM);
+    draw_product_led(220, 70, voice.glide);
+    draw_product_meter(9, 86, 222, voice.page_values[BOARO_PAGE_PITCH][2], 0,
                        glide_live ? C_WHITE : C_DIM);
-    draw_product_button(8, 110, 52, "GLIDE", voice.glide);
-    draw_product_button(68, 110, 52, "DECAY", voice.decay);
-    draw_product_button(128, 110, 52, "OCT", voice.performance_octave);
-    draw_product_button(188, 110, 44,
+    draw_product_button(8, 109, 52, "GLIDE", voice.glide);
+    draw_product_button(68, 109, 52, "DECAY", voice.decay);
+    draw_product_button(128, 109, 52, "OCT", voice.performance_octave);
+    draw_product_button(188, 109, 44,
                         voice.performance_octave ? "HIGH" : "LOW", 0);
 }
 
