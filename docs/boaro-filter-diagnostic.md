@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R45 filter-control report. It does not
+This is a host-only diagnostic for the R46 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -62,7 +62,13 @@ back at the FM-1's 44.1 kHz rate. The decay-stage correlation may also involve
 time-varying filter or envelope state and must be isolated before assigning a
 single root cause.
 
-No anti-aliasing correction has been applied. Candidate remedies include
-internal oversampling, smoother saturation than the current bounded drive,
-and/or a frequency-aware Emphasis ceiling. Any correction must preserve the
-audible Toro-style resonance and self-oscillation behavior.
+Before R46, no anti-aliasing correction had been applied. Candidate remedies
+include internal oversampling, smoother drive shaping than the previous hard
+clamp, and/or a frequency-aware Emphasis ceiling. Any correction must preserve
+the audible Toro-style resonance and self-oscillation behavior.
+
+R46 is the first host-only experiment for this observation. It replaces the
+hard drive clamp with a bounded soft limit while retaining the R45 feedback
+curve. It is intended to reduce newly generated high-frequency harmonics; it
+does not claim to solve aliasing until the host evidence and hardware listening
+test agree.

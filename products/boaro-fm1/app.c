@@ -55,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R45";
+static const char *const boaro_build_id = "BOARO R46";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -361,6 +361,30 @@ static uint32_t filter_feedback_q16(void)
     return curve * 8u;
 }
 
+/* Shape excessive feedback drive without the sharp harmonics of a hard clamp.
+ * Values through the nominal filter range remain unchanged. The transition
+ * from one to two nominal ranges has a zero slope at its upper end, and larger
+ * values remain bounded at 1.5 nominal ranges. */
+static int32_t filter_soft_limit(int32_t value)
+{
+    const uint32_t limit = 65535u;
+    const uint32_t double_limit = limit * 2u;
+    int negative = value < 0;
+    uint32_t magnitude = negative
+        ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+
+    if (magnitude > limit) {
+        if (magnitude < double_limit) {
+            uint32_t excess = magnitude - limit;
+            uint32_t curved = excess - (excess * excess) / (2u * limit);
+            magnitude = limit + curved;
+        } else {
+            magnitude = limit + limit / 2u;
+        }
+    }
+    return negative ? -(int32_t)magnitude : (int32_t)magnitude;
+}
+
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
  * arguments are non-negative and numerator is no greater than denominator. */
 static uint32_t ratio_q16(uint32_t numerator, uint32_t denominator)
@@ -658,8 +682,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         voice.debug_filter_envelope = voice.filter_envelope;
         int32_t drive_a = saw_a - filter_q16_multiply(voice.filter_state_a[3], emphasis_q16);
         int32_t drive_b = saw_b - filter_q16_multiply(voice.filter_state_b[3], emphasis_q16);
-        drive_a = boaro_clamp(drive_a, -65535, 65535);
-        drive_b = boaro_clamp(drive_b, -65535, 65535);
+        drive_a = filter_soft_limit(drive_a);
+        drive_b = filter_soft_limit(drive_b);
         for (uint32_t stage = 0; stage < 4u; ++stage) {
             voice.filter_state_a[stage] +=
                 filter_q16_multiply(drive_a - voice.filter_state_a[stage], filter_q16);
