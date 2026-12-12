@@ -149,6 +149,10 @@ B-Mix-A and Knobs 1–4 for B FREQ, Attack, Sustain, and Decay; Filter uses
 SELECT for Cutoff and Knobs 1–4 for Emphasis, Contour Amount, Contour Attack,
 and Contour Decay.
 
+R59 preserves Performance routing and refines the other two screens: Volume
+uses K2/K3/K4 for Sustain, Decay, and Attack respectively; Filter uses
+K2/K3/K4 for Contour Attack, Contour Decay, and Contour Amount respectively.
+
 ## Product UI wireframes
 
 Conceptual placement references are stored in [`docs/ui/boaro/`](ui/boaro/).

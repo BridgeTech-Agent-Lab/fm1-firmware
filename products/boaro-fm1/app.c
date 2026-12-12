@@ -56,7 +56,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R58";
+static const char *const boaro_build_id = "BOARO R59";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -596,7 +596,9 @@ static void drain_encoders(void)
                     target_role = 2u;
                 } else if (role >= 3u) {
                     page = BOARO_PAGE_PITCH;
-                    target_role = role;
+                    target_role = role == 3u ? 3u
+                        : role == 4u ? 5u
+                        : role == 5u ? 6u : 4u;
                 } else {
                     continue;
                 }
@@ -606,7 +608,9 @@ static void drain_encoders(void)
                     target_role = 0u;
                 } else if (role >= 3u) {
                     page = BOARO_PAGE_FILTER;
-                    target_role = role;
+                    target_role = role == 3u ? 3u
+                        : role == 4u ? 5u
+                        : role == 5u ? 6u : 4u;
                 } else {
                     continue;
                 }

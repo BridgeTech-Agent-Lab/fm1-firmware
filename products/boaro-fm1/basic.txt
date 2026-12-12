@@ -61,13 +61,13 @@ turn K1 5
 expect product_b_freq -34
 turn K1 -5
 turn K2 5
-expect product_attack 5
+expect product_sustain 91
 turn K2 -5
 turn K3 5
-expect product_sustain 91
+expect product_decay 55
 turn K3 -5
 turn K4 5
-expect product_decay 55
+expect product_attack 5
 turn K4 -5
 tap FX
 wait 30
@@ -79,13 +79,13 @@ turn K1 5
 expect product_emphasis 32
 turn K1 -5
 turn K2 5
-expect product_contour_amount 55
+expect product_contour_attack 53
 turn K2 -5
 turn K3 5
-expect product_contour_attack 53
+expect product_contour_decay 29
 turn K3 -5
 turn K4 5
-expect product_contour_decay 29
+expect product_contour_amount 55
 turn K4 -5
 tap FX
 wait 30
