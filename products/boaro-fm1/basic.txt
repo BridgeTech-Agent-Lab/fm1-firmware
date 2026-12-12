@@ -20,6 +20,7 @@ expect dev_ui 1
 expect product_screen 0
 tap FX
 wait 30
+expect page 2
 expect product_screen 0
 shot boaro-dev-boot.png
 release EDIT
@@ -188,7 +189,6 @@ expect mode 3
 expect para0 17
 expect mix 0
 expect para1 122
-tap FX
 wait 30
 expect mode 3
 tap OCT+
@@ -246,8 +246,6 @@ expect note -1
 tap ARP
 wait 30
 expect p_octave 0
-tap FX
-wait 30
 turn K3 -127
 turn K4 -64
 turn K2 5
@@ -279,9 +277,7 @@ midi 80 67 00
 wait 100
 expect note -1
 
-press HOME
 tap FX
-release HOME
 wait 30
 expect page 2
 turn K1 5
@@ -294,8 +290,6 @@ expect para4 127
 expect para5 69
 expect para6 5
 
-tap FX
-wait 30
 turn K2 -5
 turn K3 100
 tap ENV

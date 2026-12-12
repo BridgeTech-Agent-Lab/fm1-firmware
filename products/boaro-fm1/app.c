@@ -596,7 +596,9 @@ static void drain_buttons(void)
 
     /* Fixed recall opens Page 2 so the global Big Filter is immediately
      * visible; stored fixed-preset synthesis controls remain locked. */
-    if (page_chord) {
+    if (voice.developer_ui && (pressed & (1u << B_FX)))
+        voice.page ^= 1u;
+    if (page_chord && !voice.developer_ui) {
         if (voice.mode == BOARO_VARIABLE)
             voice.page ^= 1u;
         else
