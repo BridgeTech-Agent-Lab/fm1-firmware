@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "touch.h"
 #include "version.h"
+#include "build_id.h"
 #include "ui/boaro_ui_assets.h"
 #include "ui/boaro_splash_assets.h"
 
@@ -72,7 +73,7 @@ enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R72";
+static const char *const boaro_build_id = BOARO_BUILD_LABEL;
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};

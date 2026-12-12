@@ -2,7 +2,8 @@
 
 Status: research and validation handoff  
 Date: 2026-12-12  
-Release context: BoarO `v1.0.0`, visible firmware build `R72`
+Release context: BoarO `v1.0.0`; the pre-automation validation image was
+manually identified as `R72`
 
 ## Purpose
 
@@ -16,7 +17,7 @@ The FM-1 exists with at least two relevant flash variants:
 
 | Flash ID | Practical description | Current BoarO evidence |
 |---|---|---|
-| `0x856014` | Older Puya-flash FM-1; this is the project test unit | BoarO R72 works on the unit using stock V16 and M-Flasher |
+| `0x856014` | Older Puya-flash FM-1; this is the project test unit | BoarO v1.0.0 works on the unit using stock V16 and M-Flasher; the tested pre-automation image was R72 |
 | `0xB36014` | Newer UC25HQ80-flash FM-1 | No complete BoarO hardware validation yet |
 
 The newer flash is not merely a different label. Community firmware history shows that software can boot on the newer hardware while still failing to save persistently or refusing updates. Therefore, booting and producing sound are necessary but insufficient compatibility tests.
@@ -91,7 +92,7 @@ Stock firmware:   V16 / FM-1_016
 Bootloader:       stock V16 bootloader
 Installer:        M-Flasher
 Write scope:      application only
-Result:           BoarO R72 boots and operates correctly
+Result:           BoarO v1.0.0 boots and operates correctly
 ```
 
 The BoarO `.fwsc` manifest currently declares both `0x856014` and `0xB36014`. That declaration is a build/package claim, not evidence that both variants have been tested.

@@ -17,10 +17,11 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The current graphics candidate visibly identifies itself as `BOARO R72`.
 The canonical release version is defined in `version.h` as `1.0.0`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
+The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
+generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
 preliminary credits and notices page. `OCT-`, `OCT+`, or `FX` returns to
 Product Screen 1. Holding `EDIT` during power-on remains reserved for
