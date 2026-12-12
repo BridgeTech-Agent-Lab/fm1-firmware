@@ -57,6 +57,9 @@ jobs:
           cp project/products/boaro-fm1/ui/boaro_ui_assets.h "$RUNNER_TEMP/boaro_ui_assets.h"
           fm1-base/.venv/bin/python project/tools/generate_boaro_ui_assets.py
           cmp project/products/boaro-fm1/ui/boaro_ui_assets.h "$RUNNER_TEMP/boaro_ui_assets.h"
+          cp project/products/boaro-fm1/ui/boaro_splash_assets.h "$RUNNER_TEMP/boaro_splash_assets.h"
+          fm1-base/.venv/bin/python project/tools/generate_boaro_splash_assets.py
+          cmp project/products/boaro-fm1/ui/boaro_splash_assets.h "$RUNNER_TEMP/boaro_splash_assets.h"
 
       - name: Overlay the BoarO product skeleton
         shell: bash
@@ -67,6 +70,7 @@ jobs:
           cp project/products/boaro-fm1/app.h fm1-base/boaro/app.h
           mkdir -p fm1-base/boaro/ui
           cp project/products/boaro-fm1/ui/boaro_ui_assets.h fm1-base/boaro/ui/boaro_ui_assets.h
+          cp project/products/boaro-fm1/ui/boaro_splash_assets.h fm1-base/boaro/ui/boaro_splash_assets.h
           cp project/products/boaro-fm1/basic.txt fm1-base/boaro/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -278,6 +282,11 @@ jobs:
           grep -Fq 'draw_product_raster_volume_graph' boaro/app.c
           grep -Fq 'envelope_serial' boaro/app.c
           grep -Fq 'range_glyphs' boaro/app.c
+          grep -Fq 'draw_product_tiny_text(202, 10, page' boaro/app.c
+          grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
+          grep -Fq 'draw_boaro_splash' boaro/app.c
+          grep -Fq 'BOARO_SPLASH_FRAMES' boaro/app.c
+          grep -Fq 'boaro_splash_data_size' boaro/ui/boaro_splash_assets.h
           grep -Fq 'screen == 1u ? volume_bipolar[i] : 0' boaro/app.c
           grep -Fq 'cv_rect' boaro/app.c
           grep -Fq 'tune_interval_q16' boaro/app.c
@@ -296,7 +305,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
-          grep -Fq 'boaro_build_id = "BOARO R68"' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R69"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
@@ -359,7 +368,8 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r68 true\n"
+              "boaro_visible_build_id_r69 true\n"
+              "boaro_splash_screen true\n"
               "boaro_product_encoder_routing true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"

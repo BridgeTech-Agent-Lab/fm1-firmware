@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "touch.h"
 #include "ui/boaro_ui_assets.h"
+#include "ui/boaro_splash_assets.h"
 
 enum { BOARO_WAVEFORM_POINTS = 64 };
 
@@ -51,6 +52,8 @@ typedef struct {
     uint32_t waveform_serial;
     uint32_t envelope_serial;
     uint32_t filter_serial;
+    uint8_t splash_frames;
+    uint8_t splash_drawn;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -62,10 +65,11 @@ enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_PEDAL_LOW = 17, BOARO_PERFORMANCE_OCTAVE_COUNT = 2 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
+enum { BOARO_SPLASH_FRAMES = 30 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R68";
+static const char *const boaro_build_id = "BOARO R69";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -643,6 +647,7 @@ static void drain_encoders(void)
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
+    voice.splash_frames = BOARO_SPLASH_FRAMES;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
@@ -1064,6 +1069,72 @@ static void draw_product_raster_row(const uint8_t *row, uint32_t y)
     }
 }
 
+static void draw_boaro_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0;
+    while (x < boaro_splash_width) {
+        uint32_t color_index = (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+        while (x < boaro_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu) == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                boaro_splash_colors[color_index]);
+    }
+}
+
+static void draw_boaro_splash(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[120];
+    uint32_t input = 0;
+    uint32_t output = 0;
+    uint32_t window_position = 0;
+    uint32_t row_bytes = 0;
+    uint8_t control = 0;
+    uint8_t control_bits = 0;
+
+    cv_begin(boaro_splash_width, boaro_splash_height, boaro_splash_colors[0]);
+    while (output < boaro_splash_width * boaro_splash_height
+           && input < boaro_splash_data_size) {
+        if (!control_bits) {
+            control = boaro_splash_data[input++];
+            control_bits = 8;
+        }
+        if (control & 1u) {
+            uint8_t value = boaro_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == 120u) {
+                draw_boaro_splash_row(row, (output / 120u) - 1u);
+                row_bytes = 0;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)boaro_splash_data[input] << 4)
+                | ((uint32_t)boaro_splash_data[input + 1u] >> 4);
+            uint32_t length = (boaro_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0; i < length
+                         && output < boaro_splash_width * boaro_splash_height; ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == 120u) {
+                    draw_boaro_splash_row(row, (output / 120u) - 1u);
+                    row_bytes = 0;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_blit(0, 0);
+}
+
 static void draw_product_raster(uint32_t screen)
 {
     const uint8_t *stream = boaro_ui_screens[screen];
@@ -1227,22 +1298,68 @@ static void draw_product_raster_buttons(void)
     }
 }
 
+static uint32_t product_tiny_glyph(char character)
+{
+    switch (character) {
+    case 'R': return 0u;
+    case 'A': return 1u;
+    case 'N': return 2u;
+    case 'G': return 3u;
+    case 'E': return 4u;
+    case ':': return 5u;
+    case 'H': return 7u;
+    case 'I': return 8u;
+    case 'L': return 9u;
+    case 'O': return 10u;
+    case 'P': return 11u;
+    case 'F': return 12u;
+    case 'V': return 13u;
+    case 'C': return 14u;
+    case '1': return 15u;
+    case '2': return 16u;
+    case '3': return 17u;
+    case '/': return 18u;
+    default: return 6u;
+    }
+}
+
+static void draw_product_tiny_text(int32_t x, int32_t y, const char *text, int color)
+{
+    static const uint8_t glyphs[][5] = {
+        {7u, 5u, 6u, 5u, 5u}, {2u, 5u, 7u, 5u, 5u},
+        {5u, 7u, 7u, 7u, 5u}, {7u, 4u, 5u, 5u, 7u},
+        {7u, 4u, 6u, 4u, 7u}, {0u, 2u, 0u, 2u, 0u},
+        {0u, 0u, 0u, 0u, 0u}, {5u, 5u, 7u, 5u, 5u},
+        {7u, 2u, 2u, 2u, 7u}, {4u, 4u, 4u, 4u, 7u},
+        {7u, 5u, 5u, 5u, 7u}, {6u, 5u, 6u, 4u, 4u},
+        {7u, 4u, 6u, 4u, 4u}, {5u, 5u, 5u, 5u, 2u},
+        {7u, 4u, 4u, 4u, 7u}, {2u, 6u, 2u, 2u, 7u},
+        {6u, 1u, 2u, 4u, 7u}, {6u, 1u, 2u, 1u, 6u},
+        {1u, 1u, 2u, 4u, 4u},
+    };
+
+    for (uint32_t character = 0; text[character]; ++character) {
+        uint32_t glyph = product_tiny_glyph(text[character]);
+        for (uint32_t row = 0; row < 5u; ++row)
+            for (uint32_t column = 0; column < 3u; ++column)
+                if (glyphs[glyph][row] & (1u << (2u - column)))
+                    cv_rect(x + (int32_t)character * 4 + (int32_t)column,
+                            y + (int32_t)row, 1, 1, color);
+    }
+}
+
 static void draw_product_raster_header(uint32_t screen)
 {
     const char *name = mode_name[voice.mode];
+    const char *page = screen == 0u ? "PERF 1/3"
+        : screen == 1u ? "VOL 2/3" : "VCF 3/3";
     int32_t x = voice.mode == BOARO_VARIABLE ? 96 : voice.mode == BOARO_TORO ? 103 :
                 voice.mode == BOARO_TUBA ? 108 : 105;
 
     cv_rect(80, 11, 82, 8, boaro_ui_colors[2]);
     cv_text(x, 11, &FONT_B, name, boaro_ui_colors[8]);
     cv_rect(198, 8, 34, 11, boaro_ui_colors[2]);
-    cv_text(202, 8, &FONT_XS, screen == 0u ? "PERF" : screen == 1u ? "VOL" : "VCF",
-            boaro_ui_colors[4]);
-    for (uint32_t tab = 0; tab < 3u; ++tab)
-        cv_rect(202 + (int32_t)tab * 5, 14, 3, 3,
-                tab == screen ? boaro_ui_colors[6] : boaro_ui_colors[7]);
-    cv_text(219, 11, &FONT_XS,
-            screen == 0u ? "1/3" : screen == 1u ? "2/3" : "3/3", boaro_ui_colors[8]);
+    draw_product_tiny_text(202, 10, page, boaro_ui_colors[8]);
 }
 
 static void draw_product_raster_glide(int32_t value, int color)
@@ -1608,6 +1725,14 @@ void app_ui_init(void)
 }
 void app_frame(void)
 {
+    if (voice.splash_frames) {
+        if (!voice.splash_drawn) {
+            draw_boaro_splash();
+            voice.splash_drawn = 1u;
+        }
+        --voice.splash_frames;
+        return;
+    }
     if (!voice.boot_sampled) {
         voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
         voice.boot_sampled = 1u;
