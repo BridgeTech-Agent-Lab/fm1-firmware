@@ -96,6 +96,9 @@ turn K3 -5
 turn K4 5
 expect product_contour_amount 55
 turn K4 -5
+turn ALGO -5
+expect product_big_filter 122
+turn ALGO 5
 tap FX
 wait 30
 expect product_screen 0

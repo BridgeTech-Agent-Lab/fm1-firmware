@@ -96,6 +96,11 @@ beating; the control is not quantized to semitone steps.
 | Filter Contour Attack | Knob 3 |
 | Filter Contour Decay | Knob 4 |
 
+On Product Screen 3, the bottom-right VCF response panel also shows the
+shared Big Filter position. The `ALGORITHM` encoder adjusts that same Big
+Filter value while Screen 3 is active; it does not create a second filter
+parameter.
+
 ### Buttons
 
 | FM-1 button | Proposed action |

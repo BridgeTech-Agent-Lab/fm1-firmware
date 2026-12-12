@@ -379,6 +379,7 @@ jobs:
           grep -Fq 'draw_product_raster_waveform' boaro/app.c
           grep -Fq 'waveform_serial' boaro/app.c
           grep -Fq 'draw_product_raster_filter_graph' boaro/app.c
+          grep -Fq 'draw_product_raster_vcf_control' boaro/app.c
           grep -Fq 'filter_serial' boaro/app.c
           grep -Fq 'draw_product_raster_volume_graph' boaro/app.c
           grep -Fq 'envelope_serial' boaro/app.c
@@ -412,7 +413,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
-          grep -Fq 'boaro_build_id = "BOARO R71"' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R72"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
@@ -477,12 +478,14 @@ jobs:
               "boaro_filter_contour_controls true\n"
               "boaro_fixed_preset_big_filter_macro true\n"
               "boaro_fixed_filter_minimum_nonzero true\n"
-              "boaro_visible_build_id_r71 true\n"
+              "boaro_visible_build_id_r72 true\n"
               "boaro_splash_screen true\n"
               "boaro_credits_page true\n"
               "boaro_credits_long_press true\n"
               "boaro_credits_octave_exit true\n"
               "boaro_product_encoder_routing true\n"
+              "boaro_product_screen3_vcf_big_filter true\n"
+              "boaro_product_screen3_algo_routing true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"
               "boaro_direct_preset_buttons_free true\n"

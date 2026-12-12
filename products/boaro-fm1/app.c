@@ -72,7 +72,7 @@ enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R71";
+static const char *const boaro_build_id = "BOARO R72";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -657,9 +657,9 @@ static void drain_encoders(void)
                     continue;
                 }
             } else {
-                if (role == 0u) {
+                if (role == 0u || role == 1u) {
                     page = BOARO_PAGE_FILTER;
-                    target_role = 0u;
+                    target_role = role == 0u ? 0u : 1u;
                 } else if (role >= 3u) {
                     page = BOARO_PAGE_FILTER;
                     target_role = role == 3u ? 3u
@@ -1622,6 +1622,21 @@ static void draw_product_raster_filter_graph(void)
     }
 }
 
+static void draw_product_raster_vcf_control(int32_t value, int color)
+{
+    int32_t position = boaro_clamp(value, 0, 127) * 36 / 127;
+
+    /* Replace the static mockup marker in the VCF response panel with the
+     * live Big Filter value. The panel remains one shared VCF control path. */
+    cv_rect(178, 194, 40, 14, boaro_ui_colors[2]);
+    cv_rect(178, 201, 40, 1, boaro_ui_colors[7]);
+    cv_rect(183, 196, 1, 10, boaro_ui_colors[7]);
+    cv_rect(193, 196, 1, 10, boaro_ui_colors[7]);
+    cv_rect(203, 196, 1, 10, boaro_ui_colors[7]);
+    cv_rect(213, 196, 1, 10, boaro_ui_colors[7]);
+    cv_rect(178 + position - 2, 194, 5, 14, color);
+}
+
 static void draw_product_raster_live(uint32_t screen)
 {
     draw_product_raster_header(screen);
@@ -1661,6 +1676,11 @@ static void draw_product_raster_live(uint32_t screen)
             draw_product_raster_volume_graph();
         if (screen == 2u)
             draw_product_raster_filter_graph();
+        if (screen == 2u)
+            draw_product_raster_vcf_control(
+                voice.page_values[BOARO_PAGE_FILTER][1],
+                product_control_live(BOARO_PAGE_FILTER, 1u)
+                    ? boaro_ui_colors[6] : boaro_ui_colors[7]);
     }
 }
 
