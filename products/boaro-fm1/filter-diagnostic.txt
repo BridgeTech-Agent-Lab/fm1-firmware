@@ -12,9 +12,9 @@ wait 30
 # Emphasis=0 and contour controls=0.
 turn SELECT -64
 turn ALGO -127
-turn K1 -27
-turn K2 -50
-turn K3 -48
+turn K1 -51
+turn K2 -127
+turn K3 -64
 turn K4 -24
 wait 30
 
@@ -73,11 +73,11 @@ press HOME
 tap FX
 release HOME
 wait 30
-turn SELECT 63
+turn SELECT 102
 turn ALGO -127
-turn K1 -27
-turn K2 -50
-turn K3 -48
+turn K1 -51
+turn K2 -127
+turn K3 -64
 turn K4 -24
 wait 30
 midi 90 3C 64
@@ -100,10 +100,10 @@ press HOME
 tap FX
 release HOME
 wait 30
-turn SELECT 63
-turn K1 -27
-turn K2 -50
-turn K3 -48
+turn SELECT 102
+turn K1 -51
+turn K2 -127
+turn K3 -64
 turn K4 -24
 wait 30
 midi 90 3C 64
