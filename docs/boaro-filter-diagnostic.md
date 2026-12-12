@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R48 filter-control report. It does not
+This is a host-only diagnostic for the R49 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -79,3 +79,7 @@ and changes the filter feedback topology instead. The four stages now use a
 smooth bounded nonlinear transfer, including the feedback tap, to approximate
 the stabilizing behavior of a transistor ladder without the previous abrupt
 drive clamp.
+
+R49 remaps the visible Emphasis encoder range `0–127` to an effective DSP
+range of `0–96`. The display continues to show the physical control value,
+but the feedback model never exceeds the hardware-tested clean range.
