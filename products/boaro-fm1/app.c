@@ -920,7 +920,8 @@ static void draw_product_screen_performance(void)
     int filter_live = product_control_live(BOARO_PAGE_FILTER, 1);
 
     draw_product_header(0);
-    draw_product_arcade_knob(4, 20, "VOLUME", 64, 0, C_WHITE);
+    draw_product_arcade_knob(4, 20, "VOLUME",
+                             (int32_t)(plat_master() * 127u / 4096u), 0, C_WHITE);
     draw_product_arcade_knob(63, 20, "TUNE", voice.page_values[BOARO_PAGE_PITCH][0], 1,
                              tune_live ? C_WHITE : C_DIM);
     draw_product_arcade_knob(122, 20, "BEAT", voice.page_values[BOARO_PAGE_PITCH][1], 1,
