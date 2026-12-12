@@ -123,6 +123,10 @@ expect note -1
 tap OCT-
 wait 30
 expect mode 0
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
 turn SELECT 3
 turn K4 -2
 wait 30
