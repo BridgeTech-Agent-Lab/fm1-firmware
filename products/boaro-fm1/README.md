@@ -20,7 +20,7 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The current graphics candidate visibly identifies itself as `BOARO R69`.
+The current graphics candidate visibly identifies itself as `BOARO R70`.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
@@ -31,6 +31,8 @@ The full-color BoarO splash is also a 240×240 packed raster generated from
 `docs/ui/boaro/boaro-splash-master.png`. The raster source PNGs and
 deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
+It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
+three seconds before the Product or Developer UI starts.
 The candidate remains host-build-only until its artifact is reviewed and
 explicitly authorized for hardware.
 

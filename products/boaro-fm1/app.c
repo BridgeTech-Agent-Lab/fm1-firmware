@@ -52,8 +52,6 @@ typedef struct {
     uint32_t waveform_serial;
     uint32_t envelope_serial;
     uint32_t filter_serial;
-    uint8_t splash_frames;
-    uint8_t splash_drawn;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -65,11 +63,10 @@ enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_PEDAL_LOW = 17, BOARO_PERFORMANCE_OCTAVE_COUNT = 2 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
-enum { BOARO_SPLASH_FRAMES = 30 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R69";
+static const char *const boaro_build_id = "BOARO R70";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -647,7 +644,6 @@ static void drain_encoders(void)
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
-    voice.splash_frames = BOARO_SPLASH_FRAMES;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
@@ -1133,6 +1129,14 @@ static void draw_boaro_splash(void)
         --control_bits;
     }
     cv_blit(0, 0);
+}
+
+void app_splash(void)
+{
+    draw_boaro_splash();
+#ifndef PLAT_HOST
+    fm1_delay_ms(3000u);
+#endif
 }
 
 static void draw_product_raster(uint32_t screen)
@@ -1733,14 +1737,6 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
-    if (voice.splash_frames) {
-        if (!voice.splash_drawn) {
-            draw_boaro_splash();
-            voice.splash_drawn = 1u;
-        }
-        --voice.splash_frames;
-        return;
-    }
     if (voice.developer_ui)
         draw_developer_ui();
     else
