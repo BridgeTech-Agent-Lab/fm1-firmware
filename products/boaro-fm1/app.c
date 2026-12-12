@@ -1725,14 +1725,6 @@ void app_ui_init(void)
 }
 void app_frame(void)
 {
-    if (voice.splash_frames) {
-        if (!voice.splash_drawn) {
-            draw_boaro_splash();
-            voice.splash_drawn = 1u;
-        }
-        --voice.splash_frames;
-        return;
-    }
     if (!voice.boot_sampled) {
         voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
         voice.boot_sampled = 1u;
@@ -1741,6 +1733,14 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    if (voice.splash_frames) {
+        if (!voice.splash_drawn) {
+            draw_boaro_splash();
+            voice.splash_drawn = 1u;
+        }
+        --voice.splash_frames;
+        return;
+    }
     if (voice.developer_ui)
         draw_developer_ui();
     else
