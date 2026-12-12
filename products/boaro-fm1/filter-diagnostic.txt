@@ -130,7 +130,7 @@ wait 30
 midi 90 3C 64
 wait 100
 expect filter_q16 16640
-expect filter_feedback 415040
+expect filter_feedback 351560
 expect filter_peak >0
 expect output_peak >0
 wav boaro-filter-emphasis-high.wav
@@ -185,7 +185,7 @@ turn K2 -50
 turn K3 -48
 turn K4 -24
 wait 30
-expect filter_feedback 415040
+expect filter_feedback 351560
 turn PRESET -64
 wait 30
 midi 90 3C 64

@@ -270,7 +270,7 @@ jobs:
           grep -Fq 'filter_feedback_q16' boaro/app.c
           grep -Fq 'filter_ladder_shape' boaro/app.c
           grep -Fq 'boaro_shared_filter_after_mix true' boaro/app.c
-          grep -Fq 'control * 113u' boaro/app.c
+          grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           python3 - <<'PY'
           import hashlib
@@ -325,7 +325,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r52 true\n"
+              "boaro_visible_build_id_r53 true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"

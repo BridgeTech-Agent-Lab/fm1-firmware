@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R52 filter-topology report. It does not
+This is a host-only diagnostic for the R53 resonance-ceiling report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eleven controlled recordings:
@@ -93,3 +93,11 @@ four-stage filter after the oscillator mixer. The two tracked oscillator VCA
 branches are mixed first, then pass through one low-pass filter. The host diagnostic records
 separate A-only, 50/50, and B-only captures at the same high-resonance
 settings. This is a topology experiment, not yet a hardware acceptance result.
+
+## R53 resonance ceiling experiment
+
+R53 keeps the R52 shared-filter topology and remaps the visible Emphasis range
+`0–127` to an effective DSP range of `0–104`. This reduces the maximum
+feedback from `415040` to `351560` after R52 hardware testing found aliasing at
+the highest resonance settings. The purpose is to retain useful
+self-oscillation while moving the nonlinear loop away from its unstable edge.
