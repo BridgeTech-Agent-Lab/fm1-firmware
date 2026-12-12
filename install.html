@@ -186,10 +186,53 @@
     <section id="browser-installer" aria-labelledby="browser-installer-heading">
       <h2 id="browser-installer-heading">Browser installation</h2>
       <p>
-        A browser-native installer is planned for a later revision. This first
-        page intentionally provides the verified package and M-Flasher path
-        rather than exposing an unvalidated Web MIDI writer.
+        The browser installer uses Web MIDI and the pinned fm1-base update
+        protocol. It works in Chrome or Edge over HTTPS. No MIDI data is sent
+        to a server.
       </p>
+      <p>
+        This installer is deliberately restricted to the hardware variant that
+        has been validated: flash ID <code>0x856014</code>. It does not install
+        or replace m-bootloader. If your FM-1 reports another flash ID, use the
+        M-Flasher procedure above only after that variant has been separately
+        validated.
+      </p>
+
+      <div id="boaro-installer" data-package-url="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.0/boaro-usb.fwsc">
+        <p>
+          <strong>Safety gate:</strong> make a verified full-flash backup and
+          confirm the flash ID in M-Flasher before enabling the install button.
+        </p>
+        <p>
+          <label>
+            Package file, if the automatic download is unavailable:
+            <input id="boaro-package-file" type="file" accept=".fwsc,application/octet-stream">
+          </label>
+        </p>
+        <p>
+          <label>
+            <input id="boaro-backup-confirm" type="checkbox">
+            I have a verified full-flash backup, or I have nothing on this FM-1
+            that I need to preserve.
+          </label>
+        </p>
+        <p>
+          <label>
+            <input id="boaro-target-confirm" type="checkbox">
+            M-Flasher identifies this unit as FM-1 flash ID
+            <code>0x856014</code>, and I am not asking this page to install a
+            bootloader or write a factory region.
+          </label>
+        </p>
+        <p>
+          <button id="boaro-prepare" type="button">Check release package</button>
+          <button id="boaro-connect" type="button" disabled>Check FM-1 connection</button>
+          <button id="boaro-install" type="button" disabled>Install BoarO</button>
+        </p>
+        <p id="boaro-package-status" role="status" aria-live="polite">Loading the verified release package…</p>
+        <progress id="boaro-progress" value="0" max="100" hidden></progress>
+        <pre id="boaro-log" aria-live="polite"></pre>
+      </div>
     </section>
 
     <section id="credits" aria-labelledby="credits-heading">
@@ -220,5 +263,7 @@
       BoarO v1.0.0 · <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware">Source repository</a>
     </p>
   </footer>
+
+  <script type="module" src="./web/boaro-installer.js"></script>
 </body>
 </html>

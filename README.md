@@ -20,8 +20,15 @@ with:
 - Fixed-point PolyBLEP band-limited saw oscillator
 - Host simulation and target-package verification
 
-The current release is a foundation probe, not a finished BoarO or Killer Bee
-instrument and not a universal firmware for every FM-1 hardware revision.
+The foundation probe remains the reusable baseline for future instruments.
+BoarO v1.0.0 is the current released product built on that baseline. Neither
+the foundation nor BoarO claims universal compatibility with every FM-1
+hardware revision.
+
+The current BoarO release is available from the unstyled
+[`install.html`](install.html) page. It provides the verified package,
+application-only safety instructions, and a browser Web MIDI installer for the
+validated `0x856014` flash variant.
 
 ## Foundation and build path
 
@@ -82,6 +89,7 @@ and [`boaro-postmortem.md`](boaro-postmortem.md).
 | [`docs/boaro-product-contract.md`](docs/boaro-product-contract.md) | BoarO product mapping and acceptance contract |
 | [`docs/boaro-credits-page.md`](docs/boaro-credits-page.md) | On-device credits and attribution page |
 | [`docs/boaro-research.md`](docs/boaro-research.md) | Taurus/TORO loudness-envelope research and state-machine decision |
+| [`install.html`](install.html) | BoarO release downloads and browser installer |
 | [`.github/workflows/foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml) | Pinned build and host/package verification |
 | [`docs/`](docs/) | Architecture, decisions, validation, and research records |
 | [`boaro-postmortem.md`](boaro-postmortem.md) | Historical record of the abandoned V16/package-transplant path |

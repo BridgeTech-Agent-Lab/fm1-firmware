@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "products/boaro-fm1/**"
+      - "install.html"
+      - "web/**"
+      - "THIRD_PARTY_NOTICES.md"
       - ".github/workflows/boaro-native-skeleton.yml"
   workflow_dispatch:
 
@@ -49,6 +52,29 @@ jobs:
       - name: Install pinned target dependencies
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
+
+      - name: Validate BoarO browser installer
+        working-directory: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s install.html
+          test -s web/boaro-installer.js
+          test -s web/vendor/fm1-base/fm1ota.js
+          test -s web/vendor/fm1-base/fm1pkg.js
+          test -s web/vendor/fm1-base/fm1ports.js
+          node --check web/boaro-installer.js
+          node --check web/vendor/fm1-base/fm1ota.js
+          node --check web/vendor/fm1-base/fm1pkg.js
+          node --check web/vendor/fm1-base/fm1ports.js
+          grep -Fq 'f1c84457e8ad1ea3e38139678429a7d253e5c06af6ede8bd42ac15f5ded9a211' web/boaro-installer.js
+          grep -Fq 'FM-1_1200' web/boaro-installer.js
+          grep -Fq '0x856014' install.html
+          grep -Fq 'boaro-v1.0.0/boaro-usb.fwsc' install.html
+          ! grep -Fq 'installBoot' web/boaro-installer.js
+          test "$(sha256sum web/vendor/fm1-base/fm1ota.js | awk '{print $1}')" = a30d50d41052ed3cb90bbdd2a7c7584bbc5d0dbc343dc0de81289dc46d6514e5
+          test "$(sha256sum web/vendor/fm1-base/fm1pkg.js | awk '{print $1}')" = 908ed3d0560dc9d279e343f189cb219f3017cda9fa8ae10550a5fb66949a8a86
+          test "$(sha256sum web/vendor/fm1-base/fm1ports.js | awk '{print $1}')" = c78b2a21b995b5a9242879725d489f49835088ca125602116ab11c4104bec7e0
 
       - name: Verify generated BoarO raster asset
         shell: bash

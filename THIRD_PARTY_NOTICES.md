@@ -27,6 +27,20 @@ The current foundation is built from:
 different license. That does not remove the obligations attached to platform
 files that are copied or modified.
 
+### Vendored browser installer modules
+
+The unstyled BoarO installation page vendors three unmodified Web MIDI modules
+from the same pinned revision:
+
+- `web/vendor/fm1-base/fm1ota.js`
+- `web/vendor/fm1-base/fm1pkg.js`
+- `web/vendor/fm1-base/fm1ports.js`
+
+Their SPDX headers and source notices are retained. See
+`web/vendor/fm1-base/NOTICE.md` for the revision and source link. The BoarO
+wrapper in `web/boaro-installer.js` is separate project code and does not call
+the upstream optional m-bootloader installer.
+
 ## Recursive board support
 
 The build checks out the `felucca-bsp` submodule recursively. Keep its source,

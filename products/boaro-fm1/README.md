@@ -1,18 +1,15 @@
-# BoarO native product skeleton
+# BoarO native product layer
 
-This directory is the first native BoarO product layer built from the frozen
-FM-1 Native Instrument Foundation. It currently preserves the Foundation
-probe voice and control behavior while establishing BoarO-specific identity,
-metadata, workflow, and host-test boundaries.
+This directory is the native BoarO product layer built from the frozen FM-1
+Native Instrument Foundation. It establishes BoarO-specific identity,
+metadata, workflow, host-test boundaries, synthesis, controls, and Product UI.
 
-It is intentionally not the completed BoarO instrument. The first controller
-mapping increment establishes Page 1/Page 2 labels, preset-button state,
-Glide, Decay, and performance Octave state. The current synthesis increment
-provides two band-limited oscillators, a B interval, A/B mix, a lightweight
-mapped filter, and mapped loudness attack, sustain, and decay. The provisional
-Toro, Tuba, and Bass fixed states now recall stored control values while
-Variable edits are retained separately. Taurus style modeling, filter-envelope
-behavior, and final synthesis behavior will be added in later increments.
+The product provides two band-limited oscillators, a B interval, A/B mix, a
+shared low-pass filter, mapped loudness and filter contours, and the Toro,
+Tuba, Bass, and Variable states. Variable edits are retained during the
+session. The Product UI provides three raster-backed screens, live controls,
+waveform and envelope displays, the VCF response display, and a developer
+inspection mode.
 Page encoder values are currently bounded to 128
 positions: bipolar controls use -64…63, while ordinary parameter controls use
 0…127 before they are mapped into DSP ranges. The low-pass cutoff starts at
@@ -39,9 +36,9 @@ The full-color BoarO splash is also a 240×240 packed raster generated from
 deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
 It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
-three seconds before the Product or Developer UI starts.
-The candidate remains host-build-only until its artifact is reviewed and
-explicitly authorized for hardware.
+three seconds before the Product or Developer UI starts. The released
+`boaro-v1.0.0` package was host-tested and hardware-tested on the identified
+`0x856014` FM-1 unit.
 
 The conceptual Product UI wireframes are in
 [`docs/ui/boaro/`](../../docs/ui/boaro/). They define three approximate screens:
