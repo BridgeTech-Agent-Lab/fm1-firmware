@@ -1,8 +1,9 @@
 # BoarO Product UI wireframes
 
 These SVGs are conceptual placement references for the BoarO Product UI. They
-are not pixel-perfect specifications. The firmware implementation must adapt
-their relative placement and grouping to the FM-1's 240×135 display.
+are not pixel-perfect specifications. The FM-1's active display is 240×240
+pixels; the earlier 240×135 files are preserved as historical first-pass
+references.
 
 ## Screens
 
@@ -13,8 +14,9 @@ their relative placement and grouping to the FM-1's 240×135 display.
 - `screen-3-filter.svg` — Cutoff, Emphasis, Contour Amount, Contour Attack,
   and Contour Decay, grouped under Filter.
 
-The original SVGs above are source wireframes. Approved visual-review mockups
-use the `-mockup.svg` suffix and remain separate from those wireframes:
+The original SVGs above are source wireframes. The first visual-review
+mockups use the `-mockup.svg` suffix and remain preserved. The current
+approved 240×240 mockups use the `-240.svg` suffix:
 
 - `screen-0-splash-mockup.svg` — white splash screen with the full-color
   left-facing boar and Medieval `BOARO` wordmark.
@@ -22,6 +24,15 @@ use the `-mockup.svg` suffix and remain separate from those wireframes:
   waveform, Glide rail, buttons, page indicators, and the grayscale pixel boar.
 - `screen-2-volume-mockup.svg` — B-Mix-A, B Freq, and volume-envelope sliders.
 - `screen-3-filter-mockup.svg` — Cutoff, Emphasis, and two-line Contour sliders.
+
+Current approved 240×240 mockups:
+
+- `screen-1-performance-240.svg` — full-height performance screen with the
+  pedalboard visualization in the lower display area.
+- `screen-2-volume-240.svg` — volume sliders with a lower envelope and range
+  monitor.
+- `screen-3-filter-240.svg` — filter sliders with a lower VCF response and
+  low-pass status monitor.
 
 The mockups are art-direction references, not firmware assets. They preserve
 the intended grouping, spacing, labels, and visual hierarchy before the native
@@ -56,9 +67,8 @@ do not prescribe exact geometry, font sizes, or pixel measurements. The final
 UI may show a temporary numeric value while a control is moving, while resting
 on visual control positions and clear grouping.
 
-R60 is the first arcade-style graphics pass: it uses the wireframes as
-grouping references and adds reusable monochrome frames, segmented meters,
-control ticks, active LEDs, page tabs, and button states within the FM-1's
-small display canvas. The visual language is intentionally native and crisp:
-it uses drawing primitives rather than bitmap artwork so the same components
-can be reused by future products.
+The earlier native graphics pass used the wireframes as grouping references
+and added reusable monochrome frames, segmented meters, control ticks, active
+LEDs, page tabs, and button states. The approved 240×240 designs now use the
+full display area and are the source for the next raster/native integration
+pass.

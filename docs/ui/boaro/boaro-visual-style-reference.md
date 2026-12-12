@@ -94,15 +94,17 @@ inspired by the same era and instrument-design vocabulary.
 
 ## FM-1 implementation constraints
 
-The firmware display is only 240×135 pixels for the current Product UI
-canvas. The implementation should therefore favor crisp native primitives:
+The FM-1's active firmware display is 240×240 pixels. The implementation
+should therefore use the full square canvas while favoring crisp, readable
+retro graphics:
 
 - rectangles and line-like geometry;
 - small pixel-art sprites;
 - segmented meters;
 - compact custom symbols;
 - existing foundation fonts; and
-- strip-based rendering through the native `cv_*` drawing path.
+- strip-based rendering through the native `cv_*` drawing path when memory or
+  transfer timing requires it; the full-frame canvas is now available.
 
 Large photographic or gradient assets are not appropriate for the device UI.
 A small hand-authored monochrome BoarO logo may be embedded as pixel data or
@@ -123,6 +125,14 @@ The approved art-direction set is:
 - `screen-3-filter-mockup.svg` — five vertical filter sliders with the
   downward-facing `FILTER / CONTOUR` brace above them.
 
+The current approved 240×240 set is:
+
+- `screen-1-performance-240.svg` — performance controls with a lower
+  pedalboard and active-note area;
+- `screen-2-volume-240.svg` — volume controls with a lower envelope monitor;
+- `screen-3-filter-240.svg` — filter controls with a lower VCF response
+  monitor.
+
 The original `screen-1-performance.svg`, `screen-2-volume.svg`, and
 `screen-3-filter.svg` files remain source wireframes. The approved mockups use
 the `-mockup.svg` suffix so later visual revisions do not clobber the source
@@ -134,6 +144,6 @@ https://github.com/cyrealtype/UnifracturCook. The font and the full-color
 splash image are currently design-review assets only and are not yet part of a
 firmware build.
 
-The next implementation deliverable is a native FM-1 graphics pass that
-faithfully interprets this approved visual system within the 240×135 display,
-followed by host review and controlled hardware validation.
+The next implementation deliverable is raster/native integration of the
+approved 240×240 screens, with live control overlays and host review before
+controlled hardware validation.

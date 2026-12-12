@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BoarO Screen 2 art-direction mockup: 240x240, not final firmware pixels. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="960" viewBox="0 0 240 240">
+  <desc>BoarO monochrome retro instrument display, oscillator and volume page.</desc>
+  <style>
+    .bg { fill: #090a0b; }
+    .panel { fill: #16191a; stroke: #737b7d; stroke-width: 1; }
+    .well { fill: #0b0d0e; stroke: #9aa1a2; stroke-width: 1; }
+    .line { fill: none; stroke: #d8dddd; stroke-width: 1; }
+    .dim { fill: none; stroke: #565e60; stroke-width: 1; }
+    .bright { fill: #f2f5f3; }
+    .muted { fill: #9aa1a2; }
+    .boar-light { fill: #d8dddd; }
+    .boar-mid { fill: #9aa1a2; }
+    .boar-dim { fill: #565e60; }
+    .boar-dark { fill: #2b3031; }
+    .text { fill: #e2e6e4; font-family: 'Arial Narrow', 'DejaVu Sans', sans-serif; font-weight: 700; letter-spacing: 1px; }
+    .small { font-size: 4px; }
+    .label { font-size: 5px; }
+    .title { font-size: 8px; letter-spacing: 2px; }
+    .slider-rail { stroke: #737b7d; stroke-width: 2; }
+    .slider-tick { stroke: #565e60; stroke-width: 1; }
+    .slider-fill { stroke: #d8dddd; stroke-width: 2; }
+  </style>
+
+  <defs>
+    <!-- Mirrored, grayscale 18x14 pixel reduction of the 🐗 emoji. -->
+    <g id="boar-mark">
+      <rect class="boar-dark" x="4" y="0" width="1" height="1"/>
+      <rect class="boar-dim" x="6" y="0" width="1" height="1"/>
+      <rect class="boar-dark" x="7" y="0" width="1" height="1"/>
+      <rect class="boar-dim" x="4" y="1" width="3" height="1"/>
+      <rect class="boar-mid" x="7" y="1" width="1" height="1"/>
+      <rect class="boar-dim" x="8" y="1" width="1" height="1"/>
+      <rect class="boar-dim" x="4" y="2" width="2" height="1"/>
+      <rect class="boar-dark" x="6" y="2" width="1" height="1"/>
+      <rect class="boar-dim" x="7" y="2" width="1" height="1"/>
+      <rect class="boar-mid" x="8" y="2" width="2" height="1"/>
+      <rect class="boar-dim" x="2" y="3" width="7" height="1"/>
+      <rect class="boar-mid" x="9" y="3" width="2" height="1"/>
+      <rect class="boar-dim" x="1" y="4" width="11" height="1"/>
+      <rect class="boar-dark" x="0" y="5" width="1" height="1"/>
+      <rect class="boar-dim" x="1" y="5" width="9" height="1"/>
+      <rect class="boar-dark" x="10" y="5" width="1" height="1"/>
+      <rect class="boar-dim" x="11" y="5" width="1" height="1"/>
+      <rect class="boar-mid" x="12" y="5" width="1" height="1"/>
+      <rect class="boar-dark" x="0" y="6" width="1" height="1"/>
+      <rect class="boar-dim" x="1" y="6" width="6" height="1"/>
+      <rect class="boar-mid" x="7" y="6" width="1" height="1"/>
+      <rect class="boar-dim" x="8" y="6" width="4" height="1"/>
+      <rect class="boar-mid" x="12" y="6" width="1" height="1"/>
+      <rect class="boar-dim" x="13" y="6" width="3" height="1"/>
+      <rect class="boar-dark" x="0" y="7" width="3" height="1"/>
+      <rect class="boar-dim" x="3" y="7" width="8" height="1"/>
+      <rect class="boar-mid" x="11" y="7" width="1" height="1"/>
+      <rect class="boar-dim" x="12" y="7" width="2" height="1"/>
+      <rect class="boar-mid" x="14" y="7" width="1" height="1"/>
+      <rect class="boar-dim" x="15" y="7" width="1" height="1"/>
+      <rect class="boar-dark" x="0" y="8" width="7" height="1"/>
+      <rect class="boar-dim" x="7" y="8" width="2" height="1"/>
+      <rect class="boar-dark" x="9" y="8" width="1" height="1"/>
+      <rect class="boar-dim" x="10" y="8" width="1" height="1"/>
+      <rect class="boar-mid" x="11" y="8" width="1" height="1"/>
+      <rect class="boar-dark" x="12" y="8" width="1" height="1"/>
+      <rect class="boar-dim" x="13" y="8" width="2" height="1"/>
+      <rect class="boar-dark" x="0" y="9" width="10" height="1"/>
+      <rect class="boar-dim" x="10" y="9" width="1" height="1"/>
+      <rect class="boar-dark" x="11" y="9" width="1" height="1"/>
+      <rect class="boar-dim" x="12" y="9" width="2" height="1"/>
+      <rect class="boar-dark" x="14" y="9" width="1" height="1"/>
+      <rect class="boar-dark" x="0" y="10" width="13" height="1"/>
+      <rect class="boar-dark" x="1" y="11" width="4" height="1"/>
+      <rect class="boar-dark" x="1" y="12" width="2" height="1"/>
+      <rect class="bg" x="10" y="5" width="1" height="1"/>
+      <rect class="boar-light" x="16" y="8" width="1" height="1"/>
+    </g>
+  </defs>
+
+  <rect class="bg" width="240" height="240"/>
+  <rect class="panel" x="2" y="2" width="236" height="236" rx="2"/>
+
+  <!-- Shared BoarO header and page state. -->
+  <rect class="well" x="5" y="5" width="230" height="15"/>
+  <use href="#boar-mark" x="9" y="6"/>
+  <text class="text label" x="30" y="15">BOARO</text>
+  <text class="text small muted" x="121" y="10" text-anchor="middle">PROGRAMMED PRESET</text>
+  <text class="text title" x="121" y="17" text-anchor="middle">VARIABLE</text>
+  <text class="text small muted" x="202" y="11">VOL</text>
+  <text class="text small" x="219" y="17">2/3</text>
+  <rect class="bright" x="202" y="14" width="3" height="3"/>
+  <rect class="bright" x="207" y="14" width="3" height="3"/>
+  <rect class="bright" x="212" y="14" width="3" height="3"/>
+
+  <!-- Five vertical parameter sliders. -->
+  <rect class="panel" x="5" y="23" width="230" height="64" rx="1"/>
+  <text class="text small muted" x="120" y="30" text-anchor="middle">OSCILLATORS / VOLUME</text>
+  <path class="dim" d="M18 34h204"/>
+
+  <!-- B-Mix-A: bipolar, with its center point explicitly marked. -->
+  <text class="text small" x="30" y="38" text-anchor="middle">-5</text>
+  <line class="slider-rail" x1="30" y1="41" x2="30" y2="70"/>
+  <path class="slider-tick" d="M26 41h8m-6 6h4m-4 6h4m-4 6h4m-6 6h8m-8 6h8"/>
+  <path class="slider-fill" d="M30 56v14"/>
+  <rect class="bright" x="27" y="54" width="6" height="3"/>
+  <text class="text small" x="30" y="77" text-anchor="middle">B-MIX-A</text>
+
+  <!-- B Freq. -->
+  <text class="text small" x="72" y="38" text-anchor="middle">-41</text>
+  <line class="slider-rail" x1="72" y1="41" x2="72" y2="70"/>
+  <path class="slider-tick" d="M68 41h8m-6 6h4m-4 6h4m-4 6h4m-6 6h8m-8 6h8"/>
+  <path class="slider-fill" d="M72 60v10"/>
+  <rect class="bright" x="69" y="58" width="6" height="3"/>
+  <text class="text small" x="72" y="77" text-anchor="middle">B FREQ</text>
+
+  <!-- Volume envelope group. -->
+  <text class="text small" x="120" y="38" text-anchor="middle">18</text>
+  <line class="slider-rail" x1="120" y1="41" x2="120" y2="70"/>
+  <path class="slider-tick" d="M116 41h8m-6 6h4m-4 6h4m-4 6h4m-6 6h8m-8 6h8"/>
+  <path class="slider-fill" d="M120 64v6"/>
+  <rect class="bright" x="117" y="62" width="6" height="3"/>
+  <text class="text small" x="120" y="77" text-anchor="middle">ATTACK</text>
+
+  <text class="text small" x="158" y="38" text-anchor="middle">91</text>
+  <line class="slider-rail" x1="158" y1="41" x2="158" y2="70"/>
+  <path class="slider-tick" d="M154 41h8m-6 6h4m-4 6h4m-4 6h4m-6 6h8m-8 6h8"/>
+  <path class="slider-fill" d="M158 45v25"/>
+  <rect class="bright" x="155" y="43" width="6" height="3"/>
+  <text class="text small" x="158" y="77" text-anchor="middle">SUSTAIN</text>
+
+  <text class="text small" x="196" y="38" text-anchor="middle">55</text>
+  <line class="slider-rail" x1="196" y1="41" x2="196" y2="70"/>
+  <path class="slider-tick" d="M192 41h8m-6 6h4m-4 6h4m-4 6h4m-6 6h8m-8 6h8"/>
+  <path class="slider-fill" d="M196 54v16"/>
+  <rect class="bright" x="193" y="52" width="6" height="3"/>
+  <text class="text small" x="196" y="77" text-anchor="middle">DECAY</text>
+  <path class="dim" d="M117 80v4h29m24 0h29v-4"/>
+  <text class="text small muted" x="158" y="84" text-anchor="middle">VOLUME</text>
+
+  <!-- Physical-state buttons and octave status, shared with Screen 1. -->
+  <rect class="panel" x="5" y="91" width="230" height="38" rx="1"/>
+  <text class="text small muted" x="34.5" y="98" text-anchor="middle">PERFORMANCE</text>
+  <g transform="translate(9 103)">
+    <rect class="well" x="0" y="0" width="51" height="18"/>
+    <rect class="bright" x="2" y="2" width="47" height="3"/>
+    <text class="text label" x="11" y="14">GLIDE</text>
+    <rect class="well" x="55" y="0" width="51" height="18"/>
+    <text class="text label" x="65" y="14">DECAY</text>
+    <rect class="well" x="110" y="0" width="51" height="18"/>
+    <text class="text label" x="124" y="14">OCTAVE</text>
+    <rect class="well" x="165" y="0" width="57" height="18"/>
+    <text class="text small" x="193" y="13" text-anchor="middle">RANGE: LOW</text>
+  </g>
+
+  <!-- Full-height volume-envelope monitor. -->
+  <rect class="panel" x="5" y="137" width="230" height="91" rx="1"/>
+  <text class="text small muted" x="120" y="146" text-anchor="middle">VOLUME ENVELOPE / PEDAL RANGE</text>
+  <path class="dim" d="M13 149h214"/>
+  <rect class="well" x="12" y="155" width="148" height="58"/>
+  <path class="dim" d="M19 205h132M19 164v41"/>
+  <path class="line" d="M19 204L43 170l25 12 24 6 25 5 25 3"/>
+  <path class="bright" d="M19 204L43 170l25 12 24 6 25 5 25 3"/>
+  <text class="text small muted" x="19" y="162">ATTACK</text>
+  <text class="text small muted" x="126" y="211">TIME</text>
+
+  <rect class="well" x="169" y="155" width="58" height="58"/>
+  <text class="text small muted" x="198" y="165" text-anchor="middle">PLAY</text>
+  <text class="text title" x="198" y="181" text-anchor="middle">C2</text>
+  <text class="text small muted" x="198" y="192" text-anchor="middle">LOW RANGE</text>
+  <g transform="translate(176 198)">
+    <path class="well" d="M0 0h4v10H0zm5 0h4v10H5zm5 0h4v10h-4zm5 0h4v10h-4zm5 0h4v10h-4zm5 0h4v10h-4zm5 0h4v10h-4zm5 0h4v10h-4zm5 0h4v10h-4z"/>
+    <path class="bright" d="M15 0h4v10h-4z"/>
+  </g>
+</svg>
