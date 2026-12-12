@@ -276,7 +276,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
-          grep -Fq 'boaro_build_id = "BOARO R59"' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R60"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
@@ -338,7 +338,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r59 true\n"
+              "boaro_visible_build_id_r60 true\n"
               "boaro_product_encoder_routing true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"
