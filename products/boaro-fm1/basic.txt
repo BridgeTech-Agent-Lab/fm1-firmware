@@ -28,11 +28,11 @@ wait 30
 expect dev_ui 0
 expect product_screen 0
 press EDIT
-wait 100
+wait 1600
 expect credits_page 1
 shot boaro-credits.png
 release EDIT
-tap OCTDN
+tap OCT-
 wait 30
 expect credits_page 0
 expect product_screen 0
