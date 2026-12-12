@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BoarO splash-screen art-direction mockup: 240x135, not final firmware pixels. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 240 135">
+  <desc>BoarO full-color splash screen with a left-facing wild boar emoji and centered wordmark.</desc>
+  <rect width="240" height="135" fill="#ffffff"/>
+  <image href="boaro-splash-boar.png" x="74" y="6" width="92" height="92" preserveAspectRatio="xMidYMid meet"/>
+  <image href="boaro-splash-wordmark.png" x="76" y="103" width="88" height="26" preserveAspectRatio="xMidYMid meet"/>
+</svg>

@@ -2,8 +2,8 @@
 
 ## Purpose
 
-This document records the visual direction for the BoarO Product UI before
-the next graphics implementation pass.
+This document records the approved visual direction for the BoarO Product UI
+before the next firmware graphics implementation pass.
 
 The primary visual reference is the Behringer Toro front-panel photograph:
 
@@ -54,8 +54,8 @@ accent color.
 Candidate motifs include:
 
 - a stylized BoarO boar-head mark;
-- a splash-screen boar emblem inspired by `🐗`, rendered as original pixel art
-  rather than relying on an embedded Unicode emoji glyph;
+- a grayscale 18×14 pixel boar profile derived from `🐗` for the Product UI;
+- a full-color left-facing boar image for the white splash-screen mockup;
 - angular oscillator or waveform traces;
 - pedal-keyboard or low-register markings;
 - segmented meters and tick marks;
@@ -106,21 +106,34 @@ canvas. The implementation should therefore favor crisp native primitives:
 
 Large photographic or gradient assets are not appropriate for the device UI.
 A small hand-authored monochrome BoarO logo may be embedded as pixel data or
-rendered from compact drawing primitives.
+rendered from compact drawing primitives. The full-color image is currently
+approved only for splash-screen review; the eventual firmware splash should
+use an FM-1-appropriate raster or native primitive representation.
 
-## Next deliverable
+## Approved mockup set
 
-The next graphics task is to redesign
-`docs/ui/boaro/screen-1-performance.svg` as a 240×135 art-direction mockup.
-It should preserve the established control mapping while introducing:
+The approved art-direction set is:
 
-- a coherent framed instrument composition;
-- a BoarO identity/logo area;
-- grouped Tune, Beat, Glide, and Big Filter controls;
-- a visually dominant Big Filter treatment;
-- a clear preset-name treatment; and
-- Toro-inspired rails, ticks, and button grouping.
+- `screen-0-splash-mockup.svg` — full-color boar splash on white with a
+  Medieval `BOARO` wordmark;
+- `screen-1-performance-mockup.svg` — framed performance controls and the
+  grayscale pixel boar identity;
+- `screen-2-volume-mockup.svg` — five vertical sliders with the `VOLUME`
+  grouping under Attack, Sustain, and Decay; and
+- `screen-3-filter-mockup.svg` — five vertical filter sliders with the
+  downward-facing `FILTER / CONTOUR` brace above them.
 
-After that mockup is approved, the firmware will receive a second native
-graphics pass based on the approved composition. Screens 2 and 3 will then
-inherit the same visual system.
+The original `screen-1-performance.svg`, `screen-2-volume.svg`, and
+`screen-3-filter.svg` files remain source wireframes. The approved mockups use
+the `-mockup.svg` suffix so later visual revisions do not clobber the source
+references.
+
+The mockup wordmark is rendered from Unifraktur Cook. The repository includes
+the font and its license record in this directory; the upstream source is
+https://github.com/cyrealtype/UnifracturCook. The font and the full-color
+splash image are currently design-review assets only and are not yet part of a
+firmware build.
+
+The next implementation deliverable is a native FM-1 graphics pass that
+faithfully interprets this approved visual system within the 240×135 display,
+followed by host review and controlled hardware validation.

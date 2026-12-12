@@ -13,6 +13,30 @@ their relative placement and grouping to the FM-1's 240×135 display.
 - `screen-3-filter.svg` — Cutoff, Emphasis, Contour Amount, Contour Attack,
   and Contour Decay, grouped under Filter.
 
+The original SVGs above are source wireframes. Approved visual-review mockups
+use the `-mockup.svg` suffix and remain separate from those wireframes:
+
+- `screen-0-splash-mockup.svg` — white splash screen with the full-color
+  left-facing boar and Medieval `BOARO` wordmark.
+- `screen-1-performance-mockup.svg` — performance page with framed knobs,
+  waveform, Glide rail, buttons, page indicators, and the grayscale pixel boar.
+- `screen-2-volume-mockup.svg` — B-Mix-A, B Freq, and volume-envelope sliders.
+- `screen-3-filter-mockup.svg` — Cutoff, Emphasis, and two-line Contour sliders.
+
+The mockups are art-direction references, not firmware assets. They preserve
+the intended grouping, spacing, labels, and visual hierarchy before the native
+FM-1 graphics implementation is updated.
+
+The splash mockup uses these supporting review assets:
+
+- `boaro-splash-boar.png` — full-color rendered boar image.
+- `boaro-splash-wordmark.png` — rendered Medieval `BOARO` wordmark.
+- `UnifrakturCook-Regular.ttf` and `UnifrakturCook-OFL.txt` — the source font
+  and its accompanying license record.
+
+The original wireframes remain the placement references; do not overwrite them
+when revising the mockups.
+
 The word `PRESET` in the conceptual drawing represents the preset-name area;
 the final UI should display only the active name: `VARIABLE`, `TORO`, `TUBA`,
 or `BASS`, without a separate `PRESET` label.
