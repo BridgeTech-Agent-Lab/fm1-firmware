@@ -56,7 +56,7 @@ turn K2 5
 expect product_tune 5
 turn K2 -5
 turn K3 5
-expect product_beat 25
+expect product_beat 21
 turn K3 -5
 turn K4 -5
 expect product_big_filter 122
@@ -68,7 +68,7 @@ turn PRESET -5
 expect product_mix -5
 turn PRESET 5
 turn K1 5
-expect product_b_freq 17
+expect product_b_freq 8
 turn K1 -5
 turn K2 5
 expect product_sustain 127
@@ -149,10 +149,10 @@ expect para6 23
 expect tune_cents 85
 turn ALGO 3
 wait 30
-expect beat_bp 73
+expect beat_bp 60
 turn ALGO -3
 wait 30
-expect beat_bp 63
+expect beat_bp 50
 tap OCT+
 wait 30
 expect page 2
@@ -196,7 +196,7 @@ wait 30
 expect page 1
 expect mode 0
 expect amp_decay 23
-expect para3 12
+expect para3 3
 tap HOME
 wait 30
 expect glide 1
@@ -255,7 +255,7 @@ wait 30
 expect amp_attack 5
 expect amp_sustain 10
 expect amp_decay 10
-turn K1 -44
+turn K1 -35
 wait 30
 expect b_interval 1
 turn K1 -32
