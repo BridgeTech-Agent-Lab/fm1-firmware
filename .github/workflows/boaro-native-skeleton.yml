@@ -273,6 +273,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R54"' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
           grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
           python3 - <<'PY'
