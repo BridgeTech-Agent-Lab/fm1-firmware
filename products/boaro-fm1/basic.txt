@@ -39,6 +39,57 @@ shot boaro-product-screen-3.png
 tap FX
 wait 30
 expect product_screen 0
+turn K1 5
+expect product_glide 69
+turn K1 -5
+turn K2 5
+expect product_tune 5
+turn K2 -5
+turn K3 5
+expect product_beat 18
+turn K3 -5
+turn K4 -5
+expect product_big_filter 122
+turn K4 5
+tap FX
+wait 30
+expect product_screen 1
+turn PRESET -5
+expect product_mix -5
+turn PRESET 5
+turn K1 5
+expect product_b_freq -34
+turn K1 -5
+turn K2 5
+expect product_attack 5
+turn K2 -5
+turn K3 5
+expect product_sustain 91
+turn K3 -5
+turn K4 5
+expect product_decay 55
+turn K4 -5
+tap FX
+wait 30
+expect product_screen 2
+turn SELECT -5
+expect product_cutoff 59
+turn SELECT 5
+turn K1 5
+expect product_emphasis 32
+turn K1 -5
+turn K2 5
+expect product_contour_amount 55
+turn K2 -5
+turn K3 5
+expect product_contour_attack 53
+turn K3 -5
+turn K4 5
+expect product_contour_decay 29
+turn K4 -5
+tap FX
+wait 30
+expect product_screen 0
 midi 80 3C 00
 wait 150
 expect note -1

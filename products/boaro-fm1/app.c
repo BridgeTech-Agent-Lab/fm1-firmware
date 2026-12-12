@@ -56,7 +56,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R57";
+static const char *const boaro_build_id = "BOARO R58";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -575,19 +575,52 @@ static void drain_buttons(void)
 static void drain_encoders(void)
 {
     for (uint32_t role = 0; role < NE; ++role) {
+        uint32_t page = voice.page;
+        uint32_t target_role = role;
         int32_t low, high;
         int32_t delta = plat_enc((int)role);
 
-        if (voice.mode != BOARO_VARIABLE) {
+        if (!voice.developer_ui) {
+            if (voice.product_screen == 0u) {
+                if (role < 3u)
+                    continue;
+                page = role == 6u ? BOARO_PAGE_FILTER : BOARO_PAGE_PITCH;
+                target_role = role == 3u ? 2u
+                    : role == 4u ? 0u
+                    : role == 5u ? 1u : 1u;
+            } else if (voice.product_screen == 1u) {
+                if (role == 2u) {
+                    page = BOARO_PAGE_FILTER;
+                    target_role = 2u;
+                } else if (role >= 3u) {
+                    page = BOARO_PAGE_PITCH;
+                    target_role = role;
+                } else {
+                    continue;
+                }
+            } else {
+                if (role == 0u) {
+                    page = BOARO_PAGE_FILTER;
+                    target_role = 0u;
+                } else if (role >= 3u) {
+                    page = BOARO_PAGE_FILTER;
+                    target_role = role;
+                } else {
+                    continue;
+                }
+            }
+            if (!product_control_live(page, target_role))
+                continue;
+        } else if (voice.mode != BOARO_VARIABLE) {
             int fixed_live = (voice.page == BOARO_PAGE_PITCH && role <= 1u)
                 || (voice.page == BOARO_PAGE_FILTER && role == 1u);
             if (!fixed_live)
                 continue;
         }
-        encoder_bounds(voice.page, role, &low, &high);
+        encoder_bounds(page, target_role, &low, &high);
         voice.encoders[role] += delta;
-        voice.page_values[voice.page][role] = boaro_clamp(
-            voice.page_values[voice.page][role] + delta,
+        voice.page_values[page][target_role] = boaro_clamp(
+            voice.page_values[page][target_role] + delta,
             low, high);
     }
 }
@@ -1107,6 +1140,34 @@ int app_expect(const char *what, int *got)
         *got = voice.developer_ui;
     else if (same_text(what, "product_screen"))
         *got = voice.product_screen;
+    else if (same_text(what, "product_glide"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][2];
+    else if (same_text(what, "product_tune"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][0];
+    else if (same_text(what, "product_beat"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][1];
+    else if (same_text(what, "product_big_filter"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][1];
+    else if (same_text(what, "product_mix"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][2];
+    else if (same_text(what, "product_b_freq"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][3];
+    else if (same_text(what, "product_attack"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][4];
+    else if (same_text(what, "product_sustain"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][5];
+    else if (same_text(what, "product_decay"))
+        *got = voice.page_values[BOARO_PAGE_PITCH][6];
+    else if (same_text(what, "product_cutoff"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][0];
+    else if (same_text(what, "product_emphasis"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][3];
+    else if (same_text(what, "product_contour_amount"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][4];
+    else if (same_text(what, "product_contour_attack"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][5];
+    else if (same_text(what, "product_contour_decay"))
+        *got = voice.page_values[BOARO_PAGE_FILTER][6];
     else
         return 0;
     return 1;

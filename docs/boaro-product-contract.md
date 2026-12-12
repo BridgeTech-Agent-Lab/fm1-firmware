@@ -143,6 +143,12 @@ same synthesis state exercised by the Developer UI.
 R57 polishes the Volume and Filter layouts so the two primary controls occupy
 the upper row and the three grouped controls occupy the lower row evenly.
 
+R58 routes the physical controls to the visible Product UI screen. Performance
+uses Knobs 1–4 for Glide, Tune, Beat, and Big Filter; Volume uses PRESETS for
+B-Mix-A and Knobs 1–4 for B FREQ, Attack, Sustain, and Decay; Filter uses
+SELECT for Cutoff and Knobs 1–4 for Emphasis, Contour Amount, Contour Attack,
+and Contour Decay.
+
 ## Product UI wireframes
 
 Conceptual placement references are stored in [`docs/ui/boaro/`](ui/boaro/).
