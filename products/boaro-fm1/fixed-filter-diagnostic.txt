@@ -1,6 +1,8 @@
 # Fixed-preset Big Filter regression diagnostic.
 # Cutoff is hidden in fixed modes. Big Filter must therefore move each preset
 # from its preserved baseline opening toward the modeled near-closed minimum.
+# The low C2 note keeps this test in BoarO's intended pedal register, where
+# high-frequency reduction is easier to measure than with a C4 test tone.
 press EDIT
 reboot
 wait 30
@@ -14,32 +16,32 @@ expect mode 1
 turn ALGO -127
 wait 30
 expect filter_q16 8192
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-toro-big-closed.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 64
 wait 30
 expect filter_q16 >512
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-toro-big-mid.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 63
 wait 30
 expect filter_q16 >16000
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-toro-big-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Tuba: the same global Big Filter macro applies to its A-only voicing.
@@ -49,32 +51,32 @@ expect mode 2
 turn ALGO -127
 wait 30
 expect filter_q16 8192
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-tuba-big-closed.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 64
 wait 30
 expect filter_q16 >512
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-tuba-big-mid.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 63
 wait 30
 expect filter_q16 >4000
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-tuba-big-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Bass: the same global Big Filter macro applies to its mixed voicing.
@@ -84,29 +86,29 @@ expect mode 3
 turn ALGO -127
 wait 30
 expect filter_q16 8192
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-bass-big-closed.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 64
 wait 30
 expect filter_q16 >512
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-bass-big-mid.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn ALGO 63
 wait 30
 expect filter_q16 >4000
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-fixed-bass-big-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00

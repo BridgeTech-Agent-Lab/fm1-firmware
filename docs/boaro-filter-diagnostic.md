@@ -99,9 +99,12 @@ and Bass, the Big Filter now scales the preset's existing baseline opening:
 - Intermediate values provide a meaningful monotonic sweep.
 
 The host fixture `fixed-filter-diagnostic.txt` exercises all three fixed modes
-at closed, midpoint, and open Big Filter positions and compares the resulting
-audio captures. This is a host regression and does not by itself establish
-hardware fidelity.
+at closed, midpoint, and open Big Filter positions using a low C2 note in the
+intended pedal register. It compares the resulting audio captures and performs
+a dependency-free DFT over the settled 1.5–10 kHz band. The closed position
+must reduce that upper-harmonic energy to less than 75% of the open position
+for Toro, Tuba, and Bass. This is a host regression and does not by itself
+establish hardware fidelity.
 
 ## R52 shared-filter topology experiment
 

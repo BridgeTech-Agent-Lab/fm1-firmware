@@ -165,6 +165,32 @@ jobs:
               shared = min(len(left), len(right))
               return sum(abs(a - b) for a, b in zip(left[:shared], right[:shared])) / shared
 
+          def high_band_rms(samples, rate=44100, low_hz=1500, high_hz=10000):
+              # Analyze the settled portion of the low-register capture. A
+              # small self-contained DFT keeps this gate dependency-free while
+              # measuring the upper harmonic energy the Big Filter must remove.
+              settled = samples[len(samples) // 2:]
+              window_size = min(2048, len(settled))
+              settled = settled[-window_size:]
+              assert settled
+              n = len(settled)
+              windowed = [
+                  sample * (0.5 - 0.5 * math.cos(2.0 * math.pi * index / (n - 1)))
+                  for index, sample in enumerate(settled)
+              ]
+              first_bin = max(1, int(low_hz * n / rate))
+              last_bin = min(n // 2, int(high_hz * n / rate))
+              energy = 0.0
+              for bin_index in range(first_bin, last_bin + 1):
+                  real = 0.0
+                  imag = 0.0
+                  for index, sample in enumerate(windowed):
+                      angle = 2.0 * math.pi * bin_index * index / n
+                      real += sample * math.cos(angle)
+                      imag -= sample * math.sin(angle)
+                  energy += real * real + imag * imag
+              return math.sqrt(energy / max(1, last_bin - first_bin + 1))
+
           evidence = ["fixed_preset_big_filter_macro true"]
           for preset in ("toro", "tuba", "bass"):
               closed = read_mono(f"boaro-fixed-{preset}-big-closed.wav")
@@ -172,14 +198,24 @@ jobs:
               opened = read_mono(f"boaro-fixed-{preset}-big-open.wav")
               closed_open = mad(closed, opened)
               middle_open = mad(middle, opened)
+              closed_high = high_band_rms(closed)
+              middle_high = high_band_rms(middle)
+              opened_high = high_band_rms(opened)
               assert closed_open > 1.0, (preset, closed_open)
               assert middle_open > 1.0, (preset, middle_open)
+              assert opened_high > 0.0, (preset, "open high-band energy", opened_high)
+              assert closed_high < opened_high * 0.75, (
+                  preset, "closed high-band reduction", closed_high, opened_high)
               evidence += [
                   f"{preset}_closed_rms {rms(closed):.3f}",
                   f"{preset}_mid_rms {rms(middle):.3f}",
                   f"{preset}_open_rms {rms(opened):.3f}",
                   f"{preset}_closed_open_mean_absolute_difference {closed_open:.3f}",
                   f"{preset}_mid_open_mean_absolute_difference {middle_open:.3f}",
+                  f"{preset}_closed_high_band_rms {closed_high:.3f}",
+                  f"{preset}_mid_high_band_rms {middle_high:.3f}",
+                  f"{preset}_open_high_band_rms {opened_high:.3f}",
+                  f"{preset}_closed_to_open_high_band_ratio {closed_high / opened_high:.3f}",
               ]
           Path("boaro-fixed-filter-evidence.txt").write_text("\n".join(evidence) + "\n")
           print(Path("boaro-fixed-filter-evidence.txt").read_text())
