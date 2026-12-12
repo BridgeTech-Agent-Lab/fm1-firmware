@@ -15,8 +15,8 @@ typedef struct {
     uint32_t envelope;
     uint32_t envelope_b;
     uint8_t envelope_stage;
-    int32_t filter_state_a[4];
-    int32_t filter_state_b[4];
+    /* The Toro signal path has one VCF after the oscillator mixer. */
+    int32_t filter_state[4];
     uint32_t filter_envelope;
     uint8_t filter_stage;
     uint32_t debug_filter_q16;
@@ -55,7 +55,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R51";
+static const char *const boaro_build_id = "BOARO R52";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -680,43 +680,37 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         voice.debug_filter_envelope = voice.filter_envelope;
         int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
         int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
-        int32_t drive_a, drive_b;
-        int32_t vca_a, vca_b;
+        int32_t drive;
         saw_a -= poly_blep(voice.phase, voice.phase_increment);
         saw_b -= poly_blep(voice.phase_b, voice.phase_increment_b);
         voice.phase += voice.phase_increment;
         voice.phase_b += voice.phase_increment_b;
 
-        drive_a = saw_a - filter_q16_multiply(
-            filter_ladder_shape(voice.filter_state_a[3]), emphasis_q16);
-        drive_b = saw_b - filter_q16_multiply(
-            filter_ladder_shape(voice.filter_state_b[3]), emphasis_q16);
+        uint32_t vca_a_q12 = voice.envelope >> 12;
+        uint32_t vca_b_q12 = voice.envelope_b >> 12;
+        int32_t vca_a = (saw_a * (int32_t)vca_a_q12) >> 12;
+        int32_t vca_b = (saw_b * (int32_t)vca_b_q12) >> 12;
+        /* boaro_shared_filter_after_mix true: mix the independently tracked
+         * VCA branches before the nonlinear filter. Separate nonlinear
+         * filters would make a 50/50 patch exercise two feedback loops and
+         * can create aliasing that the single Toro VCF would not. */
+        drive = (vca_a * (int32_t)(4096u - mix_q12)
+            + vca_b * (int32_t)mix_q12) >> 12;
+        drive -= filter_q16_multiply(
+            filter_ladder_shape(voice.filter_state[3]), emphasis_q16);
         for (uint32_t stage = 0; stage < 4u; ++stage) {
-            drive_a = filter_ladder_shape(drive_a);
-            drive_b = filter_ladder_shape(drive_b);
-            voice.filter_state_a[stage] += filter_q16_multiply(
-                drive_a - voice.filter_state_a[stage], filter_q16);
-            voice.filter_state_b[stage] += filter_q16_multiply(
-                drive_b - voice.filter_state_b[stage], filter_q16);
-            drive_a = voice.filter_state_a[stage];
-            drive_b = voice.filter_state_b[stage];
+            drive = filter_ladder_shape(drive);
+            voice.filter_state[stage] += filter_q16_multiply(
+                drive - voice.filter_state[stage], filter_q16);
+            drive = voice.filter_state[stage];
         }
 
         {
-            uint32_t peak_a = boaro_abs_sample(voice.filter_state_a[3]);
-            uint32_t peak_b = boaro_abs_sample(voice.filter_state_b[3]);
-            if (peak_a > filter_output_peak)
-                filter_output_peak = peak_a;
-            if (peak_b > filter_output_peak)
-                filter_output_peak = peak_b;
+            uint32_t peak = boaro_abs_sample(voice.filter_state[3]);
+            if (peak > filter_output_peak)
+                filter_output_peak = peak;
         }
-
-        uint32_t vca_a_q12 = voice.envelope >> 12;
-        uint32_t vca_b_q12 = voice.envelope_b >> 12;
-        vca_a = (voice.filter_state_a[3] * (int32_t)vca_a_q12) >> 12;
-        vca_b = (voice.filter_state_b[3] * (int32_t)vca_b_q12) >> 12;
-        int32_t sample = (vca_a * (int32_t)(4096u - mix_q12)
-            + vca_b * (int32_t)mix_q12) >> 12;
+        int32_t sample = voice.filter_state[3];
         sample = (sample * (int32_t)master) >> 8;
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);

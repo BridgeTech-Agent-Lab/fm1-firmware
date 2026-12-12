@@ -26,6 +26,7 @@ wait 250
 wavstop
 midi 80 3C 00
 wait 100
+
 turn ALGO 127
 wait 30
 midi 90 3C 64
@@ -169,3 +170,72 @@ wait 300
 wavstop
 midi 80 3C 00
 wait 100
+
+# Shared-filter topology probe. Hold a difficult resonance setting constant
+# while comparing A-only, 50/50, and B-only mixer positions. Each capture
+# starts from a fresh host state so filter history is not part of the result.
+reboot
+wait 30
+press HOME
+tap FX
+release HOME
+wait 30
+turn SELECT -34
+turn ALGO -127
+turn K1 100
+turn K2 -50
+turn K3 -48
+turn K4 -24
+wait 30
+expect filter_feedback 415040
+turn PRESET -64
+wait 30
+midi 90 3C 64
+wait 100
+wav boaro-filter-mix-a.wav
+wait 250
+wavstop
+midi 80 3C 00
+wait 100
+
+reboot
+wait 30
+press HOME
+tap FX
+release HOME
+wait 30
+turn SELECT -34
+turn ALGO -127
+turn K1 100
+turn K2 -50
+turn K3 -48
+turn K4 -24
+wait 30
+midi 90 3C 64
+wait 100
+wav boaro-filter-mix-center.wav
+wait 250
+wavstop
+midi 80 3C 00
+wait 100
+
+reboot
+wait 30
+press HOME
+tap FX
+release HOME
+wait 30
+turn SELECT -34
+turn ALGO -127
+turn PRESET 63
+turn K1 100
+turn K2 -50
+turn K3 -48
+turn K4 -24
+wait 30
+midi 90 3C 64
+wait 100
+wav boaro-filter-mix-b.wav
+wait 250
+wavstop
+midi 80 3C 00

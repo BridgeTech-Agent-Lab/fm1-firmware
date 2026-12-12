@@ -1,9 +1,9 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R51 filter-control report. It does not
+This is a host-only diagnostic for the R52 filter-topology report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
-`products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
+`products/boaro-fm1/filter-diagnostic.txt` renders eleven controlled recordings:
 
 1. Big Filter closed/open with Cutoff fully closed.
 2. Cutoff open with Big Filter fully closed.
@@ -12,6 +12,8 @@ change the BoarO DSP or authorize hardware flashing.
 4. Emphasis flat/high at the owner's resonance test point: Cutoff fully closed
    and Big Filter fully open.
 5. Contour flat/open at the same fixed manual cutoff point.
+6. A-only, 50/50, and B-only mixer positions under a difficult resonance
+   setting, for the shared-filter topology probe.
 
 Each case uses a fresh C4 note. The first two pairs isolate Big Filter and
 Cutoff as separate contributions to one low-pass filter. The third pair
@@ -83,3 +85,11 @@ drive clamp.
 R51 remaps the visible Emphasis encoder range `0–127` to an effective DSP
 range of `0–113`. The display continues to show the physical control value,
 but the feedback model stays below the currently observed aliasing boundary.
+
+## R52 shared-filter topology experiment
+
+R52 replaces the two parallel nonlinear filter paths with one shared
+four-stage filter after the oscillator mixer. The two tracked oscillator VCA
+branches are mixed first, then pass through one low-pass filter. The host diagnostic records
+separate A-only, 50/50, and B-only captures at the same high-resonance
+settings. This is a topology experiment, not yet a hardware acceptance result.

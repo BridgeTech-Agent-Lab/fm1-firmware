@@ -109,6 +109,9 @@ jobs:
           test -s boaro/build/host/boaro-filter-emphasis-high.wav
           test -s boaro/build/host/boaro-filter-contour-flat.wav
           test -s boaro/build/host/boaro-filter-contour-open.wav
+          test -s boaro/build/host/boaro-filter-mix-a.wav
+          test -s boaro/build/host/boaro-filter-mix-center.wav
+          test -s boaro/build/host/boaro-filter-mix-b.wav
 
           python3 - <<'PY'
           import array
@@ -149,6 +152,9 @@ jobs:
               "boaro-filter-emphasis-high.wav",
               "boaro-filter-contour-flat.wav",
               "boaro-filter-contour-open.wav",
+              "boaro-filter-mix-a.wav",
+              "boaro-filter-mix-center.wav",
+              "boaro-filter-mix-b.wav",
           )
 
           def read_mono(name, require_signal):
@@ -186,10 +192,14 @@ jobs:
           headroom_difference = mean_absolute_difference(signals[names[2]], signals[names[3]])
           emphasis_difference = mean_absolute_difference(signals[names[4]], signals[names[5]])
           contour_difference = mean_absolute_difference(signals[names[6]], signals[names[7]])
+          mix_a_center_difference = mean_absolute_difference(signals[names[8]], signals[names[9]])
+          mix_center_b_difference = mean_absolute_difference(signals[names[9]], signals[names[10]])
           assert big_difference > 1.0, big_difference
           assert cutoff_difference > 1.0, cutoff_difference
           assert emphasis_difference > 1.0, emphasis_difference
           assert contour_difference > 1.0, contour_difference
+          assert mix_a_center_difference > 1.0, mix_a_center_difference
+          assert mix_center_b_difference > 1.0, mix_center_b_difference
 
           evidence = [
               "diagnostic_scope host_only_no_hardware_flash",
@@ -207,11 +217,17 @@ jobs:
               f"contour_flat_rms {rms(signals[names[6]]):.3f}",
               f"contour_open_rms {rms(signals[names[7]]):.3f}",
               f"contour_pair_mean_absolute_difference {contour_difference:.3f}",
+              f"mix_a_rms {rms(signals[names[8]]):.3f}",
+              f"mix_center_rms {rms(signals[names[9]]):.3f}",
+              f"mix_b_rms {rms(signals[names[10]]):.3f}",
+              f"mix_a_center_mean_absolute_difference {mix_a_center_difference:.3f}",
+              f"mix_center_b_mean_absolute_difference {mix_center_b_difference:.3f}",
               "big_filter_closed_cutoff_audio_difference true",
               "cutoff_big_filter_closed_audio_difference true",
               "big_filter_headroom_pair_recorded true",
               "filter_emphasis_audio_difference true",
               "filter_contour_audio_difference true",
+              "shared_filter_mix_probe true",
           ]
           Path("boaro-filter-diagnostic-evidence.txt").write_text("\n".join(evidence) + "\n")
           print(Path("boaro-filter-diagnostic-evidence.txt").read_text())
@@ -249,6 +265,7 @@ jobs:
           grep -Fq 'filter_manual_q16' boaro/app.c
           grep -Fq 'filter_feedback_q16' boaro/app.c
           grep -Fq 'filter_ladder_shape' boaro/app.c
+          grep -Fq 'boaro_shared_filter_after_mix true' boaro/app.c
           grep -Fq 'control * 113u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           python3 - <<'PY'
@@ -273,7 +290,7 @@ jobs:
               "foundation_behavior_snapshot true\n"
               "boaro_product_layer true\n"
               "boaro_controller_mapping true\n"
-              "boaro_dual_oscillator_filter true\n"
+              "boaro_dual_oscillator_shared_filter true\n"
               "boaro_loudness_envelope true\n"
               "boaro_encoder_resolution_128 true\n"
               "boaro_signed_unsigned_parameter_ranges true\n"
@@ -284,9 +301,9 @@ jobs:
               "boaro_gate_glide_ui_distinct true\n"
               "boaro_asd_envelope_state_machine true\n"
               "boaro_asd_mix_diagnostic true\n"
-              "boaro_explicit_dual_vca true\n"
+              "boaro_tracked_dual_vca_before_filter true\n"
               "boaro_independent_oscillator_vca_state true\n"
-              "boaro_independent_oscillator_filter_vca_paths true\n"
+              "boaro_no_parallel_filter_paths true\n"
               "boaro_continuous_b_interval true\n"
               "boaro_legato_glide true\n"
               "boaro_release_tail_retrigger_glide true\n"
@@ -304,7 +321,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r51 true\n"
+              "boaro_visible_build_id_r52 true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"
@@ -341,6 +358,9 @@ jobs:
             fm1-base/boaro/build/host/boaro-filter-emphasis-high.wav
             fm1-base/boaro/build/host/boaro-filter-contour-flat.wav
             fm1-base/boaro/build/host/boaro-filter-contour-open.wav
+            fm1-base/boaro/build/host/boaro-filter-mix-a.wav
+            fm1-base/boaro/build/host/boaro-filter-mix-center.wav
+            fm1-base/boaro/build/host/boaro-filter-mix-b.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
             fm1-base/boaro/build/host/boaro-product-screen-1.png
             fm1-base/boaro-envelope-routing-evidence.txt
