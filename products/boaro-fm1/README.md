@@ -20,7 +20,7 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The current graphics candidate visibly identifies itself as `BOARO R70`.
+The current graphics candidate visibly identifies itself as `BOARO R71`.
 The canonical release version is defined in `version.h` as `1.0.0`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
