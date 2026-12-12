@@ -258,6 +258,8 @@ jobs:
           grep -Fq '"DEV"' boaro/app.c
           grep -Fq 'draw_product_ui' boaro/app.c
           grep -Fq 'product_screen' boaro/app.c
+          grep -Fq 'draw_product_card' boaro/app.c
+          grep -Fq 'cv_rect' boaro/app.c
           grep -Fq 'tune_interval_q16' boaro/app.c
           grep -Fq 'beat_scale_q16' boaro/app.c
           grep -Fq 'filter_parameters' boaro/app.c
@@ -274,7 +276,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
-          grep -Fq 'boaro_build_id = "BOARO R55"' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R56"' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
           grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
           python3 - <<'PY'
@@ -330,10 +332,11 @@ jobs:
               "boaro_product_ui_three_screens true\n"
               "boaro_product_ui_fx_navigation true\n"
               "boaro_product_ui_static_volume_graphic true\n"
+              "boaro_product_ui_graphics true\n"
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r55 true\n"
+              "boaro_visible_build_id_r56 true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"
               "boaro_direct_preset_buttons_free true\n"
@@ -379,5 +382,7 @@ jobs:
             fm1-base/boaro/build/host/boaro-filter-mix-b.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
             fm1-base/boaro/build/host/boaro-product-screen-1.png
+            fm1-base/boaro/build/host/boaro-product-screen-2.png
+            fm1-base/boaro/build/host/boaro-product-screen-3.png
             fm1-base/boaro-envelope-routing-evidence.txt
             fm1-base/boaro-filter-diagnostic-evidence.txt

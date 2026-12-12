@@ -134,7 +134,9 @@ Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
 Variable Page 1. The chord does not toggle Glide. This remains a diagnostic
 gesture; normal Product UI navigation uses `FX` alone.
 
-R55 implements the first three-screen Product UI pass. The Product UI is a
+R55 implemented the first three-screen Product UI pass. R56 replaces its text
+glyphs with compact monochrome graphics: panel frames, graphical knobs,
+positioned slider meters, and stateful button controls. The Product UI is a
 visual control overview, not a second parameter store; all values remain the
 same synthesis state exercised by the Developer UI.
 

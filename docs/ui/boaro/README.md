@@ -26,3 +26,7 @@ The wireframes distinguish knob-style controls from slider-style controls but
 do not prescribe exact geometry, font sizes, or pixel measurements. The final
 UI may show a temporary numeric value while a control is moving, while resting
 on visual control positions and clear grouping.
+
+R56 is the first graphical implementation pass: it uses the wireframes as
+grouping references and renders monochrome panel frames, knob indicators,
+slider meters, and button states within the FM-1's small display canvas.

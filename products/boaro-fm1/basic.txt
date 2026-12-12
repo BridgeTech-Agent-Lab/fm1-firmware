@@ -27,16 +27,18 @@ reboot
 wait 30
 expect dev_ui 0
 expect product_screen 0
+shot boaro-product-screen-1.png
 tap FX
 wait 30
 expect product_screen 1
+shot boaro-product-screen-2.png
 tap FX
 wait 30
 expect product_screen 2
+shot boaro-product-screen-3.png
 tap FX
 wait 30
 expect product_screen 0
-shot boaro-product-screen-1.png
 midi 80 3C 00
 wait 150
 expect note -1

@@ -56,7 +56,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R55";
+static const char *const boaro_build_id = "BOARO R56";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -795,37 +795,64 @@ static void draw_product_knob(int32_t x, int32_t y, const char *label,
                               int32_t value, int bipolar, int color)
 {
     int32_t position = product_slider_position(value, bipolar);
-    const char *marker = position < 3 ? "[\\]" : position > 5 ? "[/]" : "[|]";
-    cv_text(x + 10, y, &FONT_XS, marker, color);
-    cv_text(x, y + 13, &FONT_XS, label, color);
+    cv_rect(x + 5, y, 32, 25, color);
+    cv_rect(x + 8, y + 3, 26, 19, C_BLACK);
+    if (position < 3)
+        cv_rect(x + 11, y + 13, 9, 2, color);
+    else if (position > 5)
+        cv_rect(x + 25, y + 7, 2, 9, color);
+    else
+        cv_rect(x + 20, y + 4, 2, 9, color);
+    cv_text(x, y + 28, &FONT_XS, label, color);
 }
 
 static void draw_product_knob_static(int32_t x, int32_t y, const char *label,
                                      int color)
 {
-    cv_text(x + 10, y, &FONT_XS, "[O]", color);
-    cv_text(x, y + 13, &FONT_XS, label, color);
+    draw_product_knob(x, y, label, 64, 0, color);
 }
 
-static void draw_product_slider(int32_t x, int32_t y, const char *label,
-                                int32_t value, int bipolar, int color)
+static void draw_product_meter(int32_t x, int32_t y, int32_t width,
+                               int32_t value, int bipolar, int color)
 {
-    char bar[10];
     int32_t position = product_slider_position(value, bipolar);
+    int32_t fill = position * (width - 4) / 8;
 
-    for (uint32_t i = 0; i < 9u; ++i)
-        bar[i] = i == 0u || i == 8u ? '|' : '-';
-    bar[position] = '|';
-    bar[9] = 0;
-    cv_text(x, y, &FONT_XS, label, color);
-    cv_text(x, y + 12, &FONT_XS, bar, color);
+    cv_rect(x, y, width, 5, C_DIM);
+    cv_rect(x + 2, y + 1, fill, 3, color);
+    cv_rect(x + 2 + fill, y - 2, 3, 9, color);
+}
+
+static void draw_product_card(int32_t x, int32_t y, int32_t width,
+                              const char *label, const char *sub,
+                              int32_t value, int bipolar, int color)
+{
+    cv_rect(x, y, width, 45, C_DIM);
+    cv_rect(x + 1, y + 1, width - 2, 43, C_BLACK);
+    cv_text(x + 4, y + 3, &FONT_XS, label, color);
+    if (sub)
+        cv_text(x + 4, y + 14, &FONT_XS, sub, color);
+    draw_product_meter(x + 4, y + (sub ? 29 : 19), width - 8,
+                       value, bipolar, color);
+}
+
+static void draw_product_button(int32_t x, int32_t y, int32_t width,
+                                const char *label, int active)
+{
+    int color = active ? C_HI : C_GRAY;
+    cv_rect(x, y, width, 19, color);
+    cv_rect(x + 1, y + 1, width - 2, 17, active ? C_HI : C_BLACK);
+    cv_text(x + 5, y + 5, &FONT_XS, label, active ? C_BLACK : C_WHITE);
 }
 
 static void draw_product_header(uint32_t screen)
 {
-    cv_text(8, 6, &FONT_XS, boaro_build_id, C_GRAY);
-    cv_text(78, 6, &FONT_B, mode_name[voice.mode], C_WHITE);
-    cv_text(210, 8, &FONT_XS, screen == 0u ? "1/3" : screen == 1u ? "2/3" : "3/3", C_GRAY);
+    cv_rect(0, 0, 240, 18, C_DIM);
+    cv_rect(1, 1, 238, 16, C_BLACK);
+    cv_text(7, 4, &FONT_XS, boaro_build_id, C_GRAY);
+    cv_text(77, 3, &FONT_B, mode_name[voice.mode], C_WHITE);
+    cv_text(211, 5, &FONT_XS,
+            screen == 0u ? "1/3" : screen == 1u ? "2/3" : "3/3", C_GRAY);
 }
 
 static void draw_product_screen_performance(void)
@@ -837,55 +864,64 @@ static void draw_product_screen_performance(void)
 
     draw_product_header(0);
     cv_text(8, 21, &FONT_XS, "VOLUME", C_GRAY);
-    draw_product_knob_static(8, 34, "BIG", C_WHITE);
-    draw_product_knob(70, 34, "TUNE", voice.page_values[BOARO_PAGE_PITCH][0], 1,
+    draw_product_knob_static(8, 28, "VOLUME", C_WHITE);
+    draw_product_knob(66, 28, "TUNE", voice.page_values[BOARO_PAGE_PITCH][0], 1,
                       tune_live ? C_WHITE : C_DIM);
-    draw_product_knob(120, 34, "BEAT", voice.page_values[BOARO_PAGE_PITCH][1], 1,
+    draw_product_knob(122, 28, "BEAT", voice.page_values[BOARO_PAGE_PITCH][1], 1,
                       beat_live ? C_WHITE : C_DIM);
-    draw_product_knob(180, 34, "FILTER", voice.page_values[BOARO_PAGE_FILTER][1], 0,
+    draw_product_knob(178, 28, "FILTER", voice.page_values[BOARO_PAGE_FILTER][1], 0,
                       filter_live ? C_WHITE : C_DIM);
-    draw_product_slider(8, 69, "GLIDE", voice.page_values[BOARO_PAGE_PITCH][2], 0,
-                        glide_live ? C_WHITE : C_DIM);
-    cv_text(8, 119, &FONT_XS, "GLIDE", voice.glide ? C_HI : C_GRAY);
-    cv_text(62, 119, &FONT_XS, "DECAY", voice.decay ? C_HI : C_GRAY);
-    cv_text(119, 119, &FONT_XS, "OCT", C_GRAY);
-    cv_text(147, 119, &FONT_XS,
-            voice.performance_octave ? "HIGH" : "LOW", C_WHITE);
+    cv_text(8, 67, &FONT_XS, "GLIDE", glide_live ? C_GRAY : C_DIM);
+    draw_product_meter(8, 80, 224, voice.page_values[BOARO_PAGE_PITCH][2], 0,
+                       glide_live ? C_WHITE : C_DIM);
+    draw_product_button(8, 110, 52, "GLIDE", voice.glide);
+    draw_product_button(68, 110, 52, "DECAY", voice.decay);
+    draw_product_button(128, 110, 52, "OCT", voice.performance_octave);
+    draw_product_button(188, 110, 44,
+                        voice.performance_octave ? "HIGH" : "LOW", 0);
 }
 
 static void draw_product_screen_volume(void)
 {
     draw_product_header(1);
     cv_text(8, 21, &FONT_XS, "VOLUME", C_GRAY);
-    draw_product_slider(8, 31, "B-MIX-A", voice.page_values[BOARO_PAGE_FILTER][2], 1,
-                        product_control_live(BOARO_PAGE_FILTER, 2) ? C_WHITE : C_DIM);
-    draw_product_slider(88, 31, "B FREQ", voice.page_values[BOARO_PAGE_PITCH][3], 1,
-                        product_control_live(BOARO_PAGE_PITCH, 3) ? C_WHITE : C_DIM);
-    draw_product_slider(168, 31, "ATTACK", voice.page_values[BOARO_PAGE_PITCH][4], 0,
-                        product_control_live(BOARO_PAGE_PITCH, 4) ? C_WHITE : C_DIM);
-    draw_product_slider(8, 69, "SUSTAIN", voice.page_values[BOARO_PAGE_PITCH][5], 0,
-                        product_control_live(BOARO_PAGE_PITCH, 5) ? C_WHITE : C_DIM);
-    draw_product_slider(88, 69, "DECAY", voice.page_values[BOARO_PAGE_PITCH][6], 0,
-                        product_control_live(BOARO_PAGE_PITCH, 6) ? C_WHITE : C_DIM);
+    draw_product_card(4, 29, 74, "B-MIX-A", 0,
+                      voice.page_values[BOARO_PAGE_FILTER][2], 1,
+                      product_control_live(BOARO_PAGE_FILTER, 2) ? C_WHITE : C_DIM);
+    draw_product_card(83, 29, 74, "B FREQ", 0,
+                      voice.page_values[BOARO_PAGE_PITCH][3], 1,
+                      product_control_live(BOARO_PAGE_PITCH, 3) ? C_WHITE : C_DIM);
+    draw_product_card(162, 29, 74, "ATTACK", "VOLUME",
+                      voice.page_values[BOARO_PAGE_PITCH][4], 0,
+                      product_control_live(BOARO_PAGE_PITCH, 4) ? C_WHITE : C_DIM);
+    draw_product_card(4, 80, 74, "SUSTAIN", "VOLUME",
+                      voice.page_values[BOARO_PAGE_PITCH][5], 0,
+                      product_control_live(BOARO_PAGE_PITCH, 5) ? C_WHITE : C_DIM);
+    draw_product_card(83, 80, 74, "DECAY", "VOLUME",
+                      voice.page_values[BOARO_PAGE_PITCH][6], 0,
+                      product_control_live(BOARO_PAGE_PITCH, 6) ? C_WHITE : C_DIM);
 }
 
 static void draw_product_screen_filter(void)
 {
     draw_product_header(2);
     cv_text(8, 21, &FONT_XS, "FILTER", C_GRAY);
-    draw_product_slider(8, 31, "CUTOFF", voice.page_values[BOARO_PAGE_FILTER][0], 0,
-                        product_control_live(BOARO_PAGE_FILTER, 0) ? C_WHITE : C_DIM);
-    draw_product_slider(88, 31, "EMPHASIS", voice.page_values[BOARO_PAGE_FILTER][3], 0,
-                        product_control_live(BOARO_PAGE_FILTER, 3) ? C_WHITE : C_DIM);
-    draw_product_slider(168, 31, "CONTOUR", voice.page_values[BOARO_PAGE_FILTER][4], 0,
-                        product_control_live(BOARO_PAGE_FILTER, 4) ? C_WHITE : C_DIM);
-    cv_text(168, 55, &FONT_XS, "AMOUNT", C_GRAY);
-    draw_product_slider(8, 69, "CONTOUR", voice.page_values[BOARO_PAGE_FILTER][5], 0,
-                        product_control_live(BOARO_PAGE_FILTER, 5) ? C_WHITE : C_DIM);
-    cv_text(8, 93, &FONT_XS, "ATTACK", C_GRAY);
-    draw_product_slider(88, 69, "CONTOUR", voice.page_values[BOARO_PAGE_FILTER][6], 0,
-                        product_control_live(BOARO_PAGE_FILTER, 6) ? C_WHITE : C_DIM);
-    cv_text(88, 93, &FONT_XS, "DECAY", C_GRAY);
+    draw_product_card(4, 29, 74, "CUTOFF", 0,
+                      voice.page_values[BOARO_PAGE_FILTER][0], 0,
+                      product_control_live(BOARO_PAGE_FILTER, 0) ? C_WHITE : C_DIM);
+    draw_product_card(83, 29, 74, "EMPHASIS", 0,
+                      voice.page_values[BOARO_PAGE_FILTER][3], 0,
+                      product_control_live(BOARO_PAGE_FILTER, 3) ? C_WHITE : C_DIM);
+    draw_product_card(162, 29, 74, "CONTOUR", "AMOUNT",
+                      voice.page_values[BOARO_PAGE_FILTER][4], 0,
+                      product_control_live(BOARO_PAGE_FILTER, 4) ? C_WHITE : C_DIM);
+    draw_product_card(4, 80, 74, "CONTOUR", "ATTACK",
+                      voice.page_values[BOARO_PAGE_FILTER][5], 0,
+                      product_control_live(BOARO_PAGE_FILTER, 5) ? C_WHITE : C_DIM);
+    draw_product_card(83, 80, 74, "CONTOUR", "DECAY",
+                      voice.page_values[BOARO_PAGE_FILTER][6], 0,
+                      product_control_live(BOARO_PAGE_FILTER, 6) ? C_WHITE : C_DIM);
+    cv_text(164, 91, &FONT_XS, "FILTER", C_GRAY);
 }
 
 static void draw_product_ui(void)
