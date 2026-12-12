@@ -272,6 +272,9 @@ jobs:
           grep -Fq 'boaro_shared_filter_after_mix true' boaro/app.c
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
+          grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
+          grep -Fq 'cycle_mode' boaro/app.c
+          grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -325,7 +328,11 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r53 true\n"
+              "boaro_visible_build_id_r54 true\n"
+              "boaro_pedal_key_range true\n"
+              "boaro_preset_cycle_buttons true\n"
+              "boaro_direct_preset_buttons_free true\n"
+              "boaro_octave_transpose true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"

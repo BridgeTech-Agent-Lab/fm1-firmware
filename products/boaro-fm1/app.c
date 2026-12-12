@@ -30,7 +30,6 @@ typedef struct {
     uint32_t held_count;
     uint32_t touch_keys;
     int16_t touch_notes[NKEYS];
-    int8_t octave;
     uint32_t buttons;
     int32_t encoders[NE];
     int32_t page_values[2][NE];
@@ -50,6 +49,7 @@ enum { BOARO_PAGE_PITCH = 0, BOARO_PAGE_FILTER = 1 };
 enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
 enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
+enum { BOARO_PEDAL_LOW = 17, BOARO_PERFORMANCE_OCTAVE_COUNT = 2 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
@@ -289,6 +289,16 @@ static void recall_mode(uint8_t mode)
     set_pitch_target(0);
 }
 
+static void cycle_mode(int direction)
+{
+    int next = (int)voice.mode + direction;
+    if (next < BOARO_VARIABLE)
+        next = BOARO_BASS;
+    else if (next > BOARO_BASS)
+        next = BOARO_VARIABLE;
+    recall_mode((uint8_t)next);
+}
+
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
 {
     uint32_t attack = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][4], 0, 127);
@@ -504,7 +514,8 @@ static void drain_touch(void)
     uint32_t keys = touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k) {
         uint32_t bit = 1u << k;
-        int note = 53 + (int)k + 12 * voice.octave;
+        int note = BOARO_PEDAL_LOW + (int)k
+            + 12 * (int)voice.performance_octave;
         if ((keys & bit) && !(voice.touch_keys & bit)) {
             voice.touch_notes[k] = (int16_t)note;
             note_event(1, note);
@@ -523,12 +534,10 @@ static void drain_buttons(void)
     int page_chord = (pressed & (1u << B_FX)) && (buttons & (1u << B_HOME));
 
     if (pressed & (1u << B_OCTDN)) {
-        if (voice.octave > -2)
-            --voice.octave;
+        cycle_mode(-1);
     }
     if (pressed & (1u << B_OCTUP)) {
-        if (voice.octave < 2)
-            ++voice.octave;
+        cycle_mode(1);
     }
 
     /* Fixed recall opens Page 2 so the global Big Filter is immediately
@@ -538,15 +547,7 @@ static void drain_buttons(void)
             voice.page ^= 1u;
         else
             recall_mode(BOARO_VARIABLE);
-    } else if (pressed & (1u << B_FX)) {
-        recall_mode(BOARO_VARIABLE);
     }
-    if (pressed & (1u << B_SEL))
-        recall_mode(BOARO_TORO);
-    if (pressed & (1u << B_ENV))
-        recall_mode(BOARO_TUBA);
-    if (pressed & (1u << B_LFO))
-        recall_mode(BOARO_BASS);
     if ((pressed & (1u << B_HOME)) && !page_chord)
     {
         voice.glide ^= 1u;
@@ -563,7 +564,8 @@ static void drain_buttons(void)
         }
     }
     if (pressed & (1u << B_ARP))
-        voice.performance_octave = (voice.performance_octave + 1u) % 3u;
+        voice.performance_octave = (voice.performance_octave + 1u)
+            % BOARO_PERFORMANCE_OCTAVE_COUNT;
     voice.buttons = buttons;
 }
 
@@ -820,7 +822,7 @@ static void draw_product_ui(void)
     cv_text(8, 119, &FONT_XS, "GLIDE", voice.glide ? C_HI : C_GRAY);
     cv_text(61, 119, &FONT_XS, "DECAY", voice.decay ? C_HI : C_GRAY);
     cv_text(114, 119, &FONT_XS, "OCT", C_GRAY);
-    product_value(voice.octave, value);
+    product_value((int32_t)voice.performance_octave, value);
     cv_text(136, 119, &FONT_XS, value, C_WHITE);
     cv_blit(0, 0);
 }
@@ -937,7 +939,7 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
     else if (same_text(what, "octave"))
-        *got = voice.octave;
+        *got = (int)voice.performance_octave;
     else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
              && what[4] == 0)
         *got = voice.encoders[what[3] - '0'];

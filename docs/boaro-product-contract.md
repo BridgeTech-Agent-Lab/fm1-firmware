@@ -6,7 +6,7 @@ claim that the controls or sound have been implemented.
 
 The native BoarO product layer now implements the controller-state portion of
 this contract: Page 1/Page 2 labels, Variable-state retention, fixed preset
-recall, preset-button state, Glide, Decay, and performance Octave state. Its
+recall, preset-cycle state, Glide, Decay, and performance Octave state. Its
 synthesis increment uses B frequency, A/B mix, mapped filter controls, and
 mapped loudness attack, sustain, and decay in a dual-oscillator voice. Encoder
 values are bounded to 128 positions, with bipolar controls using -64…63 and
@@ -40,7 +40,7 @@ The product has four user-visible modes:
 
 Toro, Tuba, and Bass are the fixed presets. Variable is the only mode whose
 full parameter state is edited directly and retained as the player's working
-sound. The fixed presets use the preset buttons and the dedicated Big Filter
+sound. The fixed presets use the OCT-/OCT+ cycle and the dedicated Big Filter
 control; their filenames and reference recordings are not evidence that
 unrelated controls were separately sampled.
 
@@ -56,10 +56,10 @@ Stored synthesis controls are locked in fixed modes, while Tune, Beat, Big
 Filter, Glide, Decay, and Octave remain the approved live controls. Page
 navigation and fixed-mode control presentation remain later UI refinement.
 
-The Variable octave switch is distinct from the FM-1 `OCT-`/`OCT+` buttons.
-Variable uses the source instrument’s low/medium/high octave switch. The fixed
-reference presets use the FM-1 octave buttons because their source controls are
-not independently variable in the provided recordings.
+The BoarO keybed uses a fixed bass-pedal range of MIDI `17–43`, matching the
+FM-1's 27 keys. The ARP button, acting as BoarO's OCTAVE control, toggles a
+single octave transpose, producing an effective range of MIDI `29–55`.
+OCT-/OCT+ select the four BoarO modes rather than transposing the keybed.
 
 ## Proposed FM-1 mapping
 
@@ -100,13 +100,12 @@ beating; the control is not quantized to semitone steps.
 
 | FM-1 button | Proposed action |
 | --- | --- |
-| FX | Variable preset |
-| SEL | Toro preset |
-| ENV | Tuba preset |
-| LFO | Bass preset |
+| OCT- | Previous mode: Variable ← Toro ← Tuba ← Bass |
+| OCT+ | Next mode: Variable → Toro → Tuba → Bass |
+| FX / SEL / ENV / LFO | Reserved for future features |
 | HOME | Glide |
 | SAVE | Decay |
-| ARP | Octave |
+| ARP | Toggle one-octave performance transpose |
 
 ## UI behavior
 
