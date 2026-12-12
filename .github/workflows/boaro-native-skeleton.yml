@@ -68,6 +68,7 @@ jobs:
           cp -a fm1-base/template fm1-base/boaro
           cp project/products/boaro-fm1/app.c fm1-base/boaro/app.c
           cp project/products/boaro-fm1/app.h fm1-base/boaro/app.h
+          cp project/products/boaro-fm1/version.h fm1-base/boaro/version.h
           mkdir -p fm1-base/boaro/ui
           cp project/products/boaro-fm1/ui/boaro_ui_assets.h fm1-base/boaro/ui/boaro_ui_assets.h
           cp project/products/boaro-fm1/ui/boaro_splash_assets.h fm1-base/boaro/ui/boaro_splash_assets.h
@@ -87,6 +88,8 @@ jobs:
               "site": 'site = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
               "tagline": 'tagline = "BoarO native product skeleton"',
               "description": 'description = "BoarO native product skeleton built on the FM-1 Foundation."',
+              "author": 'author = "Haze Anderson"',
+              "credits": 'credits = "BoarO by Haze Anderson; development assistance by OpenAI Codex. Built on fm1-base by Charles Vestal."',
           }
           for key, replacement in updates.items():
               text, count = re.subn(rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
@@ -273,6 +276,12 @@ jobs:
           grep -Fq 'draw_product_ui' boaro/app.c
           grep -Fq 'product_screen' boaro/app.c
           grep -Fq 'draw_product_card' boaro/app.c
+          grep -Fq 'draw_credits_page' boaro/app.c
+          grep -Fq 'BOARO_EDIT_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'credits_page' boaro/app.c
+          grep -Fq 'Haze Anderson' boaro/fm1.toml
+          grep -Fq 'OpenAI Codex' boaro/fm1.toml
+          grep -Fq 'Charles Vestal' boaro/fm1.toml
           grep -Fq 'boaro_ui_screen1' boaro/ui/boaro_ui_assets.h
           grep -Fq 'draw_product_raster' boaro/app.c
           grep -Fq 'draw_product_raster_waveform' boaro/app.c
@@ -284,10 +293,14 @@ jobs:
           grep -Fq 'range_glyphs' boaro/app.c
           grep -Fq 'draw_product_tiny_text(202, 10, page' boaro/app.c
           grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
+          grep -Fq '#include "version.h"' boaro/app.c
+          grep -Fq '#define BOARO_VERSION "1.0.0"' boaro/version.h
+          grep -Fq '#define BOARO_VERSION_LABEL "VERSION: " BOARO_VERSION_DISPLAY' boaro/version.h
           grep -Fq 'draw_boaro_splash' boaro/app.c
           grep -Fq '#define APP_SPLASH' boaro/app.h
           grep -Fq 'void app_splash(void)' boaro/app.c
           grep -Fq 'fm1_delay_ms(3000u)' boaro/app.c
+          grep -Fq 'cv_text(145, 219, &FONT_T, BOARO_VERSION_LABEL, C_BLACK)' boaro/app.c
           grep -Fq 'boaro_splash_data_size' boaro/ui/boaro_splash_assets.h
           grep -Fq 'screen == 1u ? volume_bipolar[i] : 0' boaro/app.c
           grep -Fq 'cv_rect' boaro/app.c
@@ -372,6 +385,9 @@ jobs:
               "boaro_filter_contour_controls true\n"
               "boaro_visible_build_id_r70 true\n"
               "boaro_splash_screen true\n"
+              "boaro_credits_page true\n"
+              "boaro_credits_long_press true\n"
+              "boaro_credits_octave_exit true\n"
               "boaro_product_encoder_routing true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"
@@ -417,6 +433,7 @@ jobs:
             fm1-base/boaro/build/host/boaro-filter-mix-center.wav
             fm1-base/boaro/build/host/boaro-filter-mix-b.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
+            fm1-base/boaro/build/host/boaro-credits.png
             fm1-base/boaro/build/host/boaro-product-screen-1.png
             fm1-base/boaro/build/host/boaro-product-screen-2.png
             fm1-base/boaro/build/host/boaro-product-screen-3.png

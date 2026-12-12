@@ -27,6 +27,15 @@ reboot
 wait 30
 expect dev_ui 0
 expect product_screen 0
+press EDIT
+wait 100
+expect credits_page 1
+shot boaro-credits.png
+release EDIT
+tap OCTDN
+wait 30
+expect credits_page 0
+expect product_screen 0
 shot boaro-product-screen-1.png
 tap FX
 wait 30

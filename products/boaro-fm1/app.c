@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "touch.h"
+#include "version.h"
 #include "ui/boaro_ui_assets.h"
 #include "ui/boaro_splash_assets.h"
 
@@ -44,6 +45,9 @@ typedef struct {
     uint8_t decay;
     uint8_t performance_octave;
     uint8_t product_screen;
+    uint8_t credits_page;
+    uint16_t edit_hold_frames;
+    uint8_t edit_hold_triggered;
     uint8_t developer_ui;
     uint8_t boot_sampled;
     uint8_t waveform[BOARO_WAVEFORM_POINTS];
@@ -64,6 +68,7 @@ enum { BOARO_PEDAL_LOW = 17, BOARO_PERFORMANCE_OCTAVE_COUNT = 2 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
+enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = "BOARO R70";
@@ -543,6 +548,30 @@ static void drain_buttons(void)
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
     int page_chord = (pressed & (1u << B_FX)) && (buttons & (1u << B_HOME));
+    uint32_t edit_mask = 1u << B_EDIT;
+
+    if (buttons & edit_mask) {
+        if (!voice.developer_ui && voice.edit_hold_frames < BOARO_EDIT_HOLD_FRAMES)
+            ++voice.edit_hold_frames;
+        if (!voice.developer_ui
+            && voice.edit_hold_frames >= BOARO_EDIT_HOLD_FRAMES
+            && !voice.edit_hold_triggered) {
+            voice.credits_page ^= 1u;
+            voice.edit_hold_triggered = 1u;
+        }
+    } else {
+        voice.edit_hold_frames = 0;
+        voice.edit_hold_triggered = 0;
+    }
+
+    if (voice.credits_page) {
+        if (pressed & ((1u << B_FX) | (1u << B_OCTDN) | (1u << B_OCTUP))) {
+            voice.credits_page = 0;
+            voice.product_screen = 0;
+        }
+        voice.buttons = buttons;
+        return;
+    }
 
     if (pressed & (1u << B_OCTDN)) {
         cycle_mode(-1);
@@ -586,6 +615,8 @@ static int product_control_live(uint32_t page, uint32_t role);
 
 static void drain_encoders(void)
 {
+    if (voice.credits_page)
+        return;
     for (uint32_t role = 0; role < NE; ++role) {
         uint32_t page = voice.page;
         uint32_t target_role = role;
@@ -1051,6 +1082,32 @@ static void draw_product_screen_filter(void)
                       product_control_live(BOARO_PAGE_FILTER, 4) ? C_WHITE : C_DIM);
 }
 
+static void draw_credits_page(void)
+{
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(8, 8, 224, 224, C_DIM);
+    cv_rect(10, 10, 220, 220, C_BLACK);
+    cv_text(16, 17, &FONT_B, "BOARO", C_HI);
+    cv_text(168, 19, &FONT_T, BOARO_VERSION_LABEL, C_WHITE);
+    cv_rect(16, 39, 208, 1, C_DIM);
+
+    cv_text(16, 49, &FONT_XS, "CREATED BY", C_GRAY);
+    cv_text(16, 62, &FONT_B, "HAZE ANDERSON", C_WHITE);
+
+    cv_text(16, 89, &FONT_XS, "DEVELOPMENT ASSISTANCE", C_GRAY);
+    cv_text(16, 102, &FONT_B, "OPENAI CODEX", C_WHITE);
+
+    cv_text(16, 129, &FONT_XS, "PLATFORM", C_GRAY);
+    cv_text(16, 142, &FONT_XS, "FM1-BASE / CHARLES VESTAL", C_WHITE);
+
+    cv_text(16, 169, &FONT_XS, "LICENSE", C_GRAY);
+    cv_text(16, 182, &FONT_B, "MPL-2.0 / FELUCCA-BSP", C_WHITE);
+
+    cv_text(16, 208, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
+    cv_text(16, 220, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw_product_raster_row(const uint8_t *row, uint32_t y)
 {
     uint32_t x = 0;
@@ -1128,6 +1185,7 @@ static void draw_boaro_splash(void)
         control >>= 1;
         --control_bits;
     }
+    cv_text(145, 219, &FONT_T, BOARO_VERSION_LABEL, C_BLACK);
     cv_blit(0, 0);
 }
 
@@ -1597,6 +1655,7 @@ static uint32_t product_ui_signature(void)
 {
     uint32_t signature = 2166136261u;
     signature = (signature ^ (uint32_t)voice.product_screen) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.credits_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.mode) * 16777619u;
     signature = (signature ^ (uint32_t)(voice.note + 1)) * 16777619u;
     signature = (signature ^ (uint32_t)voice.glide) * 16777619u;
@@ -1616,6 +1675,13 @@ static void draw_product_ui(void)
     static uint32_t last_envelope_serial;
     static uint32_t last_filter_serial;
     uint32_t signature = product_ui_signature();
+
+    if (voice.credits_page) {
+        if (signature != last_signature)
+            draw_credits_page();
+        last_signature = signature;
+        return;
+    }
 
     if (signature == last_signature) {
         if (voice.product_screen == 0u
@@ -1820,6 +1886,8 @@ int app_expect(const char *what, int *got)
         *got = voice.developer_ui;
     else if (same_text(what, "product_screen"))
         *got = voice.product_screen;
+    else if (same_text(what, "credits_page"))
+        *got = voice.credits_page;
     else if (same_text(what, "product_glide"))
         *got = voice.page_values[BOARO_PAGE_PITCH][2];
     else if (same_text(what, "product_tune"))

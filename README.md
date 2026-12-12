@@ -80,6 +80,7 @@ and [`boaro-postmortem.md`](boaro-postmortem.md).
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Forking, extension, licensing, and hardware rules |
 | [`docs/foundation-v1.0.1-validation.md`](docs/foundation-v1.0.1-validation.md) | Frozen Foundation hardware-validation record |
 | [`docs/boaro-product-contract.md`](docs/boaro-product-contract.md) | BoarO product mapping and acceptance contract |
+| [`docs/boaro-credits-page.md`](docs/boaro-credits-page.md) | On-device credits and attribution page |
 | [`docs/boaro-research.md`](docs/boaro-research.md) | Taurus/TORO loudness-envelope research and state-machine decision |
 | [`.github/workflows/foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml) | Pinned build and host/package verification |
 | [`docs/`](docs/) | Architecture, decisions, validation, and research records |
