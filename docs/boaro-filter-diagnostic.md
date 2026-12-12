@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R47 filter-control report. It does not
+This is a host-only diagnostic for the R48 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -73,8 +73,9 @@ curve. It is intended to reduce newly generated high-frequency harmonics; it
 does not claim to solve aliasing until the host evidence and hardware listening
 test agree.
 
-R47 adds 2× internal DSP processing at 88.2 kHz and averages the two internal
-samples back to the FM-1's 44.1 kHz output. This is intended to move nonlinear
-filter energy above the output Nyquist frequency before downsampling. It does
-not change the external audio contract or claim to solve aliasing until host
-and hardware evidence agree.
+R47's 2× internal processing did not materially improve the hardware aliasing
+result and is not retained in R48. R48 returns to native 44.1 kHz processing
+and changes the filter feedback topology instead. The four stages now use a
+smooth bounded nonlinear transfer, including the feedback tap, to approximate
+the stabilizing behavior of a transistor ladder without the previous abrupt
+drive clamp.

@@ -52,21 +52,15 @@ enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
-enum {
-    BOARO_AUDIO_RATE = 44100,
-    BOARO_INTERNAL_OVERSAMPLE = 2,
-    BOARO_ENV_SCALE = 256,
-    BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE
-};
+enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R47";
+static const char *const boaro_build_id = "BOARO R48";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
 
-/* Phase increments for C0 through B0 at the external output rate. The native
- * increments are halved when stored because the DSP now runs at 2x internally. */
+/* Phase increments for C0 through B0 at the native FM-1 audio rate. */
 static const uint32_t semitone_increment[12] = {
     1592507u, 1687203u, 1787529u, 1893821u,
     2006434u, 2125742u, 2252146u, 2386065u,
@@ -118,11 +112,6 @@ static uint32_t phase_increment_fraction(uint32_t value, uint32_t fraction)
 {
     return (value >> 16) * fraction
         + (((value & 0xFFFFu) * fraction) >> 16);
-}
-
-static uint32_t internal_phase_increment(uint32_t increment)
-{
-    return (increment + 1u) >> 1;
 }
 
 /* Multiply a bounded signed value by a Q16 fraction without relying on
@@ -237,11 +226,10 @@ static void set_pitch_target(int immediate)
     if (voice.note < 0)
         return;
 
-    target_a = internal_phase_increment(
-        note_phase_increment_fractional(voice.note, tune_interval_q16()));
-    target_b = internal_phase_increment(phase_increment_fraction(
+    target_a = note_phase_increment_fractional(voice.note, tune_interval_q16());
+    target_b = phase_increment_fraction(
         note_phase_increment_fractional(voice.note, tune_interval_q16() + b_interval_q16()),
-        beat_scale_q16()));
+        beat_scale_q16());
     target_changed = voice.target_phase_increment != target_a
         || voice.target_phase_increment_b != target_b;
     voice.target_phase_increment = target_a;
@@ -373,42 +361,32 @@ static uint32_t filter_feedback_q16(void)
     return curve * 8u;
 }
 
-/* Convert the one-step filter coefficient to two half-rate steps. The series
- * approximates 1 - sqrt(1 - alpha) without a target floating-point runtime. */
-static uint32_t filter_internal_q16(uint32_t q16)
-{
-    uint32_t q2 = (q16 * q16) >> 16;
-    uint32_t q3 = (q2 * q16) >> 16;
-    uint32_t q4 = (q3 * q16) >> 16;
-    uint32_t q5 = (q4 * q16) >> 16;
-    uint32_t result = (q16 >> 1) + (q2 >> 3) + (q3 >> 4)
-        + ((q4 * 5u) >> 7) + ((q5 * 7u) >> 8);
-
-    return result ? result : 1u;
-}
-
-/* Shape excessive feedback drive without the sharp harmonics of a hard clamp.
- * Values through the nominal filter range remain unchanged. The transition
- * from one to two nominal ranges has a zero slope at its upper end, and larger
- * values remain bounded at 1.5 nominal ranges. */
-static int32_t filter_soft_limit(int32_t value)
+/* Smooth the nonlinear transfer used by each ladder stage and its feedback
+ * tap. The cubic section is identity-like at low levels, then transitions to
+ * a bounded tail with a zero slope at the upper limit. */
+static int32_t filter_ladder_shape(int32_t value)
 {
     const uint32_t limit = 65535u;
     const uint32_t double_limit = limit * 2u;
     int negative = value < 0;
     uint32_t magnitude = negative
         ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+    uint32_t shaped;
 
-    if (magnitude > limit) {
-        if (magnitude < double_limit) {
-            uint32_t excess = magnitude - limit;
-            uint32_t curved = excess - (excess * excess) / (2u * limit);
-            magnitude = limit + curved;
-        } else {
-            magnitude = limit + limit / 2u;
-        }
+    if (magnitude <= limit) {
+        uint32_t square = (magnitude * magnitude) >> 16;
+        uint32_t cubic = (square * magnitude) >> 16;
+        shaped = magnitude - (cubic >> 3);
+    } else if (magnitude < double_limit) {
+        uint32_t offset = magnitude - limit;
+        uint32_t offset_square = (offset * offset) >> 16;
+        uint32_t tail = ((5u * offset) >> 3)
+            - ((5u * offset_square) >> 4);
+        shaped = (7u * limit) / 8u + tail;
+    } else {
+        shaped = (19u * limit) / 16u;
     }
-    return negative ? -(int32_t)magnitude : (int32_t)magnitude;
+    return negative ? -(int32_t)shaped : (int32_t)shaped;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -697,52 +675,45 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         voice.debug_filter_q16 = filter_q16;
         voice.debug_filter_feedback_q16 = emphasis_q16;
         voice.debug_filter_envelope = voice.filter_envelope;
-        uint32_t internal_filter_q16 = filter_internal_q16(filter_q16);
-        int32_t internal_sample[BOARO_INTERNAL_OVERSAMPLE];
+        int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
+        int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
+        int32_t drive_a, drive_b;
+        int32_t vca_a, vca_b;
+        saw_a -= poly_blep(voice.phase, voice.phase_increment);
+        saw_b -= poly_blep(voice.phase_b, voice.phase_increment_b);
+        voice.phase += voice.phase_increment;
+        voice.phase_b += voice.phase_increment_b;
 
-        for (uint32_t sub = 0; sub < BOARO_INTERNAL_OVERSAMPLE; ++sub) {
-            int32_t saw_a = (int32_t)(voice.phase >> 16) - 32768;
-            int32_t saw_b = (int32_t)(voice.phase_b >> 16) - 32768;
-            int32_t drive_a, drive_b;
-            int32_t vca_a, vca_b;
-            saw_a -= poly_blep(voice.phase, voice.phase_increment);
-            saw_b -= poly_blep(voice.phase_b, voice.phase_increment_b);
-            voice.phase += voice.phase_increment;
-            voice.phase_b += voice.phase_increment_b;
-
-            drive_a = saw_a - filter_q16_multiply(
-                voice.filter_state_a[3], emphasis_q16);
-            drive_b = saw_b - filter_q16_multiply(
-                voice.filter_state_b[3], emphasis_q16);
-            drive_a = filter_soft_limit(drive_a);
-            drive_b = filter_soft_limit(drive_b);
-            for (uint32_t stage = 0; stage < 4u; ++stage) {
-                voice.filter_state_a[stage] += filter_q16_multiply(
-                    drive_a - voice.filter_state_a[stage], internal_filter_q16);
-                voice.filter_state_b[stage] += filter_q16_multiply(
-                    drive_b - voice.filter_state_b[stage], internal_filter_q16);
-                drive_a = voice.filter_state_a[stage];
-                drive_b = voice.filter_state_b[stage];
-            }
-
-            {
-                uint32_t peak_a = boaro_abs_sample(voice.filter_state_a[3]);
-                uint32_t peak_b = boaro_abs_sample(voice.filter_state_b[3]);
-                if (peak_a > filter_output_peak)
-                    filter_output_peak = peak_a;
-                if (peak_b > filter_output_peak)
-                    filter_output_peak = peak_b;
-            }
-
-            uint32_t vca_a_q12 = voice.envelope >> 12;
-            uint32_t vca_b_q12 = voice.envelope_b >> 12;
-            vca_a = (voice.filter_state_a[3] * (int32_t)vca_a_q12) >> 12;
-            vca_b = (voice.filter_state_b[3] * (int32_t)vca_b_q12) >> 12;
-            internal_sample[sub] = (vca_a * (int32_t)(4096u - mix_q12)
-                + vca_b * (int32_t)mix_q12) >> 12;
+        drive_a = saw_a - filter_q16_multiply(
+            filter_ladder_shape(voice.filter_state_a[3]), emphasis_q16);
+        drive_b = saw_b - filter_q16_multiply(
+            filter_ladder_shape(voice.filter_state_b[3]), emphasis_q16);
+        for (uint32_t stage = 0; stage < 4u; ++stage) {
+            drive_a = filter_ladder_shape(drive_a);
+            drive_b = filter_ladder_shape(drive_b);
+            voice.filter_state_a[stage] += filter_q16_multiply(
+                drive_a - voice.filter_state_a[stage], filter_q16);
+            voice.filter_state_b[stage] += filter_q16_multiply(
+                drive_b - voice.filter_state_b[stage], filter_q16);
+            drive_a = voice.filter_state_a[stage];
+            drive_b = voice.filter_state_b[stage];
         }
 
-        int32_t sample = (internal_sample[0] + internal_sample[1]) / 2;
+        {
+            uint32_t peak_a = boaro_abs_sample(voice.filter_state_a[3]);
+            uint32_t peak_b = boaro_abs_sample(voice.filter_state_b[3]);
+            if (peak_a > filter_output_peak)
+                filter_output_peak = peak_a;
+            if (peak_b > filter_output_peak)
+                filter_output_peak = peak_b;
+        }
+
+        uint32_t vca_a_q12 = voice.envelope >> 12;
+        uint32_t vca_b_q12 = voice.envelope_b >> 12;
+        vca_a = (voice.filter_state_a[3] * (int32_t)vca_a_q12) >> 12;
+        vca_b = (voice.filter_state_b[3] * (int32_t)vca_b_q12) >> 12;
+        int32_t sample = (vca_a * (int32_t)(4096u - mix_q12)
+            + vca_b * (int32_t)mix_q12) >> 12;
         sample = (sample * (int32_t)master) >> 8;
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);
