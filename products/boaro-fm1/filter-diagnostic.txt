@@ -1,4 +1,8 @@
-wait 100
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
+release EDIT
 press HOME
 tap FX
 release HOME
@@ -61,8 +65,10 @@ wait 100
 # model should therefore produce the same effective cutoff at both endpoints.
 midi 80 3C 00
 wait 100
+press EDIT
 reboot
 wait 30
+release EDIT
 press HOME
 tap FX
 release HOME
@@ -86,8 +92,10 @@ wavstop
 midi 80 3C 00
 wait 100
 
+press EDIT
 reboot
 wait 30
+release EDIT
 press HOME
 tap FX
 release HOME
@@ -172,8 +180,10 @@ wait 100
 # Shared-filter topology probe. Hold a difficult resonance setting constant
 # while comparing A-only, 50/50, and B-only mixer positions. Each capture
 # starts from a fresh host state so filter history is not part of the result.
+press EDIT
 reboot
 wait 30
+release EDIT
 press HOME
 tap FX
 release HOME
@@ -196,8 +206,10 @@ wavstop
 midi 80 3C 00
 wait 100
 
+press EDIT
 reboot
 wait 30
+release EDIT
 press HOME
 tap FX
 release HOME
@@ -217,8 +229,10 @@ wavstop
 midi 80 3C 00
 wait 100
 
+press EDIT
 reboot
 wait 30
+release EDIT
 press HOME
 tap FX
 release HOME
