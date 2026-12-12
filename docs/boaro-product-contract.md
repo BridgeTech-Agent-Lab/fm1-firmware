@@ -109,10 +109,17 @@ beating; the control is not quantized to semitone steps.
 
 ## UI behavior
 
-The screen shows the active page, encoder labels, values, preset/style, octave
-state, and MASTER. In Variable mode the display marks the page `EDIT`; in
+The Developer UI shows the active page, encoder labels, values, preset/style,
+octave state, and diagnostics. In Variable mode it marks the page `EDIT`; in
 fixed modes it marks the page `LOCK` and dims controls that do not affect the
-selected sound. The global Big Filter remains visually live in fixed Page 2.
+selected sound.
+
+Normal boot uses the three Product UI screens described below. `FX` cycles
+Performance → Volume → Filter → Performance. The global Big Filter remains
+visually live on the Performance screen in fixed modes, while fixed-preset
+controls on the Volume and Filter screens are visibly dimmed. Big Volume is a
+static graphic because the FM-1's analog MASTER potentiometer is not a digital
+encoder value.
 
 While notes are held, the lower display area shows a compact twelve-note
 keyboard resembling the Taurus pedal layout, with the active pitch class
@@ -124,8 +131,12 @@ UI mode, while an `EDIT`-held boot records Developer UI mode. R32 displays a
 visible `DEV` badge when Developer UI mode is selected. Normal boot now renders
 Product Screen 1; the developer UI uses an `FX + HOME` button chord for page navigation. In
 Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
-Variable Page 1. The chord does not toggle Glide. This is a diagnostic gesture
-and is not yet the final product UI navigation.
+Variable Page 1. The chord does not toggle Glide. This remains a diagnostic
+gesture; normal Product UI navigation uses `FX` alone.
+
+R55 implements the first three-screen Product UI pass. The Product UI is a
+visual control overview, not a second parameter store; all values remain the
+same synthesis state exercised by the Developer UI.
 
 ## Product UI wireframes
 
