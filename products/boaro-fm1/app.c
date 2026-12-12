@@ -57,7 +57,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R63";
+static const char *const boaro_build_id = "BOARO R64";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -1152,8 +1152,8 @@ static void draw_product_raster_buttons(void)
             voice.performance_octave ? boaro_ui_colors[6] : boaro_ui_colors[2]);
     cv_rect(174, 103, 55, 18, boaro_ui_colors[3]);
     cv_rect(175, 104, 53, 16, boaro_ui_colors[2]);
-    cv_text(193 - (voice.performance_octave ? 2 : 1) * 3, 108, &FONT_XS,
-            voice.performance_octave ? "RANGE: HIGH" : "RANGE: LOW", boaro_ui_colors[8]);
+    cv_text(184, 108, &FONT_T,
+            voice.performance_octave ? "RANGE: HI" : "RANGE: LO", boaro_ui_colors[8]);
 }
 
 static void draw_product_raster_header(uint32_t screen)
@@ -1185,6 +1185,26 @@ static void draw_product_raster_glide(int32_t value, int color)
     cv_rect(121 + position * 60 / 8, 60, 3, 10, color);
 }
 
+static void draw_product_raster_note(int32_t x, int32_t y, int32_t width)
+{
+    char note[8] = "--";
+
+    cv_rect(x, y, width, 14, boaro_ui_colors[2]);
+    if (voice.note >= 0) {
+        static const char *const names[] = {
+            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+        };
+        note[0] = names[voice.note % 12][0];
+        if (names[voice.note % 12][1] == '#') {
+            note[1] = '#';
+            boaro_int_text(voice.note / 12 - 1, note + 2);
+        } else {
+            boaro_int_text(voice.note / 12 - 1, note + 1);
+        }
+    }
+    cv_text(x + 4, y, &FONT_B, note, boaro_ui_colors[8]);
+}
+
 static void draw_product_raster_live(uint32_t screen)
 {
     draw_product_raster_header(screen);
@@ -1199,24 +1219,12 @@ static void draw_product_raster_live(uint32_t screen)
         draw_product_raster_knob(216, 50, product_value_for_screen(0u, 3u), 0, 12,
                                  product_control_live(BOARO_PAGE_FILTER, 1) ? boaro_ui_colors[6] : boaro_ui_colors[7]);
         draw_product_raster_glide(product_value_for_screen(0u, 0u), boaro_ui_colors[6]);
-        cv_rect(18, 166, 34, 12, boaro_ui_colors[2]);
-        if (voice.note >= 0) {
-            char note[8];
-            static const char *const names[] = {
-                "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
-            };
-            note[0] = names[voice.note % 12][0];
-            if (names[voice.note % 12][1] == '#') {
-                note[1] = '#';
-                boaro_int_text(voice.note / 12 - 1, note + 2);
-            } else {
-                boaro_int_text(voice.note / 12 - 1, note + 1);
-            }
-            cv_text(22, 166, &FONT_B, note, boaro_ui_colors[8]);
-        }
+        draw_product_raster_note(18, 166, 38);
     } else {
-        static const int32_t x[] = {30, 72, 120, 158, 196};
+        static const int32_t volume_x[] = {30, 72, 120, 158, 196};
+        static const int32_t filter_x[] = {24, 72, 120, 168, 216};
         static const uint8_t bipolar[] = {1u, 1u, 0u, 0u, 0u};
+        const int32_t *x = screen == 1u ? volume_x : filter_x;
         for (uint32_t i = 0; i < 5u; ++i)
             draw_product_raster_slider(x[i], product_value_for_screen(screen, i), bipolar[i],
                                        product_control_live(
@@ -1224,6 +1232,8 @@ static void draw_product_raster_live(uint32_t screen)
                                            screen == 1u ? (i == 0u ? 2u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u)
                                                         : (i == 0u ? 0u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u))
                                            ? boaro_ui_colors[6] : boaro_ui_colors[7]);
+        if (screen == 1u)
+            draw_product_raster_note(178, 170, 40);
     }
 }
 

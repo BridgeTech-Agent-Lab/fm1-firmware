@@ -20,7 +20,7 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-The current graphics candidate visibly identifies itself as `BOARO R63`.
+The current graphics candidate visibly identifies itself as `BOARO R64`.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
