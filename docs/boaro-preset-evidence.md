@@ -3,12 +3,12 @@
 This record separates owner-confirmed settings from WAV-derived observations
 and implementation hypotheses.
 
-## Variable and Toro
+## Toro baseline and Variable startup
 
 The owner confirms that the settings recorded in `toro_wavs/variable-settings.txt`
 are also the fixed Toro voicing:
 
-| Parameter | Toro baseline | Variable initial state |
+| Parameter | Toro baseline | Historical Variable state |
 | --- | ---: | ---: |
 | Tune | 5 | 5 |
 | Beat | 6 | 6 |
@@ -29,10 +29,10 @@ are also the fixed Toro voicing:
 Interpretation:
 
 - Toro recalls this fixed voicing.
-- Toro and Variable use the same B FREQ startup position after the two-click
-  hardware adjustment for the more pleasing sound; Variable allows the player
-  to edit the controls.
-- Variable remains an editable mode, not a fourth fixed preset.
+- This table records the owner-confirmed Toro match and the historical
+  Variable state before the current Bouncy Bass-derived startup experiment.
+- Variable remains an editable mode, not a fourth fixed preset. Its current
+  startup values are tracked in `docs/boaro-preset-map.md` and are provisional.
 - Big Filter and MASTER remain live performance controls as specified by the
   product contract.
 

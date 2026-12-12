@@ -88,19 +88,19 @@ static const uint32_t semitone_increment[12] = {
  * preserved across preset recall rather than owned by a fixed preset. */
 static const int32_t preset_values[4][2][NE] = {
     [BOARO_VARIABLE] = {
-        {0, 13, 64, -39, 0, 86, 50},
-        {64, 127, 0, 27, 50, 48, 24}
+        {0, 0, 18, 50, 0, 127, 25},
+        {25, 127, 0, 51, 127, 64, 0}
     },
     [BOARO_TORO] = {
-        {0, 13, 64, -39, 0, 86, 50},
+        {0, 13, 18, -39, 0, 86, 50},
         {64, 127, 0, 27, 50, 48, 24}
     },
     [BOARO_TUBA] = {
-        {0, 13, 64, -39, 0, 86, 50},
+        {0, 13, 18, -39, 0, 86, 50},
         {16, 127, -64, 44, 67, 76, 75}
     },
     [BOARO_BASS] = {
-        {0, 13, 64, -39, 0, 86, 50},
+        {0, 13, 18, -39, 0, 86, 50},
         {17, 127, 0, 29, 102, 27, 0}
     }
 };
@@ -691,7 +691,7 @@ void app_init(void)
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
-    copy_page_values(voice.page_values, preset_values[BOARO_TORO]);
+    copy_page_values(voice.page_values, preset_values[BOARO_VARIABLE]);
     copy_page_values(voice.variable_values, voice.page_values);
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;

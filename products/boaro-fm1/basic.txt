@@ -5,8 +5,8 @@ wait 100
 expect note 60
 expect held 1
 expect env_stage 2
-expect env_a 86
-expect env_b 86
+expect env_a 127
+expect env_b 127
 expect filter_env >0
 wav boaro-native.wav
 wait 200
@@ -49,13 +49,13 @@ tap FX
 wait 30
 expect product_screen 0
 turn K1 5
-expect product_glide 69
+expect product_glide 23
 turn K1 -5
 turn K2 5
 expect product_tune 5
 turn K2 -5
 turn K3 5
-expect product_beat 18
+expect product_beat 5
 turn K3 -5
 turn K4 -5
 expect product_big_filter 122
@@ -67,13 +67,13 @@ turn PRESET -5
 expect product_mix -5
 turn PRESET 5
 turn K1 5
-expect product_b_freq -34
+expect product_b_freq 55
 turn K1 -5
 turn K2 5
-expect product_sustain 91
+expect product_sustain 127
 turn K2 -5
 turn K3 5
-expect product_decay 55
+expect product_decay 30
 turn K3 -5
 turn K4 5
 expect product_attack 5
@@ -82,19 +82,19 @@ tap FX
 wait 30
 expect product_screen 2
 turn SELECT -5
-expect product_cutoff 59
+expect product_cutoff 20
 turn SELECT 5
 turn K1 5
-expect product_emphasis 32
+expect product_emphasis 56
 turn K1 -5
 turn K2 5
-expect product_contour_attack 53
+expect product_contour_attack 69
 turn K2 -5
 turn K3 5
-expect product_contour_decay 29
+expect product_contour_decay 5
 turn K3 -5
 turn K4 5
-expect product_contour_amount 55
+expect product_contour_amount 127
 turn K4 -5
 turn ALGO -5
 expect product_big_filter 122
