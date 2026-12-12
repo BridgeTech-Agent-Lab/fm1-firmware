@@ -5,6 +5,8 @@
 #include "touch.h"
 #include "ui/boaro_ui_assets.h"
 
+enum { BOARO_WAVEFORM_POINTS = 64 };
+
 typedef struct {
     uint32_t phase;
     uint32_t phase_increment;
@@ -43,6 +45,10 @@ typedef struct {
     uint8_t product_screen;
     uint8_t developer_ui;
     uint8_t boot_sampled;
+    uint8_t waveform[BOARO_WAVEFORM_POINTS];
+    uint8_t waveform_write;
+    uint8_t waveform_divider;
+    uint32_t waveform_serial;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -57,7 +63,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
-static const char *const boaro_build_id = "BOARO R64";
+static const char *const boaro_build_id = "BOARO R65";
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
@@ -642,6 +648,8 @@ void app_init(void)
     copy_page_values(voice.variable_values, voice.page_values);
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
+    for (uint32_t point = 0; point < BOARO_WAVEFORM_POINTS; ++point)
+        voice.waveform[point] = 128u;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -759,6 +767,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         sample = (sample * (int32_t)master) >> 8;
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);
+        if (++voice.waveform_divider >= 32u) {
+            int32_t trace = boaro_clamp((sample >> 9) + 128, 0, 255);
+            uint8_t previous = voice.waveform[voice.waveform_write];
+            voice.waveform[voice.waveform_write] = (uint8_t)trace;
+            voice.waveform_write = (voice.waveform_write + 1u)
+                % BOARO_WAVEFORM_POINTS;
+            if (previous != (uint8_t)trace)
+                ++voice.waveform_serial;
+            voice.waveform_divider = 0;
+        }
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
@@ -1120,9 +1138,9 @@ static void draw_product_raster_slider(int32_t x, int32_t value, int bipolar, in
     cv_rect(x - 2, y + 18, 4, 1, boaro_ui_colors[7]);
     cv_rect(x - 4, y + 24, 8, 1, boaro_ui_colors[7]);
     cv_rect(x - 4, y + 29, 8, 1, boaro_ui_colors[7]);
-    cv_rect(x - 1, y + position * 29 / 8, 2,
-            29 - position * 29 / 8, color);
-    cv_rect(x - 3, y + position * 29 / 8 - 2, 6, 3, color);
+    int32_t indicator_y = y + (8 - position) * 29 / 8;
+    cv_rect(x - 1, y, 2, indicator_y - y, color);
+    cv_rect(x - 3, indicator_y - 2, 6, 3, color);
 }
 
 static void draw_product_raster_knob(int32_t x, int32_t y, int32_t value,
@@ -1205,6 +1223,54 @@ static void draw_product_raster_note(int32_t x, int32_t y, int32_t width)
     cv_text(x + 4, y, &FONT_B, note, boaro_ui_colors[8]);
 }
 
+static void draw_product_raster_pedalboard(uint32_t screen)
+{
+    int active = voice.note >= 0 ? voice.note % 12 : -1;
+
+    if (screen == 0u) {
+        for (uint32_t key = 0; key < 12u; ++key) {
+            int32_t x = 25 + (int32_t)key * 16;
+            int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
+            cv_rect(x, 191, 14, 18, color);
+            if ((int)key != active)
+                cv_rect(x + 1, 192, 12, 16, boaro_ui_colors[0]);
+        }
+    } else {
+        /* Screen 2 uses a compact twelve-box pitch-class monitor. */
+        cv_rect(175, 197, 48, 12, boaro_ui_colors[2]);
+        for (uint32_t key = 0; key < 12u; ++key) {
+            int32_t x = 175 + (int32_t)key * 4;
+            int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
+            cv_rect(x, 198, 3, 10, color);
+            if ((int)key != active)
+                cv_rect(x + 1, 199, 1, 8, boaro_ui_colors[0]);
+        }
+    }
+}
+
+static void draw_product_raster_waveform(void)
+{
+    int32_t last_x = 61;
+    int32_t last_y = 44;
+
+    cv_rect(58, 37, 129, 12, boaro_ui_colors[1]);
+    cv_rect(61, 44, 124, 1, boaro_ui_colors[7]);
+    for (uint32_t point = 0; point < BOARO_WAVEFORM_POINTS; ++point) {
+        uint32_t index = (voice.waveform_write + point) % BOARO_WAVEFORM_POINTS;
+        int32_t centered = (int32_t)voice.waveform[index] - 128;
+        int32_t x = 61 + (int32_t)point * 124 / (BOARO_WAVEFORM_POINTS - 1);
+        int32_t y = 44 - centered * 5 / 128;
+        int32_t left = last_x < x ? last_x : x;
+        int32_t top = last_y < y ? last_y : y;
+        int32_t width = x > last_x ? x - last_x : last_x - x;
+        int32_t height = y > last_y ? y - last_y : last_y - y;
+        if (point)
+            cv_rect(left, top, width + 1, height + 1, boaro_ui_colors[5]);
+        last_x = x;
+        last_y = y;
+    }
+}
+
 static void draw_product_raster_live(uint32_t screen)
 {
     draw_product_raster_header(screen);
@@ -1220,6 +1286,8 @@ static void draw_product_raster_live(uint32_t screen)
                                  product_control_live(BOARO_PAGE_FILTER, 1) ? boaro_ui_colors[6] : boaro_ui_colors[7]);
         draw_product_raster_glide(product_value_for_screen(0u, 0u), boaro_ui_colors[6]);
         draw_product_raster_note(18, 166, 38);
+        draw_product_raster_pedalboard(0u);
+        draw_product_raster_waveform();
     } else {
         static const int32_t volume_x[] = {30, 72, 120, 158, 196};
         static const int32_t filter_x[] = {24, 72, 120, 168, 216};
@@ -1234,6 +1302,8 @@ static void draw_product_raster_live(uint32_t screen)
                                            ? boaro_ui_colors[6] : boaro_ui_colors[7]);
         if (screen == 1u)
             draw_product_raster_note(178, 170, 40);
+        if (screen == 1u)
+            draw_product_raster_pedalboard(1u);
     }
 }
 
@@ -1256,14 +1326,23 @@ static uint32_t product_ui_signature(void)
 static void draw_product_ui(void)
 {
     static uint32_t last_signature;
+    static uint32_t last_waveform_serial;
     uint32_t signature = product_ui_signature();
 
-    if (signature == last_signature)
+    if (signature == last_signature) {
+        if (voice.product_screen == 0u
+            && voice.waveform_serial != last_waveform_serial) {
+            draw_product_raster_waveform();
+            last_waveform_serial = voice.waveform_serial;
+            cv_blit(0, 0);
+        }
         return;
+    }
     last_signature = signature;
     cv_begin(240, 240, boaro_ui_colors[0]);
     draw_product_raster(voice.product_screen);
     draw_product_raster_live(voice.product_screen);
+    last_waveform_serial = voice.waveform_serial;
 
     cv_blit(0, 0);
 }

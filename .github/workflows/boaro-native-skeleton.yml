@@ -271,6 +271,8 @@ jobs:
           grep -Fq 'draw_product_card' boaro/app.c
           grep -Fq 'boaro_ui_screen1' boaro/ui/boaro_ui_assets.h
           grep -Fq 'draw_product_raster' boaro/app.c
+          grep -Fq 'draw_product_raster_waveform' boaro/app.c
+          grep -Fq 'waveform_serial' boaro/app.c
           grep -Fq 'cv_rect' boaro/app.c
           grep -Fq 'tune_interval_q16' boaro/app.c
           grep -Fq 'beat_scale_q16' boaro/app.c
@@ -288,7 +290,7 @@ jobs:
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
-          grep -Fq 'boaro_build_id = "BOARO R64"' boaro/app.c
+          grep -Fq 'boaro_build_id = "BOARO R65"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
@@ -350,7 +352,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
-              "boaro_visible_build_id_r64 true\n"
+              "boaro_visible_build_id_r65 true\n"
               "boaro_product_encoder_routing true\n"
               "boaro_pedal_key_range true\n"
               "boaro_preset_cycle_buttons true\n"
