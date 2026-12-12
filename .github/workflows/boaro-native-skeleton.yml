@@ -50,6 +50,14 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
+      - name: Verify generated BoarO raster asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp project/products/boaro-fm1/ui/boaro_ui_assets.h "$RUNNER_TEMP/boaro_ui_assets.h"
+          fm1-base/.venv/bin/python project/tools/generate_boaro_ui_assets.py
+          cmp project/products/boaro-fm1/ui/boaro_ui_assets.h "$RUNNER_TEMP/boaro_ui_assets.h"
+
       - name: Overlay the BoarO product skeleton
         shell: bash
         run: |
@@ -57,6 +65,8 @@ jobs:
           cp -a fm1-base/template fm1-base/boaro
           cp project/products/boaro-fm1/app.c fm1-base/boaro/app.c
           cp project/products/boaro-fm1/app.h fm1-base/boaro/app.h
+          mkdir -p fm1-base/boaro/ui
+          cp project/products/boaro-fm1/ui/boaro_ui_assets.h fm1-base/boaro/ui/boaro_ui_assets.h
           cp project/products/boaro-fm1/basic.txt fm1-base/boaro/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -259,6 +269,8 @@ jobs:
           grep -Fq 'draw_product_ui' boaro/app.c
           grep -Fq 'product_screen' boaro/app.c
           grep -Fq 'draw_product_card' boaro/app.c
+          grep -Fq 'boaro_ui_screen1' boaro/ui/boaro_ui_assets.h
+          grep -Fq 'draw_product_raster' boaro/app.c
           grep -Fq 'cv_rect' boaro/app.c
           grep -Fq 'tune_interval_q16' boaro/app.c
           grep -Fq 'beat_scale_q16' boaro/app.c

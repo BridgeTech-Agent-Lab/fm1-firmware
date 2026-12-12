@@ -34,9 +34,14 @@ Current approved 240×240 mockups:
 - `screen-3-filter-240.svg` — filter sliders with a lower VCF response and
   low-pass status monitor.
 
-The mockups are art-direction references, not firmware assets. They preserve
-the intended grouping, spacing, labels, and visual hierarchy before the native
-FM-1 graphics implementation is updated.
+The SVGs remain art-direction references. The approved 240×240 screens are
+also rasterized into `products/boaro-fm1/ui/screen-*-240.png` and converted
+by `tools/generate_boaro_ui_assets.py` into the generated
+`products/boaro-fm1/ui/boaro_ui_assets.h` firmware asset. The firmware draws
+the raster base and adds live control overlays; the source PNGs and generator
+must remain in sync when the approved artwork changes. The generator stores
+two 4-bit palette pixels per byte and uses a small 4 KiB-window LZ stream, so
+the three full-screen images remain practical for the FM-1 application size.
 
 The splash mockup uses these supporting review assets:
 
@@ -67,8 +72,8 @@ do not prescribe exact geometry, font sizes, or pixel measurements. The final
 UI may show a temporary numeric value while a control is moving, while resting
 on visual control positions and clear grouping.
 
-The earlier native graphics pass used the wireframes as grouping references
-and added reusable monochrome frames, segmented meters, control ticks, active
-LEDs, page tabs, and button states. The approved 240×240 designs now use the
-full display area and are the source for the next raster/native integration
-pass.
+The native implementation uses the approved 240×240 raster screens as the
+visual base, then overlays live preset names, control positions, button state,
+range state, and active-note information. The Developer UI remains a separate
+diagnostic view. The product raster is redrawn only when its visible state
+changes so the asset does not become a per-audio-frame rendering burden.

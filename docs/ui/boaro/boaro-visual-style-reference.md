@@ -144,6 +144,9 @@ https://github.com/cyrealtype/UnifracturCook. The font and the full-color
 splash image are currently design-review assets only and are not yet part of a
 firmware build.
 
-The next implementation deliverable is raster/native integration of the
+The implementation deliverable is now raster/native integration of the
 approved 240×240 screens, with live control overlays and host review before
-controlled hardware validation.
+controlled hardware validation. The deterministic conversion is maintained by
+`tools/generate_boaro_ui_assets.py`; it quantizes the approved PNGs to the
+small monochrome palette and emits the generated C header consumed by the
+BoarO product build.

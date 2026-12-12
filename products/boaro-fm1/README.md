@@ -22,10 +22,11 @@ live Gate state separately from the Glide and Decay flags.
 
 The current graphics candidate visibly identifies itself as `BOARO R63`.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
-the Developer UI. Product Screen 1 now uses the first arcade-style graphics
-pass: framed control modules, segmented meters, control ticks, active LEDs,
-page tabs, and button states. Product Screens 2 and 3 retain the established
-parameter-card layout while the visual system is expanded incrementally.
+the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
+mockups as their visual base. The firmware overlays live preset names, knob
+and slider positions, button state, range state, and active-note information.
+The raster source PNGs and deterministic C-header generator live in `ui/` and
+`tools/generate_boaro_ui_assets.py` respectively.
 The candidate remains host-build-only until its artifact is reviewed and
 explicitly authorized for hardware.
 
