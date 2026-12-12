@@ -17,7 +17,7 @@ turn ALGO -127
 wait 30
 expect filter_q16 2048
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-toro-big-closed.wav
 wait 250
 wavstop
@@ -27,7 +27,7 @@ turn ALGO 64
 wait 30
 expect filter_q16 >512
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-toro-big-mid.wav
 wait 250
 wavstop
@@ -37,7 +37,7 @@ turn ALGO 63
 wait 30
 expect filter_q16 >16000
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-toro-big-open.wav
 wait 250
 wavstop
@@ -52,7 +52,7 @@ turn ALGO -127
 wait 30
 expect filter_q16 2048
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-tuba-big-closed.wav
 wait 250
 wavstop
@@ -62,7 +62,7 @@ turn ALGO 64
 wait 30
 expect filter_q16 >512
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-tuba-big-mid.wav
 wait 250
 wavstop
@@ -72,7 +72,7 @@ turn ALGO 63
 wait 30
 expect filter_q16 >4000
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-tuba-big-open.wav
 wait 250
 wavstop
@@ -87,7 +87,7 @@ turn ALGO -127
 wait 30
 expect filter_q16 2048
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-bass-big-closed.wav
 wait 250
 wavstop
@@ -97,7 +97,7 @@ turn ALGO 64
 wait 30
 expect filter_q16 >512
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-bass-big-mid.wav
 wait 250
 wavstop
@@ -107,7 +107,7 @@ turn ALGO 63
 wait 30
 expect filter_q16 >4000
 midi 90 24 64
-wait 100
+wait 2200
 wav boaro-fixed-bass-big-open.wav
 wait 250
 wavstop
