@@ -572,6 +572,8 @@ static void drain_buttons(void)
     voice.buttons = buttons;
 }
 
+static int product_control_live(uint32_t page, uint32_t role);
+
 static void drain_encoders(void)
 {
     for (uint32_t role = 0; role < NE; ++role) {
@@ -820,8 +822,8 @@ static int product_control_live(uint32_t page, uint32_t role)
 {
     if (voice.mode == BOARO_VARIABLE)
         return 1;
-    return page == BOARO_PAGE_PITCH && role <= 2u
-        || page == BOARO_PAGE_FILTER && role == 1u;
+    return (page == BOARO_PAGE_PITCH && role <= 2u)
+        || (page == BOARO_PAGE_FILTER && role == 1u);
 }
 
 static void draw_product_knob(int32_t x, int32_t y, const char *label,
