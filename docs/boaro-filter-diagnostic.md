@@ -1,6 +1,6 @@
 # BoarO filter audio diagnostic
 
-This is a host-only diagnostic for the R46 filter-control report. It does not
+This is a host-only diagnostic for the R47 filter-control report. It does not
 change the BoarO DSP or authorize hardware flashing.
 
 `products/boaro-fm1/filter-diagnostic.txt` renders eight controlled recordings:
@@ -67,8 +67,14 @@ include internal oversampling, smoother drive shaping than the previous hard
 clamp, and/or a frequency-aware Emphasis ceiling. Any correction must preserve
 the audible Toro-style resonance and self-oscillation behavior.
 
-R46 is the first host-only experiment for this observation. It replaces the
+R46 was the first host-only experiment for this observation. It replaced the
 hard drive clamp with a bounded soft limit while retaining the R45 feedback
 curve. It is intended to reduce newly generated high-frequency harmonics; it
 does not claim to solve aliasing until the host evidence and hardware listening
 test agree.
+
+R47 adds 2× internal DSP processing at 88.2 kHz and averages the two internal
+samples back to the FM-1's 44.1 kHz output. This is intended to move nonlinear
+filter energy above the output Nyquist frequency before downsampling. It does
+not change the external audio contract or claim to solve aliasing until host
+and hardware evidence agree.
