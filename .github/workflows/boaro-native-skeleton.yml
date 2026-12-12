@@ -165,7 +165,7 @@ jobs:
               shared = min(len(left), len(right))
               return sum(abs(a - b) for a, b in zip(left[:shared], right[:shared])) / shared
 
-          def high_band_rms(samples, rate=44100, low_hz=1500, high_hz=10000):
+          def high_band_rms(samples, rate=44100, low_hz=300, high_hz=4000):
               # Analyze the settled portion of the low-register capture. A
               # small self-contained DFT keeps this gate dependency-free while
               # measuring the upper harmonic energy the Big Filter must remove.
