@@ -273,6 +273,7 @@ expect note 103
 wav boaro-high-note.wav
 wait 200
 wavstop
+
 midi 80 67 00
 wait 100
 expect note -1
@@ -300,6 +301,7 @@ wait 150
 midi 80 3C 00
 wait 150
 wavstop
+
 tap LFO
 wait 30
 wav boaro-b-envelope.wav
@@ -308,3 +310,38 @@ wait 150
 midi 80 3C 00
 wait 150
 wavstop
+
+# Preset changes are BoarO's persistence boundary. Save a known Variable
+# cutoff, select Toro, verify Toro survives reboot, then return to Variable and
+# verify the working value survives a second reboot.
+turn ALGO -127
+wait 30
+expect para1 0
+turn SELECT -127
+turn SELECT 17
+wait 30
+expect para0 17
+tap OCT+
+wait 30
+expect mode 1
+expect store_writes >0
+reboot
+wait 30
+expect mode 1
+expect para1 127
+tap OCT-
+wait 30
+expect mode 0
+tap FX
+wait 30
+expect page 2
+expect para0 17
+expect para1 127
+reboot
+wait 30
+expect mode 0
+tap FX
+wait 30
+expect page 2
+expect para0 17
+expect para1 127

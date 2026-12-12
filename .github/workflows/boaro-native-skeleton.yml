@@ -462,6 +462,11 @@ jobs:
           grep -Fq '#define BOARO_BUILD_ID "g' boaro/build_id.h
           grep -Fq 'draw_developer_precision' boaro/app.c
           grep -Fq 'voice.developer_ui && (pressed & (1u << B_FX))' boaro/app.c
+          grep -Fq 'OBJ_SETTINGS' boaro/app.h
+          grep -Fq 'APP_STORE_MAP {0xDC000u, 0xFC000u}' boaro/app.h
+          grep -Fq 'plat_store_load(OBJ_SETTINGS' boaro/app.c
+          grep -Fq 'plat_store_save(OBJ_SETTINGS' boaro/app.c
+          grep -Fq 'select_mode' boaro/app.c
           grep -Fq '"TUNE c"' boaro/app.c
           grep -Fq '"BEAT bp"' boaro/app.c
           grep -Fq '"B FREQ st"' boaro/app.c
@@ -555,6 +560,9 @@ jobs:
               "boaro_emphasis_safe_range_remap true\n"
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
+              "boaro_preset_change_persistence true\n"
+              "boaro_variable_state_power_restore true\n"
+              "boaro_big_filter_default_on_boot true\n"
               "hardware_flash_authorized false\n"
           )
           print(evidence.read_text())

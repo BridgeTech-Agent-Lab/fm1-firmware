@@ -71,6 +71,7 @@ enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
+enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = BOARO_BUILD_LABEL;
@@ -105,6 +106,17 @@ static const int32_t preset_values[4][2][NE] = {
         {17, 127, 0, 29, 102, 27, 0}
     }
 };
+
+#define BOARO_SETTINGS_MAGIC 0x424F4152u /* "BOAR" */
+#define BOARO_SETTINGS_VERSION 1u
+
+typedef struct {
+    uint32_t magic;
+    uint16_t version;
+    uint8_t mode;
+    uint8_t reserved;
+    int32_t variable_values[2][NE];
+} boaro_settings_t;
 
 static uint32_t note_phase_increment(int note)
 {
@@ -227,6 +239,62 @@ static void encoder_bounds(uint32_t page, uint32_t role, int32_t *low, int32_t *
     *high = bipolar ? BOARO_BIPOLAR_MAX : BOARO_UNIPOLAR_MAX;
 }
 
+static int settings_valid(const boaro_settings_t *saved)
+{
+    if (saved->magic != BOARO_SETTINGS_MAGIC
+        || saved->version != BOARO_SETTINGS_VERSION
+        || saved->mode > BOARO_BASS)
+        return 0;
+    for (uint32_t page = 0; page < 2u; ++page) {
+        for (uint32_t role = 0; role < NE; ++role) {
+            int32_t low, high;
+            encoder_bounds(page, role, &low, &high);
+            if (saved->variable_values[page][role] < low
+                || saved->variable_values[page][role] > high)
+                return 0;
+        }
+    }
+    return 1;
+}
+
+static void settings_capture(boaro_settings_t *saved)
+{
+    if (voice.mode == BOARO_VARIABLE)
+        copy_page_values(voice.variable_values, voice.page_values);
+    saved->magic = BOARO_SETTINGS_MAGIC;
+    saved->version = BOARO_SETTINGS_VERSION;
+    saved->mode = voice.mode;
+    saved->reserved = 0;
+    copy_page_values(saved->variable_values, voice.variable_values);
+    /* Big Filter is a global performance control, not part of the saved
+     * Variable patch. Keep it out of the record even though it shares the
+     * page-value matrix internally. */
+    saved->variable_values[BOARO_PAGE_FILTER][1] = BOARO_DEFAULT_BIG_FILTER;
+}
+
+static void settings_save(void)
+{
+    boaro_settings_t saved;
+    settings_capture(&saved);
+    (void)plat_store_save(OBJ_SETTINGS, &saved, sizeof saved);
+}
+
+static void settings_load(void)
+{
+    boaro_settings_t saved;
+    if (plat_store_load(OBJ_SETTINGS, &saved, sizeof saved) != (int)sizeof saved
+        || !settings_valid(&saved))
+        return;
+    voice.mode = saved.mode;
+    copy_page_values(voice.variable_values, saved.variable_values);
+    if (voice.mode == BOARO_VARIABLE)
+        copy_page_values(voice.page_values, voice.variable_values);
+    else
+        copy_page_values(voice.page_values, preset_values[voice.mode]);
+    voice.page_values[BOARO_PAGE_FILTER][1] = BOARO_DEFAULT_BIG_FILTER;
+    voice.page = voice.mode == BOARO_VARIABLE ? BOARO_PAGE_PITCH : BOARO_PAGE_FILTER;
+}
+
 static uint32_t glide_time_samples(void)
 {
     uint32_t control = (uint32_t)boaro_clamp(
@@ -307,6 +375,14 @@ static void recall_mode(uint8_t mode)
     set_pitch_target(0);
 }
 
+static void select_mode(uint8_t mode)
+{
+    recall_mode(mode);
+    /* Preset changes are the deliberate persistence boundary. Ordinary
+     * encoder movement never writes flash. */
+    settings_save();
+}
+
 static void cycle_mode(int direction)
 {
     int next = (int)voice.mode + direction;
@@ -314,7 +390,7 @@ static void cycle_mode(int direction)
         next = BOARO_BASS;
     else if (next > BOARO_BASS)
         next = BOARO_VARIABLE;
-    recall_mode((uint8_t)next);
+    select_mode((uint8_t)next);
 }
 
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
@@ -602,7 +678,7 @@ static void drain_buttons(void)
         if (voice.mode == BOARO_VARIABLE)
             voice.page ^= 1u;
         else
-            recall_mode(BOARO_VARIABLE);
+            select_mode(BOARO_VARIABLE);
     }
     if ((pressed & (1u << B_FX)) && !page_chord && !voice.developer_ui)
         voice.product_screen = (voice.product_screen + 1u) % 3u;
@@ -696,6 +772,7 @@ void app_init(void)
     voice.mode = BOARO_VARIABLE;
     copy_page_values(voice.page_values, preset_values[BOARO_VARIABLE]);
     copy_page_values(voice.variable_values, voice.page_values);
+    settings_load();
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
     for (uint32_t point = 0; point < BOARO_WAVEFORM_POINTS; ++point)

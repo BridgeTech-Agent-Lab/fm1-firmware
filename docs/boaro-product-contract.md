@@ -13,6 +13,15 @@ values are bounded to 128 positions, with bipolar controls using -64…63 and
 ordinary parameter controls using 0…127 before DSP mapping. The fixed preset
 states are deliberately provisional and still require final acoustic tuning.
 
+Preset persistence is deliberately tied to preset changes. When OCT-/OCT+
+selects a different mode, BoarO stores the newly selected preset and the
+current Variable working values in FM-1 persistent storage. On the next
+power-up those values are restored and Big Filter starts fully open at `127`.
+Ordinary encoder movement does not write flash; therefore edits made after the
+last preset change are lost if the unit is powered off before another preset is
+selected. Big Filter, Glide, Decay, and the performance octave remain
+transient performance state.
+
 Tune and Beat now have their documented pitch roles: Tune applies a shared
 ±1.5-semitone offset to both oscillators, while Beat applies ±2% fine tuning to
 Oscillator B. Host assertions cover both controls before hardware listening.
