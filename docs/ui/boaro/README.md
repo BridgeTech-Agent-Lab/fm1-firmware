@@ -17,6 +17,11 @@ The word `PRESET` in the conceptual drawing represents the preset-name area;
 the final UI should display only the active name: `VARIABLE`, `TORO`, `TUBA`,
 or `BASS`, without a separate `PRESET` label.
 
+The detailed visual direction is recorded in
+[`boaro-visual-style-reference.md`](boaro-visual-style-reference.md). The
+Behringer Toro front panel is used as a composition and era reference, not as
+artwork to reproduce.
+
 ## Visual direction
 
 BoarO uses white on matte black, with gray borders, secondary labels, and
