@@ -1014,7 +1014,7 @@ static void draw_product_screen_filter(void)
 
 static void draw_product_ui(void)
 {
-    cv_begin(240, 135, C_BLACK);
+    cv_begin(240, 240, C_BLACK);
     if (voice.product_screen == 1u)
         draw_product_screen_volume();
     else if (voice.product_screen == 2u)
@@ -1032,7 +1032,7 @@ static void draw_developer_ui(void)
     uint32_t master = plat_master() * 100u / 4096u;
     const char *const *encoder_name = voice.page == BOARO_PAGE_PITCH ? page1_name : page2_name;
 
-    cv_begin(240, 135, C_BLACK);
+    cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, boaro_build_id, C_HI);
     if (voice.developer_ui)
         cv_text(208, 8, &FONT_XS, "DEV", C_HI);
@@ -1069,32 +1069,32 @@ static void draw_developer_ui(void)
     if (voice.held_count) {
         draw_keyboard();
     } else {
-        cv_text(8, 102, &FONT_XS, "EA", C_GRAY);
+        cv_text(8, 140, &FONT_XS, "EA", C_GRAY);
         boaro_int_text(envelope_level(voice.envelope), value);
-        cv_text(24, 102, &FONT_XS, value, C_HI);
-        cv_text(58, 102, &FONT_XS, "EB", C_GRAY);
+        cv_text(24, 140, &FONT_XS, value, C_HI);
+        cv_text(58, 140, &FONT_XS, "EB", C_GRAY);
         boaro_int_text(envelope_level(voice.envelope_b), value);
-        cv_text(74, 102, &FONT_XS, value, C_HI);
-        cv_text(108, 102, &FONT_XS, "STAGE", C_GRAY);
-        cv_text(148, 102, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
+        cv_text(74, 140, &FONT_XS, value, C_HI);
+        cv_text(108, 140, &FONT_XS, "STAGE", C_GRAY);
+        cv_text(148, 140, &FONT_XS, envelope_stage_name[voice.envelope_stage], C_HI);
     }
 
-    cv_text(8, 104, &FONT_XS, "FQ", C_GRAY);
+    cv_text(8, 162, &FONT_XS, "FQ", C_GRAY);
     boaro_int_text((int32_t)voice.debug_filter_q16, value);
-    cv_text(24, 104, &FONT_XS, value, C_HI);
-    cv_text(76, 104, &FONT_XS, "FB", C_GRAY);
+    cv_text(24, 162, &FONT_XS, value, C_HI);
+    cv_text(76, 162, &FONT_XS, "FB", C_GRAY);
     boaro_int_text((int32_t)voice.debug_filter_feedback_q16, value);
-    cv_text(92, 104, &FONT_XS, value, C_HI);
-    cv_text(154, 104, &FONT_XS, "FE", C_GRAY);
+    cv_text(92, 162, &FONT_XS, value, C_HI);
+    cv_text(154, 162, &FONT_XS, "FE", C_GRAY);
     boaro_int_text((int32_t)(voice.debug_filter_envelope >> 9), value);
-    cv_text(170, 104, &FONT_XS, value, C_HI);
+    cv_text(170, 162, &FONT_XS, value, C_HI);
 
-    cv_text(8, 119, &FONT_XS, "FO", C_GRAY);
+    cv_text(8, 184, &FONT_XS, "FO", C_GRAY);
     boaro_int_text((int32_t)voice.debug_filter_output_peak, value);
-    cv_text(24, 119, &FONT_XS, value, C_HI);
-    cv_text(92, 119, &FONT_XS, "AO", C_GRAY);
+    cv_text(24, 184, &FONT_XS, value, C_HI);
+    cv_text(92, 184, &FONT_XS, "AO", C_GRAY);
     boaro_int_text((int32_t)voice.debug_audio_output_peak, value);
-    cv_text(108, 119, &FONT_XS, value, C_HI);
+    cv_text(108, 184, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
