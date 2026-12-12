@@ -451,6 +451,8 @@ jobs:
           grep -Fq 'debug_filter_envelope' boaro/app.c
           grep -Fq 'debug_filter_output_peak' boaro/app.c
           grep -Fq 'debug_audio_output_peak' boaro/app.c
+          grep -Fq 'BOARO_OUTPUT_SHIFT' boaro/app.c
+          grep -Fq 'boaro_output_sample' boaro/app.c
           grep -Fq 'filter_manual_q16' boaro/app.c
           grep -Fq 'filter_feedback_q16' boaro/app.c
           grep -Fq 'filter_ladder_shape' boaro/app.c
@@ -554,6 +556,8 @@ jobs:
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"
+              "boaro_output_render_scale_calibrated true\n"
+              "boaro_output_24bit_safety_ceiling true\n"
               "boaro_filter_cutoff_headroom_model true\n"
               "boaro_filter_resonance_model true\n"
               "boaro_ladder_feedback_model true\n"

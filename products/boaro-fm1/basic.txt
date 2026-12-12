@@ -8,6 +8,7 @@ expect env_stage 2
 expect env_a 127
 expect env_b 127
 expect filter_env >0
+expect output_peak >500000
 wav boaro-native.wav
 wait 200
 wavstop

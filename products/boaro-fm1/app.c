@@ -72,6 +72,12 @@ enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * 
 enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
+/* fm1-base app_render() samples use a signed 24-bit render range. The
+ * filtered BoarO signal is kept in a smaller internal range, so the final
+ * master stage restores the eight-bit fractional headroom before handing it
+ * to the platform. Keep one bit of margin below signed 24-bit full scale. */
+enum { BOARO_OUTPUT_SHIFT = 4, BOARO_OUTPUT_INTERMEDIATE_MAX = 524287,
+       BOARO_OUTPUT_MAX = 8388607 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = BOARO_BUILD_LABEL;
@@ -127,6 +133,18 @@ static uint32_t note_phase_increment(int note)
 static int32_t boaro_clamp(int32_t value, int32_t low, int32_t high)
 {
     return value < low ? low : value > high ? high : value;
+}
+
+static int32_t boaro_output_sample(int32_t filtered, uint32_t master)
+{
+    int32_t sample = (filtered * (int32_t)master) >> 8;
+
+    /* Bound before restoring the render-scale bits so an unstable resonance
+     * cannot wrap the embedded 32-bit output arithmetic. */
+    sample = boaro_clamp(sample, -BOARO_OUTPUT_INTERMEDIATE_MAX,
+                         BOARO_OUTPUT_INTERMEDIATE_MAX);
+    sample <<= BOARO_OUTPUT_SHIFT;
+    return boaro_clamp(sample, -BOARO_OUTPUT_MAX, BOARO_OUTPUT_MAX);
 }
 
 static void copy_page_values(int32_t destination[2][NE], const int32_t source[2][NE])
@@ -894,7 +912,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 filter_output_peak = peak;
         }
         int32_t sample = voice.filter_state[3];
-        sample = (sample * (int32_t)master) >> 8;
+        sample = boaro_output_sample(sample, master);
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);
         if (++voice.waveform_divider >= 32u) {
