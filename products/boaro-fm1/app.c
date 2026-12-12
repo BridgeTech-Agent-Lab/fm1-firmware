@@ -860,6 +860,48 @@ static void boaro_int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static void boaro_q16_text(int32_t value, char *out)
+{
+    char whole_text[12];
+    uint32_t magnitude = value < 0
+        ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+    uint32_t whole = magnitude / 65536u;
+    uint32_t hundredths = ((magnitude % 65536u) * 100u + 32768u) / 65536u;
+    char *cursor = out;
+
+    if (hundredths >= 100u) {
+        ++whole;
+        hundredths = 0;
+    }
+    if (value < 0)
+        *cursor++ = '-';
+    boaro_int_text((int32_t)whole, whole_text);
+    for (uint32_t i = 0; whole_text[i]; ++i)
+        *cursor++ = whole_text[i];
+    *cursor++ = '.';
+    *cursor++ = (char)('0' + hundredths / 10u);
+    *cursor++ = (char)('0' + hundredths % 10u);
+    *cursor = 0;
+}
+
+static void draw_developer_precision(void)
+{
+    char value[16];
+    int32_t tune_cents = (tune_interval_q16() * 1200) / 65536;
+
+    cv_text(8, 206, &FONT_XS, "TUNE c", C_GRAY);
+    boaro_int_text(tune_cents, value);
+    cv_text(8, 218, &FONT_XS, value, C_HI);
+
+    cv_text(80, 206, &FONT_XS, "BEAT bp", C_GRAY);
+    boaro_int_text(beat_basis_points(), value);
+    cv_text(80, 218, &FONT_XS, value, C_HI);
+
+    cv_text(160, 206, &FONT_XS, "B FREQ st", C_GRAY);
+    boaro_q16_text(b_interval_q16(), value);
+    cv_text(160, 218, &FONT_XS, value, C_HI);
+}
+
 static int envelope_level(uint32_t value)
 {
     return (int)(value >> 17);
@@ -1819,6 +1861,7 @@ static void draw_developer_ui(void)
     cv_text(92, 184, &FONT_XS, "AO", C_GRAY);
     boaro_int_text((int32_t)voice.debug_audio_output_peak, value);
     cv_text(108, 184, &FONT_XS, value, C_HI);
+    draw_developer_precision();
     cv_blit(0, 0);
 }
 

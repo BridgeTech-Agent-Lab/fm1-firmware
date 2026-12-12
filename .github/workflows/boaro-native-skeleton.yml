@@ -460,6 +460,10 @@ jobs:
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
           grep -Fq 'boaro_build_id = BOARO_BUILD_LABEL' boaro/app.c
           grep -Fq '#define BOARO_BUILD_ID "g' boaro/build_id.h
+          grep -Fq 'draw_developer_precision' boaro/app.c
+          grep -Fq '"TUNE c"' boaro/app.c
+          grep -Fq '"BEAT bp"' boaro/app.c
+          grep -Fq '"B FREQ st"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'cycle_mode' boaro/app.c
