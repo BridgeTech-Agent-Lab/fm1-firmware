@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install BoarO v1.0.0 on a compatible M-VAVE FM-1.">
+  <title>Install BoarO v1.0.0</title>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Primary navigation">
+      <a href="./">BoarO</a>
+      <a href="#install">Install</a>
+      <a href="#compatibility">Compatibility</a>
+      <a href="#recovery">Recovery</a>
+      <a href="#credits">Credits</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <header class="page-header">
+      <p>BoarO for M-VAVE FM-1</p>
+      <h1>Install BoarO v1.0.0</h1>
+      <p>Release identity: <code>BOARO R72</code></p>
+      <p>
+        A low-register instrument with two oscillators, a shared resonant
+        low-pass filter, presets, glide, and a dedicated performance UI.
+      </p>
+    </header>
+
+    <section id="status" aria-labelledby="status-heading">
+      <h2 id="status-heading">Before you begin</h2>
+      <p>
+        BoarO is community firmware for the M-VAVE FM-1. Installation changes
+        the application firmware on your instrument. Read this page before
+        connecting or writing anything.
+      </p>
+      <ul>
+        <li>Make and verify a full-flash backup before installing.</li>
+        <li>Keep the FM-1 on stable power and do not interrupt a write.</li>
+        <li>Do not install or replace a bootloader for BoarO.</li>
+        <li>Use the application-only write path in M-Flasher.</li>
+        <li>Stop if the device identity, flash ID, or write range is unexpected.</li>
+      </ul>
+    </section>
+
+    <section id="requirements" aria-labelledby="requirements-heading">
+      <h2 id="requirements-heading">What you need</h2>
+      <ul>
+        <li>An M-VAVE FM-1 matching the compatibility information below.</li>
+        <li>A computer with M-Flasher installed.</li>
+        <li>A USB data cable, not a charge-only cable.</li>
+        <li>Stable power for both the computer and FM-1.</li>
+        <li>A safe place to store the verified full-flash backup.</li>
+      </ul>
+    </section>
+
+    <section id="downloads" aria-labelledby="downloads-heading">
+      <h2 id="downloads-heading">Release files</h2>
+      <p>
+        Download the files from the signed release record, then verify the
+        firmware checksum before opening M-Flasher.
+      </p>
+      <ul>
+        <li>
+          <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.0/boaro-usb.fwsc">
+            boaro-usb.fwsc
+          </a>
+          — the firmware package.
+        </li>
+        <li>
+          <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.0/firmware.json">
+            firmware.json
+          </a>
+          — package identity and hardware metadata.
+        </li>
+        <li>
+          <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.0/SHA256SUMS">
+            SHA256SUMS
+          </a>
+          — checksums for the package and manifest.
+        </li>
+        <li>
+          <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/boaro-v1.0.0">
+            BoarO v1.0.0 release page
+          </a>
+          — release notes and complete provenance.
+        </li>
+      </ul>
+      <p>
+        Expected package SHA-256:
+        <code>f1c84457e8ad1ea3e38139678429a7d253e5c06af6ede8bd42ac15f5ded9a211</code>
+      </p>
+    </section>
+
+    <section id="compatibility" aria-labelledby="compatibility-heading">
+      <h2 id="compatibility-heading">Compatibility</h2>
+      <p>
+        The release package declares support for FM-1 flash IDs
+        <code>0x856014</code> and <code>0xB36014</code>. The identified test unit
+        with flash ID <code>0x856014</code> has been successfully tested with
+        BoarO, including the R72 Screen 3 VCF/ALGORITHM feature.
+      </p>
+      <p>
+        The <code>0xB36014</code> variant has not received the same complete
+        hardware validation. Treat it as a separate validation case and do not
+        assume that success on one flash variant proves the other.
+      </p>
+      <p>
+        BoarO was developed against the verified stock FM-1 V16 / FM-1_016
+        installation. This page does not install m-bootloader and does not
+        replace the stock bootloader.
+      </p>
+    </section>
+
+    <section id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Install with M-Flasher</h2>
+      <ol>
+        <li>
+          Back up the complete FM-1 flash and confirm that the backup can be
+          read. Keep the backup separate from the release download.
+        </li>
+        <li>
+          Verify <code>boaro-usb.fwsc</code> against the SHA-256 value above.
+        </li>
+        <li>
+          Connect the FM-1 with a USB data cable and open M-Flasher.
+        </li>
+        <li>
+          Select <code>boaro-usb.fwsc</code> and inspect the preflight screen.
+          Confirm the FM-1 model and flash ID.
+        </li>
+        <li>
+          Confirm that M-Flasher will write the application region only. Do not
+          select a bootloader, factory region, or erase-all operation.
+        </li>
+        <li>
+          Start the write and wait for the complete verification report. Do not
+          remove the cable or switch off the FM-1 while it is writing.
+        </li>
+        <li>
+          Power-cycle the FM-1 after M-Flasher reports a successful verified
+          write. The splash screen should identify the release as
+          <code>VERSION: 1.0</code>.
+        </li>
+      </ol>
+      <p>
+        This release page documents the verified M-Flasher procedure. A
+        BoarO-specific browser Web MIDI writer will be added only after its
+        package, write-range, and recovery behavior have been independently
+        validated.
+      </p>
+    </section>
+
+    <section id="verify" aria-labelledby="verify-heading">
+      <h2 id="verify-heading">After installation</h2>
+      <ul>
+        <li>Confirm the splash shows <code>VERSION: 1.0</code>.</li>
+        <li>Play the keybed and confirm that the instrument produces sound.</li>
+        <li>Cycle the Variable, Toro, Tuba, and Bass presets.</li>
+        <li>Check the three Product UI screens with <code>FX</code>.</li>
+        <li>On Screen 3, confirm ALGORITHM changes the VCF indicator and shared Big Filter response.</li>
+        <li>Confirm the FM-1 still enters its normal recovery/update mode.</li>
+      </ul>
+    </section>
+
+    <section id="recovery" aria-labelledby="recovery-heading">
+      <h2 id="recovery-heading">If something goes wrong</h2>
+      <p>
+        Do not keep retrying writes blindly. Disconnect only when the flasher
+        has stopped communicating, then use the verified full-flash backup and
+        the approved M-Flasher recovery procedure for this FM-1.
+      </p>
+      <ol>
+        <li>Enter the FM-1's recovery/update mode as instructed by M-Flasher.</li>
+        <li>Restore the verified stock or known-good full-flash image.</li>
+        <li>Verify the readback and confirm that the stock firmware boots.</li>
+      </ol>
+      <p>
+        Keep a copy of the official FM-1_016 stock package and the unit-specific
+        backup before attempting another BoarO installation. Do not erase or
+        overwrite the only recovery copy.
+      </p>
+    </section>
+
+    <section id="browser-installer" aria-labelledby="browser-installer-heading">
+      <h2 id="browser-installer-heading">Browser installation</h2>
+      <p>
+        A browser-native installer is planned for a later revision. This first
+        page intentionally provides the verified package and M-Flasher path
+        rather than exposing an unvalidated Web MIDI writer.
+      </p>
+    </section>
+
+    <section id="credits" aria-labelledby="credits-heading">
+      <h2 id="credits-heading">Credits and notices</h2>
+      <p>BoarO by Haze Anderson, with development assistance by OpenAI Codex.</p>
+      <p>
+        BoarO is built on the open FM-1 platform foundation
+        <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a> by
+        Charles Vestal and contributors. The applicable foundation and
+        third-party notices are preserved in the
+        <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/blob/main/THIRD_PARTY_NOTICES.md">
+          source repository
+        </a>.
+      </p>
+      <p>
+        BoarO source and release metadata are distributed under the
+        <a href="https://www.mozilla.org/en-US/MPL/2.0/">MPL-2.0</a>, with
+        additional component terms described in the repository notices.
+        M-VAVE and FM-1 are trademarks of their respective owners. BoarO is an
+        independent community project and is not affiliated with or endorsed
+        by M-VAVE.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      BoarO v1.0.0 · <a href="https://github.com/BridgeTech-Agent-Lab/fm1-firmware">Source repository</a>
+    </p>
+  </footer>
+</body>
+</html>
