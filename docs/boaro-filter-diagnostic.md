@@ -86,6 +86,22 @@ R51 remaps the visible Emphasis encoder range `0–127` to an effective DSP
 range of `0–113`. The display continues to show the physical control value,
 but the feedback model stays below the currently observed aliasing boundary.
 
+## Fixed-preset Big Filter correction
+
+Fixed presets do not expose Cutoff, so their stored Cutoff value must not become
+an unchangeable lower bound for the global Big Filter. In Variable mode, the
+calibrated compound Cutoff/Big Filter behavior remains unchanged. In Toro, Tuba,
+and Bass, the Big Filter now scales the preset's existing baseline opening:
+
+- Big Filter `127` preserves the previous preset voicing.
+- Big Filter `0` reaches the modeled near-closed minimum.
+- Intermediate values provide a meaningful monotonic sweep.
+
+The host fixture `fixed-filter-diagnostic.txt` exercises all three fixed modes
+at closed, midpoint, and open Big Filter positions and compares the resulting
+audio captures. This is a host regression and does not by itself establish
+hardware fidelity.
+
 ## R52 shared-filter topology experiment
 
 R52 replaces the two parallel nonlinear filter paths with one shared

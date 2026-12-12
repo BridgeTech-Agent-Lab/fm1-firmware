@@ -130,6 +130,61 @@ jobs:
           test -s boaro/build/host/boaro-filter-mix-center.wav
           test -s boaro/build/host/boaro-filter-mix-b.wav
 
+          cp ../project/products/boaro-fm1/fixed-filter-diagnostic.txt boaro/tests/fixed-filter-diagnostic.txt
+          "$host_bin" boaro/tests/fixed-filter-diagnostic.txt boaro/build/host
+          for name in \
+            boaro-fixed-toro-big-closed.wav boaro-fixed-toro-big-mid.wav boaro-fixed-toro-big-open.wav \
+            boaro-fixed-tuba-big-closed.wav boaro-fixed-tuba-big-mid.wav boaro-fixed-tuba-big-open.wav \
+            boaro-fixed-bass-big-closed.wav boaro-fixed-bass-big-mid.wav boaro-fixed-bass-big-open.wav; do
+            test -s "boaro/build/host/$name"
+          done
+
+          python3 - <<'PY'
+          import array
+          import math
+          import wave
+          from pathlib import Path
+
+          root = Path("boaro/build/host")
+
+          def read_mono(name):
+              with wave.open(str(root / name), "rb") as stream:
+                  assert stream.getnchannels() == 2, name
+                  assert stream.getsampwidth() == 2, name
+                  frames = stream.readframes(stream.getnframes())
+              samples = array.array("h")
+              samples.frombytes(frames)
+              mono = samples[::2]
+              assert mono and max(abs(value) for value in mono) > 0, name
+              return mono
+
+          def rms(samples):
+              return math.sqrt(sum(value * value for value in samples) / len(samples))
+
+          def mad(left, right):
+              shared = min(len(left), len(right))
+              return sum(abs(a - b) for a, b in zip(left[:shared], right[:shared])) / shared
+
+          evidence = ["fixed_preset_big_filter_macro true"]
+          for preset in ("toro", "tuba", "bass"):
+              closed = read_mono(f"boaro-fixed-{preset}-big-closed.wav")
+              middle = read_mono(f"boaro-fixed-{preset}-big-mid.wav")
+              opened = read_mono(f"boaro-fixed-{preset}-big-open.wav")
+              closed_open = mad(closed, opened)
+              middle_open = mad(middle, opened)
+              assert closed_open > 1.0, (preset, closed_open)
+              assert middle_open > 1.0, (preset, middle_open)
+              evidence += [
+                  f"{preset}_closed_rms {rms(closed):.3f}",
+                  f"{preset}_mid_rms {rms(middle):.3f}",
+                  f"{preset}_open_rms {rms(opened):.3f}",
+                  f"{preset}_closed_open_mean_absolute_difference {closed_open:.3f}",
+                  f"{preset}_mid_open_mean_absolute_difference {middle_open:.3f}",
+              ]
+          Path("boaro-fixed-filter-evidence.txt").write_text("\n".join(evidence) + "\n")
+          print(Path("boaro-fixed-filter-evidence.txt").read_text())
+          PY
+
           python3 - <<'PY'
           import array
           import math
@@ -383,6 +438,7 @@ jobs:
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
+              "boaro_fixed_preset_big_filter_macro true\n"
               "boaro_visible_build_id_r70 true\n"
               "boaro_splash_screen true\n"
               "boaro_credits_page true\n"
@@ -439,3 +495,13 @@ jobs:
             fm1-base/boaro/build/host/boaro-product-screen-3.png
             fm1-base/boaro-envelope-routing-evidence.txt
             fm1-base/boaro-filter-diagnostic-evidence.txt
+            fm1-base/boaro-fixed-filter-evidence.txt
+            fm1-base/boaro/build/host/boaro-fixed-toro-big-closed.wav
+            fm1-base/boaro/build/host/boaro-fixed-toro-big-mid.wav
+            fm1-base/boaro/build/host/boaro-fixed-toro-big-open.wav
+            fm1-base/boaro/build/host/boaro-fixed-tuba-big-closed.wav
+            fm1-base/boaro/build/host/boaro-fixed-tuba-big-mid.wav
+            fm1-base/boaro/build/host/boaro-fixed-tuba-big-open.wav
+            fm1-base/boaro/build/host/boaro-fixed-bass-big-closed.wav
+            fm1-base/boaro/build/host/boaro-fixed-bass-big-mid.wav
+            fm1-base/boaro/build/host/boaro-fixed-bass-big-open.wav

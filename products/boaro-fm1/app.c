@@ -351,11 +351,12 @@ static void filter_parameters(uint32_t *attack_step, uint32_t *decay_step,
     *contour_amount = amount * 65535u / 127u;
 }
 
-/* Cutoff and Big Filter are two controls for one VCF cutoff path. Cutoff
- * establishes the main opening; Big Filter can use only the remaining
- * headroom, and contributes at most half of the full-open range. This models
- * the owner's TORO observation that Big Filter has no audible range at
- * Cutoff=127, while Cutoff=0/Big Filter=127 is roughly half open. */
+/* Cutoff and Big Filter are two controls for one VCF cutoff path. Variable
+ * mode preserves the calibrated hardware interaction: Cutoff establishes the
+ * main opening, while Big Filter uses at most half of the remaining headroom.
+ * Fixed presets hide Cutoff, so Big Filter becomes a macro over the preset's
+ * baseline opening. At Big Filter=127 that baseline is unchanged; at zero it
+ * reaches the small non-zero minimum used by the hardware model. */
 static uint32_t filter_manual_q16(void)
 {
     uint32_t cutoff = (uint32_t)boaro_clamp(
@@ -364,8 +365,17 @@ static uint32_t filter_manual_q16(void)
         voice.page_values[BOARO_PAGE_FILTER][1], 0, 127);
     uint32_t cutoff_q16 = cutoff * 65535u / 127u;
     uint32_t big_filter_q16 = big_filter * 65535u / 127u;
-    uint32_t openness = cutoff_q16
+    uint32_t variable_openness = cutoff_q16
         + (((65535u - cutoff_q16) * big_filter_q16) >> 17);
+    uint32_t openness = variable_openness;
+
+    if (voice.mode != BOARO_VARIABLE) {
+        uint32_t fixed_baseline = cutoff_q16
+            + ((65535u - cutoff_q16) >> 1);
+        openness = big_filter >= 127u
+            ? fixed_baseline
+            : (fixed_baseline * big_filter_q16) >> 16;
+    }
     uint32_t span = 32768u - 512u;
 
     return 512u + (openness * span + 32767u) / 65536u;
