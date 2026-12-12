@@ -25,8 +25,8 @@ Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
 and slider positions, button state, range state, active-note information, and
-a low-rate filtered-output waveform trace on Screen 1 and a live estimated VCF
-response curve on Screen 3.
+a low-rate filtered-output waveform trace on Screen 1, a live volume-envelope
+curve on Screen 2, and a live estimated VCF response curve on Screen 3.
 The raster source PNGs and deterministic C-header generator live in `ui/` and
 `tools/generate_boaro_ui_assets.py` respectively.
 The candidate remains host-build-only until its artifact is reviewed and

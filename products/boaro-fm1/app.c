@@ -49,6 +49,7 @@ typedef struct {
     uint8_t waveform_write;
     uint8_t waveform_divider;
     uint32_t waveform_serial;
+    uint32_t envelope_serial;
     uint32_t filter_serial;
 } BoaroOscillator;
 
@@ -666,6 +667,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     set_pitch_target(0);
     envelope_parameters(&attack_step, &sustain_level, &decay_step);
     filter_parameters(&filter_attack_step, &filter_decay_step, &filter_contour_amount);
+    uint32_t envelope_before = voice.envelope;
+    uint8_t envelope_stage_before = voice.envelope_stage;
     uint32_t filter_envelope_before = voice.filter_envelope;
 
     mix_raw = boaro_clamp(voice.page_values[BOARO_PAGE_FILTER][2], -64, 63);
@@ -782,6 +785,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
     }
+    if (voice.envelope != envelope_before
+        || voice.envelope_stage != envelope_stage_before)
+        ++voice.envelope_serial;
     if (voice.filter_envelope != filter_envelope_before)
         ++voice.filter_serial;
     voice.debug_filter_output_peak = filter_output_peak;
@@ -1177,14 +1183,48 @@ static void draw_product_raster_knob(int32_t x, int32_t y, int32_t value,
 
 static void draw_product_raster_buttons(void)
 {
+    static const uint8_t range_glyphs[][5] = {
+        {7u, 5u, 6u, 5u, 5u}, /* R */
+        {2u, 5u, 7u, 5u, 5u}, /* A */
+        {5u, 7u, 7u, 7u, 5u}, /* N */
+        {7u, 4u, 5u, 5u, 7u}, /* G */
+        {7u, 4u, 6u, 4u, 7u}, /* E */
+        {0u, 2u, 0u, 2u, 0u}, /* : */
+        {0u, 0u, 0u, 0u, 0u}, /* space */
+        {5u, 5u, 7u, 5u, 5u}, /* H */
+        {7u, 2u, 2u, 2u, 7u}, /* I */
+        {4u, 4u, 4u, 4u, 7u}, /* L */
+        {7u, 5u, 5u, 5u, 7u}, /* O */
+    };
+    const char *range = voice.performance_octave ? "RANGE: HI" : "RANGE: LO";
+
     cv_rect(11, 105, 47, 3, voice.glide ? boaro_ui_colors[6] : boaro_ui_colors[2]);
     cv_rect(66, 105, 47, 3, voice.decay ? boaro_ui_colors[6] : boaro_ui_colors[2]);
     cv_rect(121, 105, 47, 3,
             voice.performance_octave ? boaro_ui_colors[6] : boaro_ui_colors[2]);
     cv_rect(174, 103, 55, 18, boaro_ui_colors[3]);
     cv_rect(175, 104, 53, 16, boaro_ui_colors[2]);
-    cv_text(184, 108, &FONT_T,
-            voice.performance_octave ? "RANGE: HI" : "RANGE: LO", boaro_ui_colors[8]);
+    for (uint32_t character = 0; character < 9u; ++character) {
+        uint32_t glyph;
+        switch (range[character]) {
+        case 'R': glyph = 0u; break;
+        case 'A': glyph = 1u; break;
+        case 'N': glyph = 2u; break;
+        case 'G': glyph = 3u; break;
+        case 'E': glyph = 4u; break;
+        case ':': glyph = 5u; break;
+        case 'H': glyph = 7u; break;
+        case 'I': glyph = 8u; break;
+        case 'L': glyph = 9u; break;
+        case 'O': glyph = 10u; break;
+        default: glyph = 6u; break;
+        }
+        for (uint32_t row = 0; row < 5u; ++row)
+            for (uint32_t column = 0; column < 3u; ++column)
+                if (range_glyphs[glyph][row] & (1u << (2u - column)))
+                    cv_rect(184 + (int32_t)character * 4 + (int32_t)column,
+                            109 + (int32_t)row, 1, 1, boaro_ui_colors[8]);
+    }
 }
 
 static void draw_product_raster_header(uint32_t screen)
@@ -1284,6 +1324,71 @@ static void draw_product_raster_waveform(void)
     }
 }
 
+static void draw_product_raster_volume_graph(void)
+{
+    uint32_t attack = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_PITCH][4], 0, 127);
+    uint32_t sustain = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_PITCH][5], 0, 127);
+    uint32_t decay = (uint32_t)boaro_clamp(
+        voice.page_values[BOARO_PAGE_PITCH][6], 0, 127);
+    uint32_t attack_span = 12u + attack * 28u / 127u;
+    uint32_t decay_span = 24u + decay * 76u / 127u;
+    uint32_t sustain_span;
+    uint32_t total_span = attack_span + decay_span;
+    int32_t last_x = 19;
+    int32_t last_y = 205;
+
+    if (total_span > 132u)
+        decay_span = 132u - attack_span;
+    sustain_span = 132u - attack_span - decay_span;
+
+    cv_rect(18, 164, 135, 42, boaro_ui_colors[2]);
+    cv_rect(19, 205, 132, 1, boaro_ui_colors[7]);
+    cv_rect(19, 164, 1, 42, boaro_ui_colors[7]);
+    for (uint32_t point = 0; point < 64u; ++point) {
+        uint32_t position = point * 132u / 63u;
+        uint32_t level;
+        if (position < attack_span) {
+            level = attack_span
+                ? sustain * position / attack_span : sustain;
+        } else if (position < attack_span + sustain_span) {
+            level = sustain;
+        } else {
+            uint32_t release_position = position - attack_span - sustain_span;
+            level = decay_span
+                ? sustain * (decay_span - release_position) / decay_span : 0u;
+        }
+        int32_t x = 19 + (int32_t)position;
+        int32_t y = 205 - (int32_t)(level * 39u / 127u);
+        if (point) {
+            int32_t left = last_x < x ? last_x : x;
+            int32_t top = last_y < y ? last_y : y;
+            int32_t width = x > last_x ? x - last_x : last_x - x;
+            int32_t height = y > last_y ? y - last_y : last_y - y;
+            cv_rect(left, top, width + 1, height + 1, boaro_ui_colors[5]);
+        }
+        last_x = x;
+        last_y = y;
+    }
+
+    {
+        uint32_t current = (uint32_t)envelope_level(voice.envelope);
+        int32_t marker_x = 19;
+        if (voice.envelope_stage == BOARO_ENV_ATTACK && sustain)
+            marker_x += (int32_t)(current * attack_span / sustain);
+        else if (voice.envelope_stage == BOARO_ENV_SUSTAIN)
+            marker_x += (int32_t)(attack_span + sustain_span / 2u);
+        else if (voice.envelope_stage == BOARO_ENV_DECAY_RELEASE && sustain)
+            marker_x += (int32_t)(attack_span + sustain_span
+                + (current * decay_span / sustain));
+        marker_x = boaro_clamp(marker_x, 19, 151);
+        int32_t marker_y = 205 - (int32_t)(current * 39u / 127u);
+        marker_y = boaro_clamp(marker_y, 166, 205);
+        cv_rect(marker_x - 1, marker_y - 1, 3, 3, boaro_ui_colors[6]);
+    }
+}
+
 static void draw_product_raster_filter_graph(void)
 {
     uint32_t attack_step, decay_step, contour_amount;
@@ -1345,19 +1450,23 @@ static void draw_product_raster_live(uint32_t screen)
     } else {
         static const int32_t volume_x[] = {30, 72, 120, 158, 196};
         static const int32_t filter_x[] = {24, 72, 120, 168, 216};
-        static const uint8_t bipolar[] = {1u, 1u, 0u, 0u, 0u};
+        static const uint8_t volume_bipolar[] = {1u, 1u, 0u, 0u, 0u};
         const int32_t *x = screen == 1u ? volume_x : filter_x;
-        for (uint32_t i = 0; i < 5u; ++i)
-            draw_product_raster_slider(x[i], product_value_for_screen(screen, i), bipolar[i],
+        for (uint32_t i = 0; i < 5u; ++i) {
+            int bipolar = screen == 1u ? volume_bipolar[i] : 0;
+            draw_product_raster_slider(x[i], product_value_for_screen(screen, i), bipolar,
                                        product_control_live(
                                            screen == 1u ? (i == 0u ? BOARO_PAGE_FILTER : BOARO_PAGE_PITCH) : BOARO_PAGE_FILTER,
                                            screen == 1u ? (i == 0u ? 2u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u)
                                                         : (i == 0u ? 0u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u))
                                            ? boaro_ui_colors[6] : boaro_ui_colors[7]);
+        }
         if (screen == 1u)
             draw_product_raster_note(178, 170, 40);
         if (screen == 1u)
             draw_product_raster_pedalboard(1u);
+        if (screen == 1u)
+            draw_product_raster_volume_graph();
         if (screen == 2u)
             draw_product_raster_filter_graph();
     }
@@ -1383,6 +1492,7 @@ static void draw_product_ui(void)
 {
     static uint32_t last_signature;
     static uint32_t last_waveform_serial;
+    static uint32_t last_envelope_serial;
     static uint32_t last_filter_serial;
     uint32_t signature = product_ui_signature();
 
@@ -1399,6 +1509,12 @@ static void draw_product_ui(void)
             last_filter_serial = voice.filter_serial;
             cv_blit(0, 0);
         }
+        if (voice.product_screen == 1u
+            && voice.envelope_serial != last_envelope_serial) {
+            draw_product_raster_volume_graph();
+            last_envelope_serial = voice.envelope_serial;
+            cv_blit(0, 0);
+        }
         return;
     }
     last_signature = signature;
@@ -1406,6 +1522,7 @@ static void draw_product_ui(void)
     draw_product_raster(voice.product_screen);
     draw_product_raster_live(voice.product_screen);
     last_waveform_serial = voice.waveform_serial;
+    last_envelope_serial = voice.envelope_serial;
     last_filter_serial = voice.filter_serial;
 
     cv_blit(0, 0);

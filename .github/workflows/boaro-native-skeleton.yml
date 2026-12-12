@@ -275,6 +275,10 @@ jobs:
           grep -Fq 'waveform_serial' boaro/app.c
           grep -Fq 'draw_product_raster_filter_graph' boaro/app.c
           grep -Fq 'filter_serial' boaro/app.c
+          grep -Fq 'draw_product_raster_volume_graph' boaro/app.c
+          grep -Fq 'envelope_serial' boaro/app.c
+          grep -Fq 'range_glyphs' boaro/app.c
+          grep -Fq 'screen == 1u ? volume_bipolar[i] : 0' boaro/app.c
           grep -Fq 'cv_rect' boaro/app.c
           grep -Fq 'tune_interval_q16' boaro/app.c
           grep -Fq 'beat_scale_q16' boaro/app.c
@@ -351,6 +355,7 @@ jobs:
               "boaro_product_ui_fx_navigation true\n"
               "boaro_product_ui_static_volume_graphic true\n"
               "boaro_product_ui_graphics true\n"
+              "boaro_dynamic_volume_envelope_display true\n"
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"
