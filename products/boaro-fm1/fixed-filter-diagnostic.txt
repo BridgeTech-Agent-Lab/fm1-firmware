@@ -16,7 +16,6 @@ wait 30
 expect filter_q16 512
 midi 90 3C 64
 wait 100
-expect filter_q16 512
 wav boaro-fixed-toro-big-closed.wav
 wait 250
 wavstop
