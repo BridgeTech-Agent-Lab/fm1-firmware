@@ -844,15 +844,42 @@ static void draw_product_arcade_knob(int32_t x, int32_t y, const char *label,
                                      int32_t value, int bipolar, int color)
 {
     int32_t position = product_slider_position(value, bipolar);
-    int32_t marker = x + 7 + position * 34 / 8;
+    static const int8_t marker_x[9] = {-11, -10, -7, -3, 0, 3, 7, 10, 11};
+    static const int8_t marker_y[9] = {6, 2, -2, -5, -6, -5, -2, 2, 6};
 
     draw_product_frame(x, y, 55, 43, color);
-    cv_rect(x + 7, y + 8, 41, 18, C_DIM);
-    cv_rect(x + 9, y + 10, 37, 14, C_BLACK);
-    cv_rect(x + 10, y + 28, 35, 2, C_DIM);
-    cv_rect(marker, y + 26, 3, 6, color);
-    cv_rect(x + 10, y + 33, 35, 1, color);
+    cv_rect(x + 9, y + 7, 37, 23, C_DIM);
+    cv_rect(x + 11, y + 9, 33, 19, C_BLACK);
+    cv_rect(x + 13, y + 11, 29, 15, C_DIM);
+    cv_rect(x + 15, y + 13, 25, 11, C_BLACK);
+    cv_rect(x + 25 + marker_x[position], y + 17 + marker_y[position], 3, 3, color);
+    cv_rect(x + 10, y + 32, 35, 1, color);
     cv_text(x + 4, y + 35, &FONT_XS, label, color);
+}
+
+static void draw_product_waveform(int32_t x, int32_t y, int32_t width,
+                                  int32_t height, int color)
+{
+    static const uint8_t trace[] = {5, 2, 8, 3, 7, 4, 6, 2, 8, 4, 6, 3};
+    const uint32_t trace_count = (uint32_t)(sizeof(trace) / sizeof(trace[0]));
+    int32_t inner_width = width - 4;
+    int32_t inner_height = height - 4;
+    int32_t last_x = x + 2;
+    int32_t last_y = y + 2 + inner_height - trace[0];
+
+    cv_rect(x, y, width, height, C_DIM);
+    cv_rect(x + 1, y + 1, width - 2, height - 2, C_BLACK);
+    for (uint32_t i = 1; i < trace_count; ++i) {
+        int32_t next_x = x + 2 + (int32_t)i * (inner_width - 1) / (int32_t)(trace_count - 1u);
+        int32_t next_y = y + 2 + inner_height - trace[i];
+        int32_t left = last_x < next_x ? last_x : next_x;
+        int32_t top = last_y < next_y ? last_y : next_y;
+        int32_t span_x = next_x > last_x ? next_x - last_x : last_x - next_x;
+        int32_t span_y = next_y > last_y ? next_y - last_y : last_y - next_y;
+        cv_rect(left, top, span_x + 1, span_y + 1, color);
+        last_x = next_x;
+        last_y = next_y;
+    }
 }
 
 static int product_control_live(uint32_t page, uint32_t role)
@@ -903,10 +930,11 @@ static void draw_product_header(uint32_t screen)
 {
     cv_rect(0, 0, 240, 18, C_DIM);
     cv_rect(1, 1, 238, 16, C_BLACK);
-    cv_text(7, 4, &FONT_XS, boaro_build_id, C_GRAY);
-    cv_text(77, 3, &FONT_B, mode_name[voice.mode], C_WHITE);
+    cv_text(7, 4, &FONT_XS, "BOARO", C_GRAY);
+    cv_text(73, 3, &FONT_XS, "PROGRAMMED PRESET", C_GRAY);
+    cv_text(86, 8, &FONT_B, mode_name[voice.mode], C_WHITE);
     for (uint32_t tab = 0; tab < 3u; ++tab)
-        cv_rect(168 + (int32_t)tab * 12, 13, 8, 2,
+        cv_rect(168 + (int32_t)tab * 12, 13, 4, 4,
                 tab == screen ? C_HI : C_DIM);
     cv_text(211, 5, &FONT_XS,
             screen == 0u ? "1/3" : screen == 1u ? "2/3" : "3/3", C_GRAY);
@@ -928,10 +956,12 @@ static void draw_product_screen_performance(void)
                              beat_live ? C_WHITE : C_DIM);
     draw_product_arcade_knob(181, 20, "FILTER", voice.page_values[BOARO_PAGE_FILTER][1], 0,
                              filter_live ? C_WHITE : C_DIM);
-    draw_product_frame(4, 67, 232, 37, glide_live ? C_WHITE : C_DIM);
-    cv_text(9, 71, &FONT_XS, "GLIDE", glide_live ? C_GRAY : C_DIM);
-    draw_product_led(220, 70, voice.glide);
-    draw_product_meter(9, 86, 222, voice.page_values[BOARO_PAGE_PITCH][2], 0,
+    cv_text(65, 63, &FONT_XS, "LOW REGISTER INSTRUMENT", C_GRAY);
+    draw_product_waveform(64, 67, 116, 12, C_GRAY);
+    draw_product_frame(64, 81, 116, 24, glide_live ? C_WHITE : C_DIM);
+    cv_text(69, 84, &FONT_XS, "GLIDE", glide_live ? C_GRAY : C_DIM);
+    draw_product_led(166, 83, voice.glide);
+    draw_product_meter(70, 94, 104, voice.page_values[BOARO_PAGE_PITCH][2], 0,
                        glide_live ? C_WHITE : C_DIM);
     draw_product_button(8, 109, 52, "GLIDE", voice.glide);
     draw_product_button(68, 109, 52, "DECAY", voice.decay);
