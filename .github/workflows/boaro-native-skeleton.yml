@@ -513,7 +513,7 @@ jobs:
           grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
           grep -Fq 'panic_all_notes' boaro/app.c
           grep -Fq 'press PLAY' boaro/tests/basic.txt
-          grep -Fq 'midi 93 3C 64' boaro/tests/basic.txt
+          grep -Fq 'midi 93 24 64' boaro/tests/basic.txt
           grep -Fq 'External MIDI is restricted' boaro/tests/basic.txt
           grep -Fq 'cycle_mode_steps' boaro/app.c
           grep -Fq 'accelerated_encoder_delta(EN_PRESET' boaro/app.c
