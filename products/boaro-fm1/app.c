@@ -1769,12 +1769,13 @@ static void draw_product_raster_vcf_control(int32_t value, int color)
     /* Replace the static mockup marker in the VCF response panel with the
      * live Big Filter value. The panel remains one shared VCF control path. */
     cv_rect(178, 194, 40, 14, boaro_ui_colors[2]);
-    cv_rect(178, 201, 40, 1, boaro_ui_colors[7]);
-    cv_rect(183, 196, 1, 10, boaro_ui_colors[7]);
-    cv_rect(193, 196, 1, 10, boaro_ui_colors[7]);
-    cv_rect(203, 196, 1, 10, boaro_ui_colors[7]);
-    cv_rect(213, 196, 1, 10, boaro_ui_colors[7]);
-    cv_rect(178 + position - 2, 194, 5, 14, color);
+    cv_rect(178, 190, 40, 14, boaro_ui_colors[2]);
+    cv_rect(178, 197, 40, 1, boaro_ui_colors[7]);
+    cv_rect(183, 192, 1, 10, boaro_ui_colors[7]);
+    cv_rect(193, 192, 1, 10, boaro_ui_colors[7]);
+    cv_rect(203, 192, 1, 10, boaro_ui_colors[7]);
+    cv_rect(213, 192, 1, 10, boaro_ui_colors[7]);
+    cv_rect(178 + position - 2, 190, 5, 14, color);
 }
 
 static void draw_product_raster_live(uint32_t screen)
