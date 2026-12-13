@@ -33,6 +33,7 @@ typedef struct {
     int note;
     int gate;
     uint8_t held[128];
+    uint8_t midi_held[128];
     uint32_t held_count;
     uint32_t touch_keys;
     int16_t touch_notes[NKEYS];
@@ -50,6 +51,8 @@ typedef struct {
     uint8_t performance_octave;
     uint8_t product_screen;
     uint8_t credits_page;
+    uint8_t midi_channel;
+    uint8_t midi_page;
     uint32_t led_buttons;
     uint32_t led_keys;
     uint16_t edit_hold_frames;
@@ -78,6 +81,8 @@ enum { BOARO_EDIT_HOLD_FRAMES = 90 };
 enum { BOARO_ENCODER_IDLE_RESET_FRAMES = 1 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
+enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
+       BOARO_DEFAULT_MIDI_CHANNEL = 0 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
  * filtered BoarO signal is kept in a smaller internal range, so the final
  * master stage restores the eight-bit fractional headroom before handing it
@@ -126,7 +131,7 @@ typedef struct {
     uint32_t magic;
     uint16_t version;
     uint8_t mode;
-    uint8_t reserved;
+    uint8_t midi_channel;
     int32_t variable_values[2][NE];
 } boaro_settings_t;
 
@@ -267,7 +272,8 @@ static int settings_valid(const boaro_settings_t *saved)
 {
     if (saved->magic != BOARO_SETTINGS_MAGIC
         || saved->version != BOARO_SETTINGS_VERSION
-        || saved->mode > BOARO_BASS)
+        || saved->mode > BOARO_BASS
+        || saved->midi_channel > BOARO_MIDI_CHANNEL_MAX)
         return 0;
     for (uint32_t page = 0; page < 2u; ++page) {
         for (uint32_t role = 0; role < NE; ++role) {
@@ -288,7 +294,7 @@ static void settings_capture(boaro_settings_t *saved)
     saved->magic = BOARO_SETTINGS_MAGIC;
     saved->version = BOARO_SETTINGS_VERSION;
     saved->mode = voice.mode;
-    saved->reserved = 0;
+    saved->midi_channel = voice.midi_channel;
     copy_page_values(saved->variable_values, voice.variable_values);
     /* Big Filter is a global performance control, not part of the saved
      * Variable patch. Keep it out of the record even though it shares the
@@ -310,6 +316,7 @@ static void settings_load(void)
         || !settings_valid(&saved))
         return;
     voice.mode = saved.mode;
+    voice.midi_channel = saved.midi_channel;
     copy_page_values(voice.variable_values, saved.variable_values);
     if (voice.mode == BOARO_VARIABLE)
         copy_page_values(voice.page_values, voice.variable_values);
@@ -623,19 +630,40 @@ static void note_event(int on, int note)
     }
 }
 
+static void release_midi_notes(void)
+{
+    for (uint32_t note = 0; note < 128u; ++note) {
+        if (voice.midi_held[note]) {
+            voice.midi_held[note] = 0;
+            note_event(0, (int)note);
+        }
+    }
+}
+
 static void drain_midi(void)
 {
     uint32_t packet;
     int port;
     while (plat_midi_in(&packet, &port)) {
         (void)port;
-        uint16_t status = (uint16_t)((packet >> 8) & 0xF0u);
+        uint16_t status_byte = (uint16_t)((packet >> 8) & 0xFFu);
+        uint16_t status = status_byte & 0xF0u;
+        uint16_t channel = status_byte & 0x0Fu;
         int note = (int)((packet >> 16) & 0x7Fu);
         int velocity = (int)((packet >> 24) & 0x7Fu);
-        if (status == 0x90u && velocity)
-            note_event(1, note);
-        else if (status == 0x80u || (status == 0x90u && !velocity))
-            note_event(0, note);
+        if (channel != voice.midi_channel)
+            continue;
+        if (status == 0x90u && velocity) {
+            if (!voice.midi_held[note]) {
+                note_event(1, note);
+                voice.midi_held[note] = 1;
+            }
+        } else if (status == 0x80u || (status == 0x90u && !velocity)) {
+            if (voice.midi_held[note]) {
+                voice.midi_held[note] = 0;
+                note_event(0, note);
+            }
+        }
     }
 }
 
@@ -678,11 +706,27 @@ static void drain_buttons(void)
         voice.edit_hold_triggered = 0;
     }
 
+    if (voice.midi_page) {
+        if (pressed & (1u << B_GLO)) {
+            voice.midi_page = 0;
+            voice.product_screen = 0;
+        }
+        voice.buttons = buttons;
+        return;
+    }
+
     if (voice.credits_page) {
         if (pressed & ((1u << B_FX) | (1u << B_OCTDN) | (1u << B_OCTUP))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
         }
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (!voice.developer_ui && (pressed & (1u << B_GLO))) {
+        voice.midi_page = 1;
+        voice.product_screen = 0;
         voice.buttons = buttons;
         return;
     }
@@ -739,7 +783,9 @@ static void boaro_update_lights(void)
     uint32_t bright_buttons = voice.buttons;
     uint32_t bright_keys = voice.touch_keys;
 
-    if (voice.credits_page) {
+    if (voice.midi_page) {
+        bright_buttons |= 1u << B_GLO;
+    } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
     } else {
         /* FX is BoarO's page selector in normal and Developer UI modes. */
@@ -820,6 +866,22 @@ static void drain_encoders(void)
 {
     if (voice.credits_page)
         return;
+    if (voice.midi_page) {
+        for (uint32_t role = 0; role < NE; ++role) {
+            int32_t delta = accelerated_encoder_delta(role, plat_enc((int)role));
+            if (role != EN_K1 || !delta)
+                continue;
+            int32_t next = boaro_clamp(
+                (int32_t)voice.midi_channel + delta,
+                BOARO_MIDI_CHANNEL_MIN, BOARO_MIDI_CHANNEL_MAX);
+            if (next != (int32_t)voice.midi_channel) {
+                release_midi_notes();
+                voice.midi_channel = (uint8_t)next;
+                settings_save();
+            }
+        }
+        return;
+    }
     for (uint32_t role = 0; role < NE; ++role) {
         uint32_t page = voice.page;
         uint32_t target_role = role;
@@ -882,6 +944,7 @@ static void drain_encoders(void)
 void app_init(void)
 {
     voice = (BoaroOscillator){0};
+    voice.midi_channel = BOARO_DEFAULT_MIDI_CHANNEL;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
@@ -1355,6 +1418,25 @@ static void draw_credits_page(void)
 
     cv_text(16, 208, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
     cv_text(16, 220, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
+    cv_blit(0, 0);
+}
+
+static void draw_midi_page(void)
+{
+    char channel[8];
+
+    boaro_int_text((int32_t)voice.midi_channel + 1, channel);
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(8, 8, 224, 224, C_DIM);
+    cv_rect(10, 10, 220, 220, C_BLACK);
+    cv_text(18, 18, &FONT_B, "MIDI IN", C_HI);
+    cv_text(176, 20, &FONT_XS, "GLO", C_GRAY);
+    cv_rect(18, 40, 204, 1, C_DIM);
+    cv_text(30, 66, &FONT_XS, "RECEIVING CHANNEL", C_GRAY);
+    cv_text(92, 104, &FONT_L, channel, C_WHITE);
+    cv_text(78, 143, &FONT_XS, "USB / TRS / BLE", C_GRAY);
+    cv_text(42, 185, &FONT_XS, "TURN K1 TO SELECT 1-16", C_WHITE);
+    cv_text(65, 204, &FONT_XS, "GLO TO RETURN", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -1973,6 +2055,8 @@ static uint32_t product_ui_signature(void)
     uint32_t signature = 2166136261u;
     signature = (signature ^ (uint32_t)voice.product_screen) * 16777619u;
     signature = (signature ^ (uint32_t)voice.credits_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.midi_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.midi_channel) * 16777619u;
     signature = (signature ^ (uint32_t)voice.mode) * 16777619u;
     signature = (signature ^ (uint32_t)(voice.note + 1)) * 16777619u;
     signature = (signature ^ (uint32_t)voice.glide) * 16777619u;
@@ -1996,6 +2080,13 @@ static void draw_product_ui(void)
     if (voice.credits_page) {
         if (signature != last_signature)
             draw_credits_page();
+        last_signature = signature;
+        return;
+    }
+
+    if (voice.midi_page) {
+        if (signature != last_signature)
+            draw_midi_page();
         last_signature = signature;
         return;
     }
@@ -2207,6 +2298,10 @@ int app_expect(const char *what, int *got)
         *got = voice.product_screen;
     else if (same_text(what, "credits_page"))
         *got = voice.credits_page;
+    else if (same_text(what, "midi_page"))
+        *got = voice.midi_page;
+    else if (same_text(what, "midi_channel"))
+        *got = (int)voice.midi_channel + 1;
     else if (same_text(what, "led_buttons"))
         *got = (int)voice.led_buttons;
     else if (same_text(what, "led_keys"))

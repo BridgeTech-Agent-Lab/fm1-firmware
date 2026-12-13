@@ -54,6 +54,12 @@ Developer UI, and PLAY states to the bright layer, and lights the currently
 held or in-range MIDI-selected key brightly. The LED brightness behavior is
 independent of the on-screen octave shading.
 
+Short-press `GLO` to open the MIDI Management page. BoarO starts on receiving
+channel 1; turn `K1` to select any channel from 1 through 16. The selected
+channel applies to USB, TRS, and Bluetooth MIDI input. Short-press `GLO` again
+to return to Product Screen 1. The selected channel is stored with BoarO
+settings.
+
 The approved enhanced Product UI masters are in
 [`docs/ui/boaro/enhanced-screens/`](../../docs/ui/boaro/enhanced-screens/),
 with the 240×240 integration and palette-reduction decision recorded in

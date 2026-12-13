@@ -486,6 +486,9 @@ jobs:
           grep -Fq 'static void boaro_update_lights(void)' boaro/app.c
           grep -Fq 'plat_lights(bright_buttons, bright_keys' boaro/app.c
           grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
+          grep -Fq 'static void draw_midi_page(void)' boaro/app.c
+          grep -Fq 'voice.midi_channel' boaro/app.c
+          grep -Fq 'midi 93 3C 64' boaro/tests/basic.txt
           grep -Fq 'cycle_mode' boaro/app.c
           grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
           python3 - <<'PY'
