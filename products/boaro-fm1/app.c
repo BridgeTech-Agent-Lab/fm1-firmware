@@ -53,6 +53,9 @@ typedef struct {
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
+    uint16_t glo_hold_frames;
+    uint8_t glo_hold_triggered;
+    uint8_t geddy_foot;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
     uint32_t led_buttons;
@@ -85,6 +88,7 @@ enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
+enum { BOARO_GLO_HOLD_FRAMES = 90 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
  * filtered BoarO signal is kept in a smaller internal range, so the final
@@ -710,6 +714,7 @@ static void drain_buttons(void)
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
     uint32_t edit_mask = 1u << B_EDIT;
+    uint32_t glo_mask = 1u << B_GLO;
 
     if (buttons & edit_mask) {
         if (!voice.developer_ui && voice.edit_hold_frames < BOARO_EDIT_HOLD_FRAMES)
@@ -725,8 +730,35 @@ static void drain_buttons(void)
         voice.edit_hold_triggered = 0;
     }
 
+    /* GLO has two deliberate gestures in normal Product UI operation:
+     * release after a short press opens MIDI management; a long press toggles
+     * the Geddy Lee footprint without opening that page. */
+    if (!voice.developer_ui && !voice.midi_page && !voice.credits_page) {
+        if (buttons & glo_mask) {
+            if (voice.glo_hold_frames < BOARO_GLO_HOLD_FRAMES)
+                ++voice.glo_hold_frames;
+            if (voice.glo_hold_frames >= BOARO_GLO_HOLD_FRAMES
+                && !voice.glo_hold_triggered) {
+                voice.geddy_foot ^= 1u;
+                voice.glo_hold_triggered = 1u;
+            }
+        } else {
+            if ((voice.buttons & glo_mask) && voice.glo_hold_frames
+                && !voice.glo_hold_triggered) {
+                voice.midi_page = 1;
+                voice.product_screen = 0;
+            }
+            voice.glo_hold_frames = 0;
+            voice.glo_hold_triggered = 0;
+            if (voice.midi_page) {
+                voice.buttons = buttons;
+                return;
+            }
+        }
+    }
+
     if (voice.midi_page) {
-        if (pressed & (1u << B_GLO)) {
+        if (pressed & glo_mask) {
             voice.midi_page = 0;
             voice.product_screen = 0;
         }
@@ -739,13 +771,6 @@ static void drain_buttons(void)
             voice.credits_page = 0;
             voice.product_screen = 0;
         }
-        voice.buttons = buttons;
-        return;
-    }
-
-    if (!voice.developer_ui && (pressed & (1u << B_GLO))) {
-        voice.midi_page = 1;
-        voice.product_screen = 0;
         voice.buttons = buttons;
         return;
     }
@@ -1884,6 +1909,52 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     }
 }
 
+static void draw_product_raster_geddy_foot(uint32_t screen)
+{
+    static const uint8_t black_key[12] = {
+        0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 1u, 0u, 1u, 0u
+    };
+    int active = voice.note >= 0 ? voice.note % 12 : -1;
+    int32_t center_x;
+    int32_t center_y;
+    int32_t x;
+    int32_t y;
+    int color = boaro_ui_colors[8];
+
+    if (!voice.geddy_foot || active < 0)
+        return;
+
+    if (screen == 0u) {
+        int black = black_key[active];
+        int32_t key_x = 25 + active * 16;
+        int32_t key_y = black ? 178 : 182;
+        center_x = key_x + (black ? 9 : 7);
+        center_y = key_y + (black ? 7 : 9);
+        x = center_x - 3;
+        y = center_y - 6;
+        /* A single blocky footprint, deliberately derived from 👣 rather
+         * than attempting to render the full two-print emoji. */
+        cv_rect(x + 2, y, 3, 2, color);
+        cv_rect(x + 1, y + 2, 5, 4, color);
+        cv_rect(x + 1, y + 6, 4, 4, color);
+        cv_rect(x, y + 10, 5, 2, color);
+    } else {
+        int black = black_key[active];
+        int32_t key_x = 175 + active * 4 + (black ? 1 : 0);
+        int32_t key_y = 193 - (black ? 2 : 0);
+        int32_t key_width = black ? 2 : 3;
+        int32_t key_height = black ? 8 : 10;
+        center_x = key_x + key_width / 2;
+        center_y = key_y + key_height / 2;
+        x = center_x - 1;
+        y = center_y - 3;
+        cv_rect(x + 1, y, 1, 1, color);
+        cv_rect(x, y + 1, 3, 2, color);
+        cv_rect(x, y + 3, 2, 2, color);
+        cv_rect(x, y + 5, 3, 2, color);
+    }
+}
+
 static void draw_product_raster_waveform(void)
 {
     int32_t last_x = 61;
@@ -2048,6 +2119,7 @@ static void draw_product_raster_live(uint32_t screen)
         draw_product_raster_glide(product_value_for_screen(0u, 2u), boaro_ui_colors[6]);
         draw_product_raster_note(18, 166, 38);
         draw_product_raster_pedalboard(0u);
+        draw_product_raster_geddy_foot(0u);
         draw_product_raster_waveform();
     } else {
         static const int32_t volume_x[] = {30, 72, 120, 158, 196};
@@ -2068,6 +2140,8 @@ static void draw_product_raster_live(uint32_t screen)
         if (screen == 1u)
             draw_product_raster_pedalboard(1u);
         if (screen == 1u)
+            draw_product_raster_geddy_foot(1u);
+        if (screen == 1u)
             draw_product_raster_volume_graph();
         if (screen == 2u)
             draw_product_raster_filter_graph();
@@ -2085,6 +2159,7 @@ static uint32_t product_ui_signature(void)
     signature = (signature ^ (uint32_t)voice.product_screen) * 16777619u;
     signature = (signature ^ (uint32_t)voice.credits_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.geddy_foot) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_channel) * 16777619u;
     signature = (signature ^ (uint32_t)voice.mode) * 16777619u;
     signature = (signature ^ (uint32_t)(voice.note + 1)) * 16777619u;
@@ -2330,6 +2405,8 @@ int app_expect(const char *what, int *got)
         *got = voice.credits_page;
     else if (same_text(what, "midi_page"))
         *got = voice.midi_page;
+    else if (same_text(what, "geddy_foot"))
+        *got = voice.geddy_foot;
     else if (same_text(what, "midi_channel"))
         *got = (int)voice.midi_channel + 1;
     else if (same_text(what, "settings_pending"))

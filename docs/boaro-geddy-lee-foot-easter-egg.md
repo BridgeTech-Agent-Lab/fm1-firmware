@@ -1,6 +1,7 @@
 # BoarO Geddy Lee Foot Easter Egg
 
-Status: deferred product feature; not implemented in the current release.
+Status: implemented in the next BoarO candidate; pending host and hardware
+validation.
 
 ## Concept
 
@@ -19,14 +20,14 @@ status indicator.
 - Display: one footprint, not the full two-print emoji sequence if the raster
   budget requires selecting a single print.
 - Position: centered over the active pitch-class key box.
-- Lifetime: remain visible while the easter-egg mode is active, or until the
-  next relevant UI reset; choose the least surprising behavior during testing.
+- Lifetime: remain visible while the easter-egg mode is active, and disappear
+  when toggled off with another long GLO press.
 - Audio: no effect on synthesis, MIDI, presets, persistence, or controls.
 - Developer UI and boot mode: no special behavior required.
 
 ## Implementation notes
 
-The footprint will need to be converted into a small monochrome raster that
-fits the FM-1's 240×240 display and existing BoarO palette. Preserve the
-ordinary four-level octave shading underneath it. Add a host test for the long
-press trigger and active-key positioning before hardware validation.
+The footprint is rendered as a small monochrome block raster derived from the
+👣 concept, fits the FM-1's 240×240 display, and preserves the ordinary
+four-level octave shading underneath it. Host tests cover the long-press
+toggle and the fact that it does not open MIDI management.

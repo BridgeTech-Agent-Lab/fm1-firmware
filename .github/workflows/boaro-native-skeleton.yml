@@ -494,6 +494,10 @@ jobs:
           grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
           grep -Fq 'static void draw_midi_page(void)' boaro/app.c
           grep -Fq 'voice.midi_channel' boaro/app.c
+          grep -Fq 'BOARO_GLO_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'geddy_foot' boaro/app.c
+          grep -Fq 'expect geddy_foot 1' boaro/tests/basic.txt
+          grep -Fq 'expect geddy_foot 0' boaro/tests/basic.txt
           grep -Fq 'midi 93 3C 64' boaro/tests/basic.txt
           grep -Fq 'cycle_mode_steps' boaro/app.c
           grep -Fq 'accelerated_encoder_delta(EN_PRESET' boaro/app.c
@@ -586,6 +590,8 @@ jobs:
               "boaro_octave_range_toggle true\n"
               "boaro_fx_reserved true\n"
               "boaro_arp_reserved true\n"
+              "boaro_geddy_lee_foot_easter_egg true\n"
+              "boaro_geddy_lee_foot_long_press true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"
@@ -633,6 +639,7 @@ jobs:
             fm1-base/boaro/build/host/boaro-filter-mix-b.wav
             fm1-base/boaro/build/host/boaro-dev-boot.png
             fm1-base/boaro/build/host/boaro-credits.png
+            fm1-base/boaro/build/host/boaro-geddy-foot.png
             fm1-base/boaro/build/host/boaro-product-screen-1.png
             fm1-base/boaro/build/host/boaro-product-screen-2.png
             fm1-base/boaro/build/host/boaro-product-screen-3.png
