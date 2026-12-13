@@ -1770,7 +1770,7 @@ static void draw_product_tiny_text(int32_t x, int32_t y, const char *text, int c
 
 static void draw_product_raster_header(uint32_t screen)
 {
-    static const int32_t preset_y[] = {7, 7, 11};
+    static const int32_t preset_y[] = {4, 4, 11};
     static const int32_t page_x[] = {202, 202, 182};
     static const int32_t page_y[] = {10, 10, 14};
     const char *name = mode_name[voice.mode];
