@@ -1523,7 +1523,8 @@ static void draw_product_screen_filter(void)
                       product_control_live(BOARO_PAGE_FILTER, 4) ? C_WHITE : C_DIM);
 }
 
-static void draw_geddy_foot_mask(int32_t left, int32_t top, int color);
+static void draw_geddy_foot_mask(int32_t left, int32_t top, int color,
+                                 uint32_t scale);
 
 static void draw_credits_page(void)
 {
@@ -1533,7 +1534,7 @@ static void draw_credits_page(void)
     cv_text(16, 17, &FONT_B, "BOARO", C_HI);
     cv_text(168, 19, &FONT_T, BOARO_VERSION_LABEL, C_WHITE);
     cv_rect(16, 39, 208, 1, C_DIM);
-    draw_geddy_foot_mask(188, 31, C_WHITE);
+    draw_geddy_foot_mask(154, 44, C_WHITE, 2u);
 
     cv_text(16, 49, &FONT_XS, "CREATED BY", C_GRAY);
     cv_text(16, 62, &FONT_B, "HAZE ANDERSON", C_WHITE);
@@ -1989,7 +1990,8 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     }
 }
 
-static void draw_geddy_foot_mask(int32_t left, int32_t top, int color)
+static void draw_geddy_foot_mask(int32_t left, int32_t top, int color,
+                                 uint32_t scale)
 {
     for (uint32_t y = 0; y < BOARO_GEDDY_FOOT_HEIGHT; ++y) {
         int32_t run = -1;
@@ -1999,14 +2001,18 @@ static void draw_geddy_foot_mask(int32_t left, int32_t top, int color)
             if (opaque && run < 0)
                 run = (int32_t)x;
             else if (!opaque && run >= 0) {
-                cv_rect(left + run, top + (int32_t)y,
-                        (int32_t)x - run, 1, color);
+                cv_rect(left + run * (int32_t)scale,
+                        top + (int32_t)(y * scale),
+                        ((int32_t)x - run) * (int32_t)scale,
+                        (int32_t)scale, color);
                 run = -1;
             }
         }
         if (run >= 0)
-            cv_rect(left + run, top + (int32_t)y,
-                    (int32_t)BOARO_GEDDY_FOOT_WIDTH - run, 1, color);
+            cv_rect(left + run * (int32_t)scale,
+                    top + (int32_t)(y * scale),
+                    ((int32_t)BOARO_GEDDY_FOOT_WIDTH - run) * (int32_t)scale,
+                    (int32_t)scale, color);
     }
 }
 
@@ -2034,7 +2040,7 @@ static void draw_product_raster_geddy_foot(void)
         center_y = key_y + (black ? 7 : 9);
         left = center_x - (int32_t)BOARO_GEDDY_FOOT_WIDTH / 2;
         top = center_y - (int32_t)BOARO_GEDDY_FOOT_HEIGHT / 2;
-        draw_geddy_foot_mask(left, top, color);
+        draw_geddy_foot_mask(left, top, color, 1u);
     }
 }
 
