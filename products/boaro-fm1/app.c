@@ -1617,9 +1617,9 @@ static void draw_product_tiny_text(int32_t x, int32_t y, const char *text, int c
 
 static void draw_product_raster_header(uint32_t screen)
 {
-    static const int32_t preset_y[] = {9, 9, 11};
-    static const int32_t page_x[] = {202, 202, 190};
-    static const int32_t page_y[] = {10, 10, 12};
+    static const int32_t preset_y[] = {8, 8, 11};
+    static const int32_t page_x[] = {202, 202, 186};
+    static const int32_t page_y[] = {10, 10, 13};
     const char *name = mode_name[voice.mode];
     const char *page = screen == 0u ? "PERF 1/3"
         : screen == 1u ? "VOL 2/3" : "VCF 3/3";
@@ -1678,7 +1678,7 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     if (screen == 0u) {
         for (uint32_t key = 0; key < 12u; ++key) {
             int32_t x = 25 + (int32_t)key * 16;
-            int32_t y = 191;
+            int32_t y = 182;
             int32_t height = 18;
             int32_t width = 14;
             /* Give the black keys the narrower, raised shape and slight
@@ -1699,10 +1699,10 @@ static void draw_product_raster_pedalboard(uint32_t screen)
         }
     } else {
         /* Screen 2 uses a compact twelve-box pitch-class monitor. */
-        cv_rect(175, 197, 48, 12, boaro_ui_colors[2]);
+        cv_rect(175, 192, 48, 12, boaro_ui_colors[2]);
         for (uint32_t key = 0; key < 12u; ++key) {
             int32_t x = 175 + (int32_t)key * 4;
-            int32_t y = 198;
+            int32_t y = 193;
             int32_t height = 10;
             int32_t width = 3;
             if (black_key[key]) {
