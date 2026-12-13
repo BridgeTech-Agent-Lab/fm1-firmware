@@ -1918,17 +1918,19 @@ static void draw_product_raster_geddy_foot_shape(int32_t center_x, int32_t cente
 {
     int32_t top = center_y - 10 * scale;
 
-    /* Five toe pads above a narrowing arch and a broad heel make the
-     * silhouette read as a footprint at both display scales. */
-    cv_rect(center_x - 2 * scale, top, 3 * scale, 3 * scale, color);
-    cv_rect(center_x + 1 * scale, top + 1 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x + 3 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x + 5 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 4 * scale, 8 * scale, 4 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 8 * scale, 7 * scale, 4 * scale, color);
-    cv_rect(center_x - 3 * scale, top + 12 * scale, 6 * scale, 4 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 16 * scale, 8 * scale, 5 * scale, color);
+    /* Keep the five toe pads visibly separate from one another and from the
+     * sole. The sole then widens at the forefoot, narrows through the arch,
+     * and widens again into the heel. */
+    cv_rect(center_x - 3 * scale, top, 3 * scale, 3 * scale, color);
+    cv_rect(center_x, top + 1 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x + 2 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x + 4 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x - 5 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 7 * scale, 8 * scale, 3 * scale, color);
+    cv_rect(center_x - 3 * scale, top + 10 * scale, 6 * scale, 3 * scale, color);
+    cv_rect(center_x - 2 * scale, top + 13 * scale, 4 * scale, 3 * scale, color);
+    cv_rect(center_x - 3 * scale, top + 16 * scale, 6 * scale, 3 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 19 * scale, 8 * scale, 3 * scale, color);
 }
 
 static void draw_product_raster_geddy_foot(uint32_t screen)
