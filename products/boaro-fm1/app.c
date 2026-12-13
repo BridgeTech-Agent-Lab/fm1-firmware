@@ -73,6 +73,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 enum { BOARO_EDIT_HOLD_FRAMES = 90 };
+enum { BOARO_ENCODER_IDLE_RESET_FRAMES = 4 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
@@ -736,9 +737,12 @@ static int32_t accelerated_encoder_delta(uint32_t role, int32_t delta)
     uint32_t multiplier;
 
     if (!delta) {
-        voice.encoder_direction[role] = 0;
-        voice.encoder_run[role] = 0;
-        voice.encoder_idle[role] = 1;
+        if (voice.encoder_idle[role] < BOARO_ENCODER_IDLE_RESET_FRAMES)
+            ++voice.encoder_idle[role];
+        if (voice.encoder_idle[role] >= BOARO_ENCODER_IDLE_RESET_FRAMES) {
+            voice.encoder_direction[role] = 0;
+            voice.encoder_run[role] = 0;
+        }
         return 0;
     }
 
@@ -754,7 +758,8 @@ static int32_t accelerated_encoder_delta(uint32_t role, int32_t delta)
     }
 
     direction = delta > 0 ? 1 : -1;
-    if (voice.encoder_idle[role] || voice.encoder_direction[role] != direction)
+    if (voice.encoder_idle[role] >= BOARO_ENCODER_IDLE_RESET_FRAMES
+        || voice.encoder_direction[role] != direction)
         run = 1;
     else
         run = voice.encoder_run[role] < 255u ? voice.encoder_run[role] + 1u : 255u;
