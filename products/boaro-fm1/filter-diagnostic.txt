@@ -3,9 +3,7 @@ reboot
 wait 30
 expect dev_ui 1
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 
 # Establish a common Variable Page 2 baseline: Cutoff=0, Big Filter=0,
@@ -69,9 +67,7 @@ press EDIT
 reboot
 wait 30
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 turn SELECT 102
 turn ALGO -127
@@ -96,9 +92,7 @@ press EDIT
 reboot
 wait 30
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 turn SELECT 102
 turn K1 -51
@@ -184,9 +178,7 @@ press EDIT
 reboot
 wait 30
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 turn SELECT -34
 turn ALGO -127
@@ -210,9 +202,7 @@ press EDIT
 reboot
 wait 30
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 turn SELECT -34
 turn ALGO -127
@@ -233,9 +223,7 @@ press EDIT
 reboot
 wait 30
 release EDIT
-press HOME
-tap FX
-release HOME
+tap SEL
 wait 30
 turn SELECT -34
 turn ALGO -127

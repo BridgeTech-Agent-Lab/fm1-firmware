@@ -1,18 +1,24 @@
-# BoarO R54 pedal range and preset-cycle control
+# BoarO R54 pedal range and preset-cycle control (superseded)
+
+This historical decision recorded the first pedal-range/preset-cycle design.
+The current control assignment is documented in the BoarO product contract:
+the PRESET encoder cycles patches, while OCT- and OCT+ select the low/high
+performance range. The Developer UI retains diagnostic exceptions for host
+coverage.
 
 ## Decision
 
 BoarO adopts a Taurus-style bass-pedal playing range on the FM-1:
 
 - physical keybed range: MIDI `17–43`;
-- ARP/OCTAVE off: `17–43`;
-- ARP/OCTAVE on: `29–55`;
-- OCT- and OCT+ cycle Variable, Toro, Tuba, and Bass with wraparound.
+- low performance range: `17–43`;
+- high performance range: `29–55`;
+- PRESET cycles Variable, Toro, Tuba, and Bass with wraparound.
 
 The FM-1 has 27 keys, so the inclusive base range is 27 notes: `43 - 17 + 1`.
 The direct preset actions formerly assigned to FX, SEL, ENV, and LFO are
-released for future features. The existing FX+HOME developer page chord
-remains reserved.
+released for future features. SEL is now reserved for UI page navigation and
+FX remains available for future DSP.
 
 ## Rationale
 

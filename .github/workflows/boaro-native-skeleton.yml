@@ -472,7 +472,7 @@ jobs:
           grep -Fq 'accelerated_encoder_delta' boaro/app.c
           grep -Fq 'multiplier = run >= 4u ? 8u' boaro/app.c
           grep -Fq 'One idle frame' ../project/docs/decisions/boaro-encoder-acceleration.md
-          grep -Fq 'voice.developer_ui && (pressed & (1u << B_FX))' boaro/app.c
+          grep -Fq 'voice.developer_ui && (pressed & (1u << B_SEL))' boaro/app.c
           grep -Fq 'OBJ_SETTINGS' boaro/app.h
           grep -Fq 'APP_STORE_MAP {0xDC000u, 0xFC000u}' boaro/app.h
           grep -Fq 'plat_store_load(OBJ_SETTINGS' boaro/app.c
@@ -489,8 +489,11 @@ jobs:
           grep -Fq 'static void draw_midi_page(void)' boaro/app.c
           grep -Fq 'voice.midi_channel' boaro/app.c
           grep -Fq 'midi 93 3C 64' boaro/tests/basic.txt
-          grep -Fq 'cycle_mode' boaro/app.c
-          grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
+          grep -Fq 'cycle_mode_steps' boaro/app.c
+          grep -Fq 'accelerated_encoder_delta(EN_PRESET' boaro/app.c
+          grep -Fq 'voice.performance_octave = 0' boaro/app.c
+          grep -Fq 'voice.performance_octave = 1' boaro/app.c
+          grep -Fq 'pressed & (1u << B_SEL)' boaro/app.c
           python3 - <<'PY'
           import hashlib
           import json
@@ -547,7 +550,7 @@ jobs:
               "boaro_visible_dev_indicator true\n"
               "boaro_product_screen1_ui true\n"
               "boaro_product_ui_three_screens true\n"
-              "boaro_product_ui_fx_navigation true\n"
+              "boaro_product_ui_sel_navigation true\n"
               "boaro_product_ui_static_volume_graphic true\n"
               "boaro_product_ui_graphics true\n"
               "boaro_dynamic_volume_envelope_display true\n"
@@ -568,9 +571,11 @@ jobs:
               "boaro_product_screen3_vcf_big_filter true\n"
               "boaro_product_screen3_algo_routing true\n"
               "boaro_pedal_key_range true\n"
-              "boaro_preset_cycle_buttons true\n"
+              "boaro_preset_encoder_cycle true\n"
               "boaro_direct_preset_buttons_free true\n"
-              "boaro_octave_transpose true\n"
+              "boaro_octave_range_toggle true\n"
+              "boaro_fx_reserved true\n"
+              "boaro_arp_reserved true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"

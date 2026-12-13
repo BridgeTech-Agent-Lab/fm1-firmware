@@ -19,7 +19,7 @@ reboot
 wait 30
 expect dev_ui 1
 expect product_screen 0
-tap FX
+tap SEL
 wait 30
 expect page 2
 expect product_screen 0
@@ -39,15 +39,15 @@ wait 30
 expect credits_page 0
 expect product_screen 0
 shot boaro-product-screen-1.png
-tap FX
+tap SEL
 wait 30
 expect product_screen 1
 shot boaro-product-screen-2.png
-tap FX
+tap SEL
 wait 30
 expect product_screen 2
 shot boaro-product-screen-3.png
-tap FX
+tap SEL
 wait 30
 expect product_screen 0
 turn K1 5
@@ -62,7 +62,7 @@ turn K3 -5
 turn K4 -5
 expect product_big_filter 122
 turn K4 5
-tap FX
+tap SEL
 wait 30
 expect product_screen 1
 turn SELECT -5
@@ -80,7 +80,7 @@ turn K3 -5
 turn K4 5
 expect product_attack 5
 turn K4 -5
-tap FX
+tap SEL
 wait 30
 expect product_screen 2
 turn SELECT -5
@@ -101,7 +101,7 @@ turn K4 -5
 turn ALGO -5
 expect product_big_filter 122
 turn ALGO 5
-tap FX
+tap SEL
 wait 30
 expect product_screen 0
 tap GLO
@@ -156,9 +156,35 @@ key 20 up
 wait 100
 expect note -1
 expect held 0
-tap OCT+
+turn PRESET 1
 wait 30
 expect mode 1
+turn PRESET 1
+wait 30
+expect mode 2
+turn PRESET 1
+wait 30
+expect mode 3
+turn PRESET 1
+wait 30
+expect mode 0
+tap OCT+
+wait 30
+expect p_octave 1
+tap OCT+
+wait 30
+expect p_octave 1
+tap OCT-
+wait 30
+expect p_octave 0
+tap OCT-
+wait 30
+expect p_octave 0
+tap FX
+tap ARP
+wait 30
+expect product_screen 0
+expect p_octave 0
 key 0 down 100 0
 wait 100
 expect note 17
@@ -166,9 +192,6 @@ expect held 1
 key 0 up
 wait 100
 expect note -1
-tap OCT-
-wait 30
-expect mode 0
 press EDIT
 reboot
 wait 30
@@ -186,9 +209,11 @@ expect beat_bp 60
 turn ALGO -3
 wait 30
 expect beat_bp 50
-tap OCT+
+tap SEL
 wait 30
 expect page 2
+tap OCT+
+wait 30
 expect mode 1
 expect para0 64
 turn ALGO -2
@@ -222,8 +247,6 @@ expect mode 3
 expect para0 17
 expect mix 0
 expect para1 122
-wait 30
-expect mode 3
 tap OCT+
 wait 30
 expect page 1
@@ -267,7 +290,7 @@ expect env_stage 2
 midi 80 3C 00
 wait 20
 expect env_stage 3
-tap ARP
+tap OCT+
 wait 30
 expect p_octave 1
 key 0 down 100 0
@@ -276,7 +299,7 @@ expect note 29
 key 0 up
 wait 100
 expect note -1
-tap ARP
+tap OCT-
 wait 30
 expect p_octave 0
 turn K3 -127
@@ -311,7 +334,7 @@ midi 80 67 00
 wait 100
 expect note -1
 
-tap FX
+tap SEL
 wait 30
 expect page 2
 turn K1 5
@@ -354,7 +377,7 @@ turn SELECT -127
 turn SELECT 17
 wait 30
 expect para0 17
-tap OCT+
+turn PRESET 1
 wait 30
 expect mode 1
 expect store_writes >0
@@ -362,10 +385,10 @@ reboot
 wait 30
 expect mode 1
 expect para1 127
-tap OCT-
+turn PRESET -1
 wait 30
 expect mode 0
-tap FX
+tap SEL
 wait 30
 expect page 2
 expect para0 17
@@ -373,7 +396,7 @@ expect para1 127
 reboot
 wait 30
 expect mode 0
-tap FX
+tap SEL
 wait 30
 expect page 2
 expect para0 17

@@ -13,9 +13,9 @@ values are bounded to 128 positions, with bipolar controls using -64…63 and
 ordinary parameter controls using 0…127 before DSP mapping. The fixed preset
 states are deliberately provisional and still require final acoustic tuning.
 
-Preset persistence is deliberately tied to preset changes. When OCT-/OCT+
-selects a different mode, BoarO stores the newly selected preset and the
-current Variable working values in FM-1 persistent storage. On the next
+Preset persistence is deliberately tied to preset changes. When the PRESET
+encoder selects a different mode, BoarO stores the newly selected preset and
+the current Variable working values in FM-1 persistent storage. On the next
 power-up those values are restored and Big Filter starts fully open at `127`.
 Ordinary encoder movement does not write flash; therefore edits made after the
 last preset change are lost if the unit is powered off before another preset is
@@ -49,7 +49,7 @@ The product has four user-visible modes:
 
 Toro, Tuba, and Bass are the fixed presets. Variable is the only mode whose
 full parameter state is edited directly and retained as the player's working
-sound. The fixed presets use the OCT-/OCT+ cycle and the dedicated Big Filter
+sound. The fixed presets use the PRESET encoder cycle and the dedicated Big Filter
 control; their filenames and reference recordings are not evidence that
 unrelated controls were separately sampled.
 
@@ -66,9 +66,9 @@ Filter, Glide, Decay, and Octave remain the approved live controls. Page
 navigation and fixed-mode control presentation remain later UI refinement.
 
 The BoarO keybed uses a fixed bass-pedal range of MIDI `17–43`, matching the
-FM-1's 27 keys. The ARP button, acting as BoarO's OCTAVE control, toggles a
-single octave transpose, producing an effective range of MIDI `29–55`.
-OCT-/OCT+ select the four BoarO modes rather than transposing the keybed.
+FM-1's 27 keys. `OCT-` selects the low performance range and `OCT+` selects
+the high performance range, producing an effective range of MIDI `29–55` in
+the high position. `ARP` is reserved for a future arpeggiator.
 
 ## Proposed FM-1 mapping
 
@@ -79,13 +79,10 @@ affects every preset.
 
 | Source control | FM-1 control |
 | --- | --- |
-| Tune | SELECT |
-| Beat | ALGORITHM |
-| Glide | PRESETS |
-| Osc B Freq | Knob 1 |
-| Vol Attack | Knob 2 |
-| Vol Sustain Level | Knob 3 |
-| Vol Decay | Knob 4 |
+| Tune | Knob 1 |
+| Beat | Knob 2 |
+| Glide | Knob 3 |
+| Big Filter | Knob 4 |
 
 Oscillator B tracks oscillator A with a continuous, intentionally asymmetric
 frequency interval. At the low, midpoint, and high physical positions of B
@@ -97,13 +94,22 @@ beating; the control is not quantized to semitone steps.
 
 | Source control | FM-1 control |
 | --- | --- |
-| B-Mix-A | PRESETS |
-| Filter (large dedicated knob) | ALGORITHM |
-| Filter Cutoff | SELECT |
-| Filter Emphasis | Knob 1 |
-| Filter Contour Amount | Knob 2 |
-| Filter Contour Attack | Knob 3 |
-| Filter Contour Decay | Knob 4 |
+| B-Mix-A | SELECT |
+| B Freq | Knob 1 |
+| Sustain Volume | Knob 2 |
+| Decay Volume | Knob 3 |
+| Attack Volume | Knob 4 |
+
+### Page 3 — filter contour
+
+| Source control | FM-1 control |
+| --- | --- |
+| Cutoff | SELECT |
+| Emphasis | Knob 1 |
+| Contour Attack | Knob 2 |
+| Contour Decay | Knob 3 |
+| Contour Amount | Knob 4 |
+| Big Filter / VCF macro | ALGORITHM |
 
 On Product Screen 3, the bottom-right VCF response panel also shows the
 shared Big Filter position. The `ALGORITHM` encoder adjusts that same Big
@@ -114,12 +120,17 @@ parameter.
 
 | FM-1 button | Proposed action |
 | --- | --- |
-| OCT- | Previous mode: Variable ← Toro ← Tuba ← Bass |
-| OCT+ | Next mode: Variable → Toro → Tuba → Bass |
-| FX / SEL / ENV / LFO | Reserved for future features |
+| SEL | Cycle Product UI screens; switch Developer UI diagnostic pages |
+| OCT- | Select low performance range |
+| OCT+ | Select high performance range |
+| FX / ARP / ENV / LFO | Reserved for future features |
 | HOME | Glide |
 | SAVE | Decay |
-| ARP | Toggle one-octave performance transpose |
+
+The `PRESET` encoder cycles Variable, Toro, Tuba, and Bass and saves the
+selected mode. It is not a Product UI parameter. Developer UI retains its
+direct B-Mix-A diagnostic mapping so the filter and mix test fixtures remain
+fully controllable.
 
 ## UI behavior
 
@@ -128,7 +139,7 @@ octave state, and diagnostics. In Variable mode it marks the page `EDIT`; in
 fixed modes it marks the page `LOCK` and dims controls that do not affect the
 selected sound.
 
-Normal boot uses the three Product UI screens described below. `FX` cycles
+Normal boot uses the three Product UI screens described below. `SEL` cycles
 Performance → Volume → Filter → Performance. The global Big Filter remains
 visually live on the Performance screen in fixed modes, while fixed-preset
 controls on the Volume and Filter screens are visibly dimmed. Big Volume is a
@@ -143,10 +154,9 @@ diagnostic readout.
 R32 captures the boot choice by holding `EDIT`: a normal boot records Product
 UI mode, while an `EDIT`-held boot records Developer UI mode. R32 displays a
 visible `DEV` badge when Developer UI mode is selected. Normal boot now renders
-Product Screen 1; the developer UI uses an `FX + HOME` button chord for page navigation. In
-Variable mode it toggles Page 1 and Page 2; from a fixed preset it returns to
-Variable Page 1. The chord does not toggle Glide. This remains a diagnostic
-gesture; normal Product UI navigation uses `FX` alone.
+Product Screen 1; the developer UI uses `SEL` for page navigation. In Variable
+mode it toggles Page 1 and Page 2; fixed-preset recall still opens the
+diagnostic filter page. `FX` is reserved for future DSP.
 
 R55 implemented the first three-screen Product UI pass. R56 replaced its text
 glyphs with compact monochrome graphics: panel frames, graphical knobs,
@@ -159,9 +169,9 @@ the upper row and the three grouped controls occupy the lower row evenly.
 
 R58 routes the physical controls to the visible Product UI screen. Performance
 uses Knobs 1–4 for Tune, Beat, Glide, and Big Filter; Volume uses SELECT for
-B-Mix-A and Knobs 1–4 for B FREQ, Attack, Sustain, and Decay; Filter uses
-SELECT for Cutoff and Knobs 1–4 for Emphasis, Contour Amount, Contour Attack,
-and Contour Decay.
+B-Mix-A and Knobs 1–4 for B FREQ, Sustain, Decay, and Attack; Filter uses
+SELECT for Cutoff and Knobs 1–4 for Emphasis, Contour Attack, Contour Decay,
+and Contour Amount.
 
 R59 preserves Performance routing and refines the other two screens: Volume
 uses K2/K3/K4 for Sustain, Decay, and Attack respectively; Filter uses

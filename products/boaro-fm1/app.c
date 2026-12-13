@@ -73,7 +73,7 @@ enum { BOARO_PAGE_PITCH = 0, BOARO_PAGE_FILTER = 1 };
 enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
 enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
-enum { BOARO_PEDAL_LOW = 17, BOARO_PERFORMANCE_OCTAVE_COUNT = 2 };
+enum { BOARO_PEDAL_LOW = 17 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
@@ -414,13 +414,11 @@ static void select_mode(uint8_t mode)
     settings_save();
 }
 
-static void cycle_mode(int direction)
+static void cycle_mode_steps(int32_t steps)
 {
-    int next = (int)voice.mode + direction;
+    int next = ((int)voice.mode + steps) % (BOARO_BASS + 1);
     if (next < BOARO_VARIABLE)
-        next = BOARO_BASS;
-    else if (next > BOARO_BASS)
-        next = BOARO_VARIABLE;
+        next += BOARO_BASS + 1;
     select_mode((uint8_t)next);
 }
 
@@ -689,7 +687,6 @@ static void drain_buttons(void)
 {
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
-    int page_chord = (pressed & (1u << B_FX)) && (buttons & (1u << B_HOME));
     uint32_t edit_mask = 1u << B_EDIT;
 
     if (buttons & edit_mask) {
@@ -716,7 +713,7 @@ static void drain_buttons(void)
     }
 
     if (voice.credits_page) {
-        if (pressed & ((1u << B_FX) | (1u << B_OCTDN) | (1u << B_OCTUP))) {
+        if (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
         }
@@ -731,26 +728,25 @@ static void drain_buttons(void)
         return;
     }
 
-    if (pressed & (1u << B_OCTDN)) {
-        cycle_mode(-1);
-    }
-    if (pressed & (1u << B_OCTUP)) {
-        cycle_mode(1);
+    if (voice.developer_ui) {
+        if (pressed & (1u << B_OCTDN))
+            cycle_mode_steps(-1);
+        if (pressed & (1u << B_OCTUP))
+            cycle_mode_steps(1);
+    } else {
+        if (pressed & (1u << B_OCTDN))
+            voice.performance_octave = 0;
+        if (pressed & (1u << B_OCTUP))
+            voice.performance_octave = 1;
     }
 
-    /* Fixed recall opens Page 2 so the global Big Filter is immediately
-     * visible; stored fixed-preset synthesis controls remain locked. */
-    if (voice.developer_ui && (pressed & (1u << B_FX)))
+    /* SEL cycles the visible UI pages. In Developer UI it switches the two
+     * diagnostic pages; in normal UI it advances the three product screens. */
+    if (voice.developer_ui && (pressed & (1u << B_SEL)))
         voice.page ^= 1u;
-    if (page_chord && !voice.developer_ui) {
-        if (voice.mode == BOARO_VARIABLE)
-            voice.page ^= 1u;
-        else
-            select_mode(BOARO_VARIABLE);
-    }
-    if ((pressed & (1u << B_FX)) && !page_chord && !voice.developer_ui)
+    if ((pressed & (1u << B_SEL)) && !voice.developer_ui)
         voice.product_screen = (voice.product_screen + 1u) % 3u;
-    if ((pressed & (1u << B_HOME)) && !page_chord)
+    if (pressed & (1u << B_HOME))
     {
         voice.glide ^= 1u;
         if (!voice.glide)
@@ -765,9 +761,6 @@ static void drain_buttons(void)
             voice.envelope_stage = BOARO_ENV_IDLE;
         }
     }
-    if (pressed & (1u << B_ARP))
-        voice.performance_octave = (voice.performance_octave + 1u)
-            % BOARO_PERFORMANCE_OCTAVE_COUNT;
     voice.buttons = buttons;
 }
 
@@ -788,14 +781,14 @@ static void boaro_update_lights(void)
     } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
     } else {
-        /* FX is BoarO's page selector in normal and Developer UI modes. */
-        bright_buttons |= 1u << B_FX;
+        /* SEL is BoarO's page selector in normal and Developer UI modes. */
+        bright_buttons |= 1u << B_SEL;
         if (voice.glide)
             bright_buttons |= 1u << B_HOME;
         if (voice.decay)
             bright_buttons |= 1u << B_SAVE;
-        if (voice.performance_octave)
-            bright_buttons |= 1u << B_ARP;
+        if (!voice.developer_ui)
+            bright_buttons |= 1u << (voice.performance_octave ? B_OCTUP : B_OCTDN);
         if (voice.developer_ui)
             bright_buttons |= 1u << B_EDIT;
         if (voice.gate)
@@ -864,10 +857,19 @@ static int32_t accelerated_encoder_delta(uint32_t role, int32_t delta)
 
 static void drain_encoders(void)
 {
+    int32_t preset_delta;
+
     if (voice.credits_page)
         return;
+    if (!voice.developer_ui) {
+        preset_delta = accelerated_encoder_delta(EN_PRESET, plat_enc(EN_PRESET));
+        if (preset_delta)
+            cycle_mode_steps(preset_delta);
+    }
     if (voice.midi_page) {
         for (uint32_t role = 0; role < NE; ++role) {
+            if (role == EN_PRESET && !voice.developer_ui)
+                continue;
             int32_t delta = accelerated_encoder_delta(role, plat_enc((int)role));
             if (role != EN_K1 || !delta)
                 continue;
@@ -883,6 +885,8 @@ static void drain_encoders(void)
         return;
     }
     for (uint32_t role = 0; role < NE; ++role) {
+        if (role == EN_PRESET && !voice.developer_ui)
+            continue;
         uint32_t page = voice.page;
         uint32_t target_role = role;
         int32_t low, high;

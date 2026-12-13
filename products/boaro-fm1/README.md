@@ -17,10 +17,10 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-Preset persistence is committed when you change presets with `OCT-` or
-`OCT+`. BoarO restores the selected preset, the Variable working controls, and
-the Variable working controls after power-up. Big Filter starts fully open at
-`127` on power-up. Turning the unit off immediately after an encoder change,
+Preset persistence is committed when you change presets with the `PRESET`
+encoder. BoarO restores the selected preset and the Variable working controls
+after power-up. Big Filter starts fully open
+at `127` on power-up. Turning the unit off immediately after an encoder change,
 before selecting another preset, discards that unsaved change. Big Filter,
 Glide, Decay, and the performance octave are not persisted.
 
@@ -30,9 +30,9 @@ shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
 generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
-preliminary credits and notices page. `OCT-`, `OCT+`, or `FX` returns to
-Product Screen 1. Holding `EDIT` during power-on remains reserved for
-Developer UI mode.
+preliminary credits and notices page. `OCT-` or `OCT+` returns to Product
+Screen 1. Holding `EDIT` during power-on remains reserved for Developer UI
+mode.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
@@ -53,6 +53,14 @@ the panel and keybed a low glow, promotes active Glide, Decay, Octave, page,
 Developer UI, and PLAY states to the bright layer, and lights the currently
 held or in-range MIDI-selected key brightly. The LED brightness behavior is
 independent of the on-screen octave shading.
+
+The `PRESET` encoder cycles Variable, Toro, Tuba, and Bass and saves the
+selected patch. `SEL` cycles the three Product UI screens. `OCT-` selects the
+low performance range and `OCT+` selects the high performance range; they are
+an always-on pair rather than an on/off toggle. `FX` and `ARP` are currently
+reserved for future features. In Developer UI, the diagnostic mapping retains
+direct B-Mix-A access on `PRESET`, while `OCT-` and `OCT+` retain the diagnostic
+preset-cycle behavior.
 
 Short-press `GLO` to open the MIDI Management page. BoarO starts on receiving
 channel 1; turn `K1` to select any channel from 1 through 16. The selected
