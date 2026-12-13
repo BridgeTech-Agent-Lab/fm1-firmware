@@ -844,7 +844,7 @@ static void drain_buttons(void)
     }
 
     if (voice.credits_page) {
-        if (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP))) {
+        if (pressed & (edit_mask | (1u << B_OCTDN) | (1u << B_OCTUP))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
         }

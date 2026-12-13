@@ -8,7 +8,8 @@ source-redistribution guidance remains in
 ## Access
 
 During normal Product UI operation, hold `EDIT` for approximately 1.5 seconds
-to open the page. Press `OCT-`, `OCT+`, or `FX` to return to Product Screen 1.
+to open the page. A short press of `EDIT` returns to Product Screen 1. `OCT-`
+and `OCT+` remain alternate exit controls.
 Holding `EDIT` while powering on remains the separate Developer UI boot trigger.
 
 ## Displayed credits
