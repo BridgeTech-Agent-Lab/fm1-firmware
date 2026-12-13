@@ -1663,24 +1663,40 @@ static void draw_product_raster_note(int32_t x, int32_t y, int32_t width)
 static void draw_product_raster_pedalboard(uint32_t screen)
 {
     int active = voice.note >= 0 ? voice.note % 12 : -1;
+    static const uint8_t black_key[12] = {
+        0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 1u, 0u, 1u, 0u
+    };
 
     if (screen == 0u) {
         for (uint32_t key = 0; key < 12u; ++key) {
             int32_t x = 25 + (int32_t)key * 16;
+            int32_t width = 14;
+            /* Give the black keys the slight rightward offset used by a
+             * Taurus-style keyboard while preserving the existing pitch
+             * class order and active-note behavior. */
+            if (black_key[key]) {
+                x += 4;
+                width = 10;
+            }
             int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
-            cv_rect(x, 191, 14, 18, color);
+            cv_rect(x, 191, width, 18, color);
             if ((int)key != active)
-                cv_rect(x + 1, 192, 12, 16, boaro_ui_colors[0]);
+                cv_rect(x + 1, 192, width - 2, 16, boaro_ui_colors[0]);
         }
     } else {
         /* Screen 2 uses a compact twelve-box pitch-class monitor. */
         cv_rect(175, 197, 48, 12, boaro_ui_colors[2]);
         for (uint32_t key = 0; key < 12u; ++key) {
             int32_t x = 175 + (int32_t)key * 4;
+            int32_t width = 3;
+            if (black_key[key]) {
+                x += 1;
+                width = 2;
+            }
             int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
-            cv_rect(x, 198, 3, 10, color);
+            cv_rect(x, 198, width, 10, color);
             if ((int)key != active)
-                cv_rect(x + 1, 199, 1, 8, boaro_ui_colors[0]);
+                cv_rect(x + 1, 199, width - 1, 8, boaro_ui_colors[0]);
         }
     }
 }
