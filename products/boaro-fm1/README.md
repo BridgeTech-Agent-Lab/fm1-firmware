@@ -48,6 +48,10 @@ three seconds before the Product or Developer UI starts. The released
 `boaro-v1.0.0` package was host-tested and hardware-tested on the identified
 `0x856014` FM-1 unit.
 
+The approved enhanced Product UI masters are in
+[`docs/ui/boaro/enhanced-screens/`](../../docs/ui/boaro/enhanced-screens/),
+with the 240×240 integration and palette-reduction decision recorded in
+[`docs/decisions/boaro-enhanced-product-ui.md`](../../docs/decisions/boaro-enhanced-product-ui.md).
 The conceptual Product UI wireframes are in
 [`docs/ui/boaro/`](../../docs/ui/boaro/). They define three approximate screens:
 Performance, Volume, and Filter. They are placement references for the next
