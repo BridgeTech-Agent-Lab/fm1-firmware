@@ -761,6 +761,10 @@ static void drain_buttons(void)
         if (pressed & glo_mask) {
             voice.midi_page = 0;
             voice.product_screen = 0;
+            /* Consume the matching release so a short press used to leave
+             * MIDI management cannot immediately reopen it. */
+            voice.glo_hold_frames = 0;
+            voice.glo_hold_triggered = 1u;
         }
         voice.buttons = buttons;
         return;
