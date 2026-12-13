@@ -1,12 +1,6 @@
 name: attempt-7-fm1-base-v16-layout
 
 on:
-  push:
-    paths:
-      - "targets/fm1-v16/profile.toml"
-      - "tools/v16_package.py"
-      - ".github/workflows/attempt7-fm1-base-v16-layout.yml"
-      - "docs/attempt7-fm1-base-v16-layout.md"
   workflow_dispatch:
 
 permissions:

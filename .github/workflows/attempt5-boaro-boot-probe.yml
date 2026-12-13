@@ -1,13 +1,6 @@
 name: attempt-5-boaro-boot-probe
 
 on:
-  push:
-    paths:
-      - "attempt5/**"
-      - "tools/v16_package.py"
-      - "targets/fm1-v16/profile.toml"
-      - ".github/workflows/attempt5-boaro-boot-probe.yml"
-      - "docs/attempt5-boaro-boot-probe.md"
   workflow_dispatch:
 
 permissions:

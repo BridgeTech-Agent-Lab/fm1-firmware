@@ -1,13 +1,6 @@
 name: attempt-6-fm1-base-foundation-smoke
 
 on:
-  push:
-    paths:
-      - "targets/fm1-v16/profile.toml"
-      - "tools/v16_package.py"
-      - "tools/test_v16_package.py"
-      - ".github/workflows/attempt6-fm1-base-foundation-smoke.yml"
-      - "docs/attempt6-fm1-base-foundation-smoke.md"
   workflow_dispatch:
 
 permissions:

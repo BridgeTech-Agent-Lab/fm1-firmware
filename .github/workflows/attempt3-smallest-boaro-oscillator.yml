@@ -1,11 +1,6 @@
 name: attempt-3-smallest-boaro-oscillator
 
 on:
-  push:
-    paths:
-      - "attempt3/**"
-      - ".github/workflows/attempt3-smallest-boaro-oscillator.yml"
-      - "docs/attempt3-smallest-boaro-oscillator.md"
   workflow_dispatch:
 
 permissions:

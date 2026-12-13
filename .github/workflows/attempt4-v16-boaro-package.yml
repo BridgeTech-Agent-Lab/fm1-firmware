@@ -1,12 +1,6 @@
 name: attempt-4-v16-boaro-package
 
 on:
-  push:
-    paths:
-      - "attempt3/**"
-      - "tools/v16_package.py"
-      - ".github/workflows/attempt4-v16-boaro-package.yml"
-      - "docs/attempt4-v16-package-adapter.md"
   workflow_dispatch:
 
 permissions:

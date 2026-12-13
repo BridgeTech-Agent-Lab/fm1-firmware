@@ -2,6 +2,10 @@ name: boaro-native-skeleton
 
 on:
   push:
+    branches:
+      - main
+    tags:
+      - 'v*'
     paths:
       - "products/boaro-fm1/**"
       - "docs/ui/boaro/foot-print.png"

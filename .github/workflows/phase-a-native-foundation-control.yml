@@ -1,10 +1,6 @@
 name: phase-a-native-foundation-control
 
 on:
-  push:
-    paths:
-      - ".github/workflows/phase-a-native-foundation-control.yml"
-      - "docs/phase-a-native-foundation-control.md"
   workflow_dispatch:
 
 permissions:
