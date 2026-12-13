@@ -6,6 +6,7 @@
 #include "version.h"
 #include "build_id.h"
 #include "ui/boaro_ui_assets.h"
+#include "ui/boaro_geddy_foot_assets.h"
 #include "ui/boaro_splash_assets.h"
 
 enum { BOARO_WAVEFORM_POINTS = 64 };
@@ -1913,27 +1914,7 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     }
 }
 
-static void draw_product_raster_geddy_foot_shape(int32_t center_x, int32_t center_y,
-                                                  int32_t scale, int color)
-{
-    int32_t top = center_y - 10 * scale;
-
-    /* Keep the five toe pads visibly separate from one another and from the
-     * sole. The sole then widens at the forefoot, narrows through the arch,
-     * and widens again into the heel. */
-    cv_rect(center_x - 3 * scale, top, 3 * scale, 3 * scale, color);
-    cv_rect(center_x, top + 1 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x + 2 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x + 4 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x - 5 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 7 * scale, 8 * scale, 3 * scale, color);
-    cv_rect(center_x - 3 * scale, top + 10 * scale, 6 * scale, 3 * scale, color);
-    cv_rect(center_x - 2 * scale, top + 13 * scale, 4 * scale, 3 * scale, color);
-    cv_rect(center_x - 3 * scale, top + 16 * scale, 6 * scale, 3 * scale, color);
-    cv_rect(center_x - 4 * scale, top + 19 * scale, 8 * scale, 3 * scale, color);
-}
-
-static void draw_product_raster_geddy_foot(uint32_t screen)
+static void draw_product_raster_geddy_foot(void)
 {
     static const uint8_t black_key[12] = {
         0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 1u, 0u, 1u, 0u
@@ -1946,22 +1927,34 @@ static void draw_product_raster_geddy_foot(uint32_t screen)
     if (!voice.geddy_foot || active < 0)
         return;
 
-    if (screen == 0u) {
+    {
         int black = black_key[active];
         int32_t key_x = 25 + active * 16;
         int32_t key_y = black ? 178 : 182;
+        int32_t left;
+        int32_t top;
+
         center_x = key_x + (black ? 9 : 7);
         center_y = key_y + (black ? 7 : 9);
-        draw_product_raster_geddy_foot_shape(center_x, center_y, 2, color);
-    } else {
-        int black = black_key[active];
-        int32_t key_x = 175 + active * 4 + (black ? 1 : 0);
-        int32_t key_y = 193 - (black ? 2 : 0);
-        int32_t key_width = black ? 2 : 3;
-        int32_t key_height = black ? 8 : 10;
-        center_x = key_x + key_width / 2;
-        center_y = key_y + key_height / 2;
-        draw_product_raster_geddy_foot_shape(center_x, center_y, 1, color);
+        left = center_x - (int32_t)BOARO_GEDDY_FOOT_WIDTH / 2;
+        top = center_y - (int32_t)BOARO_GEDDY_FOOT_HEIGHT / 2;
+        for (uint32_t y = 0; y < BOARO_GEDDY_FOOT_HEIGHT; ++y) {
+            int32_t run = -1;
+            for (uint32_t x = 0; x < BOARO_GEDDY_FOOT_WIDTH; ++x) {
+                uint32_t bit = y * ((BOARO_GEDDY_FOOT_WIDTH + 7u) / 8u) + (x >> 3);
+                int opaque = (boaro_geddy_foot_mask[bit] & (1u << (x & 7u))) != 0u;
+                if (opaque && run < 0)
+                    run = (int32_t)x;
+                else if (!opaque && run >= 0) {
+                    cv_rect(left + run, top + (int32_t)y,
+                            (int32_t)x - run, 1, color);
+                    run = -1;
+                }
+            }
+            if (run >= 0)
+                cv_rect(left + run, top + (int32_t)y,
+                        (int32_t)BOARO_GEDDY_FOOT_WIDTH - run, 1, color);
+        }
     }
 }
 
@@ -2129,7 +2122,7 @@ static void draw_product_raster_live(uint32_t screen)
         draw_product_raster_glide(product_value_for_screen(0u, 2u), boaro_ui_colors[6]);
         draw_product_raster_note(18, 166, 38);
         draw_product_raster_pedalboard(0u);
-        draw_product_raster_geddy_foot(0u);
+        draw_product_raster_geddy_foot();
         draw_product_raster_waveform();
     } else {
         static const int32_t volume_x[] = {30, 72, 120, 158, 196};
