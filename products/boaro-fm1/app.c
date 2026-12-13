@@ -1913,6 +1913,24 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     }
 }
 
+static void draw_product_raster_geddy_foot_shape(int32_t center_x, int32_t center_y,
+                                                  int32_t scale, int color)
+{
+    int32_t top = center_y - 10 * scale;
+
+    /* Five toe pads above a narrowing arch and a broad heel make the
+     * silhouette read as a footprint at both display scales. */
+    cv_rect(center_x - 2 * scale, top, 3 * scale, 3 * scale, color);
+    cv_rect(center_x + 1 * scale, top + 1 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x + 3 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 2 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x + 5 * scale, top + 3 * scale, 2 * scale, 2 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 4 * scale, 8 * scale, 4 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 8 * scale, 7 * scale, 4 * scale, color);
+    cv_rect(center_x - 3 * scale, top + 12 * scale, 6 * scale, 4 * scale, color);
+    cv_rect(center_x - 4 * scale, top + 16 * scale, 8 * scale, 5 * scale, color);
+}
+
 static void draw_product_raster_geddy_foot(uint32_t screen)
 {
     static const uint8_t black_key[12] = {
@@ -1921,8 +1939,6 @@ static void draw_product_raster_geddy_foot(uint32_t screen)
     int active = voice.note >= 0 ? voice.note % 12 : -1;
     int32_t center_x;
     int32_t center_y;
-    int32_t x;
-    int32_t y;
     int color = boaro_ui_colors[8];
 
     if (!voice.geddy_foot || active < 0)
@@ -1934,14 +1950,7 @@ static void draw_product_raster_geddy_foot(uint32_t screen)
         int32_t key_y = black ? 178 : 182;
         center_x = key_x + (black ? 9 : 7);
         center_y = key_y + (black ? 7 : 9);
-        x = center_x - 3;
-        y = center_y - 6;
-        /* A single blocky footprint, deliberately derived from 👣 rather
-         * than attempting to render the full two-print emoji. */
-        cv_rect(x + 2, y, 3, 2, color);
-        cv_rect(x + 1, y + 2, 5, 4, color);
-        cv_rect(x + 1, y + 6, 4, 4, color);
-        cv_rect(x, y + 10, 5, 2, color);
+        draw_product_raster_geddy_foot_shape(center_x, center_y, 2, color);
     } else {
         int black = black_key[active];
         int32_t key_x = 175 + active * 4 + (black ? 1 : 0);
@@ -1950,12 +1959,7 @@ static void draw_product_raster_geddy_foot(uint32_t screen)
         int32_t key_height = black ? 8 : 10;
         center_x = key_x + key_width / 2;
         center_y = key_y + key_height / 2;
-        x = center_x - 1;
-        y = center_y - 3;
-        cv_rect(x + 1, y, 1, 1, color);
-        cv_rect(x, y + 1, 3, 2, color);
-        cv_rect(x, y + 3, 2, 2, color);
-        cv_rect(x, y + 5, 3, 2, color);
+        draw_product_raster_geddy_foot_shape(center_x, center_y, 1, color);
     }
 }
 
