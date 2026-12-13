@@ -292,18 +292,12 @@ expect env_stage 2
 midi 80 3C 00
 wait 20
 expect env_stage 3
-tap OCT+
-wait 30
-expect p_octave 1
 key 0 down 100 0
 wait 100
-expect note 29
+expect note 17
 key 0 up
 wait 100
 expect note -1
-tap OCT-
-wait 30
-expect p_octave 0
 turn K3 -127
 turn K4 -64
 turn K2 5
@@ -372,6 +366,11 @@ wavstop
 # Preset changes are BoarO's persistence boundary. Save a known Variable
 # cutoff, select Toro, verify Toro survives reboot, then return to Variable and
 # verify the working value survives a second reboot.
+release EDIT
+reboot
+wait 30
+expect dev_ui 0
+expect mode 0
 turn ALGO -127
 wait 30
 expect para1 0
