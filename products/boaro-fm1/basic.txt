@@ -34,9 +34,11 @@ wait 1600
 expect credits_page 1
 shot boaro-credits.png
 release EDIT
-tap EDIT
+press EDIT
+wait 2
 wait 30
 expect credits_page 0
+release EDIT
 expect product_screen 0
 shot boaro-product-screen-1.png
 tap SEL
