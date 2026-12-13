@@ -1671,6 +1671,8 @@ static void draw_product_raster_note(int32_t x, int32_t y, int32_t width)
 static void draw_product_raster_pedalboard(uint32_t screen)
 {
     int active = voice.note >= 0 ? voice.note % 12 : -1;
+    int active_color = voice.performance_octave
+        ? boaro_ui_colors[4] : boaro_ui_colors[7];
     static const uint8_t black_key[12] = {
         0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 1u, 0u, 1u, 0u
     };
@@ -1692,7 +1694,7 @@ static void draw_product_raster_pedalboard(uint32_t screen)
                 width = 10;
             }
             int active_key = (int)key == active;
-            int color = active_key ? boaro_ui_colors[6] : boaro_ui_colors[3];
+            int color = active_key ? active_color : boaro_ui_colors[3];
             cv_rect(x, y, width, height, color);
             if (!active_key)
                 cv_rect(x + 1, y + 1, width - 2, height - 2, boaro_ui_colors[0]);
@@ -1712,7 +1714,7 @@ static void draw_product_raster_pedalboard(uint32_t screen)
                 width = 2;
             }
             int active_key = (int)key == active;
-            int color = active_key ? boaro_ui_colors[6] : boaro_ui_colors[3];
+            int color = active_key ? active_color : boaro_ui_colors[3];
             cv_rect(x, y, width, height, color);
             if (!active_key)
                 cv_rect(x + 1, y + 1, width - 1, height - 2, boaro_ui_colors[0]);
