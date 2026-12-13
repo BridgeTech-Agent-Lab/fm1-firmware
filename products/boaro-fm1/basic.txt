@@ -108,7 +108,7 @@ midi 90 3C 64
 wait 20
 expect note 60
 press GLO
-wait 100
+wait 1600
 expect geddy_foot 1
 expect midi_page 0
 shot boaro-geddy-foot.png
@@ -138,7 +138,7 @@ tap GLO
 wait 30
 expect midi_page 0
 press GLO
-wait 100
+wait 1600
 expect geddy_foot 0
 release GLO
 wait 10
