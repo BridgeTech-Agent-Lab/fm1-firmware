@@ -50,6 +50,8 @@ typedef struct {
     uint8_t performance_octave;
     uint8_t product_screen;
     uint8_t credits_page;
+    uint32_t led_buttons;
+    uint32_t led_keys;
     uint16_t edit_hold_frames;
     uint8_t edit_hold_triggered;
     uint8_t developer_ui;
@@ -723,6 +725,49 @@ static void drain_buttons(void)
         voice.performance_octave = (voice.performance_octave + 1u)
             % BOARO_PERFORMANCE_OCTAVE_COUNT;
     voice.buttons = buttons;
+}
+
+/* The FM-1's controls are multiplexed LEDs. Keep the whole panel gently
+ * visible, then promote the controls that describe BoarO's current state to
+ * the bright layer. The same masks are retained for host assertions. */
+static void boaro_update_lights(void)
+{
+    const uint32_t all_buttons = (1u << NB) - 1u;
+    const uint32_t all_keys = (1u << NKEYS) - 1u;
+    const int base_note = BOARO_PEDAL_LOW
+        + 12 * (int)voice.performance_octave;
+    uint32_t bright_buttons = voice.buttons;
+    uint32_t bright_keys = voice.touch_keys;
+
+    if (voice.credits_page) {
+        bright_buttons |= 1u << B_EDIT;
+    } else {
+        /* FX is BoarO's page selector in normal and Developer UI modes. */
+        bright_buttons |= 1u << B_FX;
+        if (voice.glide)
+            bright_buttons |= 1u << B_HOME;
+        if (voice.decay)
+            bright_buttons |= 1u << B_SAVE;
+        if (voice.performance_octave)
+            bright_buttons |= 1u << B_ARP;
+        if (voice.developer_ui)
+            bright_buttons |= 1u << B_EDIT;
+        if (voice.gate)
+            bright_buttons |= LED_PLAY_GREEN;
+    }
+
+    /* MIDI notes can illuminate their corresponding physical key when they
+     * fall inside the currently selected performance octave. */
+    if (voice.gate && voice.note >= base_note
+        && voice.note < base_note + NKEYS)
+        bright_keys |= 1u << (voice.note - base_note);
+
+    bright_buttons &= all_buttons | LED_PLAY_GREEN;
+    bright_keys &= all_keys;
+    voice.led_buttons = bright_buttons;
+    voice.led_keys = bright_keys;
+    plat_lights(bright_buttons, bright_keys,
+                all_buttons & ~bright_buttons, all_keys & ~bright_keys, 1);
 }
 
 static int product_control_live(uint32_t page, uint32_t role);
@@ -2076,6 +2121,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    boaro_update_lights();
     if (voice.developer_ui)
         draw_developer_ui();
     else
@@ -2161,6 +2207,10 @@ int app_expect(const char *what, int *got)
         *got = voice.product_screen;
     else if (same_text(what, "credits_page"))
         *got = voice.credits_page;
+    else if (same_text(what, "led_buttons"))
+        *got = (int)voice.led_buttons;
+    else if (same_text(what, "led_keys"))
+        *got = (int)voice.led_keys;
     else if (same_text(what, "product_glide"))
         *got = voice.page_values[BOARO_PAGE_PITCH][2];
     else if (same_text(what, "product_tune"))

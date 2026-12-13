@@ -48,6 +48,12 @@ three seconds before the Product or Developer UI starts. The forthcoming
 `boaro-v1.0.1` package is intended to preserve that validated behavior on the
 identified `0x856014` FM-1 unit.
 
+The physical control LEDs use fm1-base's multiplexed light layers. BoarO gives
+the panel and keybed a low glow, promotes active Glide, Decay, Octave, page,
+Developer UI, and PLAY states to the bright layer, and lights the currently
+held or in-range MIDI-selected key brightly. The LED brightness behavior is
+independent of the on-screen octave shading.
+
 The approved enhanced Product UI masters are in
 [`docs/ui/boaro/enhanced-screens/`](../../docs/ui/boaro/enhanced-screens/),
 with the 240×240 integration and palette-reduction decision recorded in

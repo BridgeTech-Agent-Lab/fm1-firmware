@@ -483,6 +483,9 @@ jobs:
           grep -Fq '"B FREQ st"' boaro/app.c
           grep -Fq 'product_contour_attack' boaro/app.c
           grep -Fq 'product_big_filter' boaro/app.c
+          grep -Fq 'static void boaro_update_lights(void)' boaro/app.c
+          grep -Fq 'plat_lights(bright_buttons, bright_keys' boaro/app.c
+          grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
           grep -Fq 'cycle_mode' boaro/app.c
           grep -Fq 'BOARO_PERFORMANCE_OCTAVE_COUNT' boaro/app.c
           python3 - <<'PY'

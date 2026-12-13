@@ -112,10 +112,12 @@ key 0 down 100 0
 wait 100
 expect note 17
 expect held 1
+expect led_keys 1
 key 0 up
 wait 100
 expect note -1
 expect held 0
+expect led_keys 0
 key 20 down 100 0
 wait 100
 expect note 37
