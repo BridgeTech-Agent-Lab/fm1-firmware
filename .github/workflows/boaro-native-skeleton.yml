@@ -504,6 +504,12 @@ jobs:
           grep -Fq 'geddy_foot' boaro/app.c
           grep -Fq 'expect geddy_foot 1' boaro/tests/basic.txt
           grep -Fq 'expect geddy_foot 0' boaro/tests/basic.txt
+          grep -Fq 'BOARO_PLAY_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'held_source' boaro/app.c
+          grep -Fq 'status == 0xB0u && note == 123' boaro/app.c
+          grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
+          grep -Fq 'panic_all_notes' boaro/app.c
+          grep -Fq 'press PLAY' boaro/tests/basic.txt
           grep -Fq 'midi 93 3C 64' boaro/tests/basic.txt
           grep -Fq 'cycle_mode_steps' boaro/app.c
           grep -Fq 'accelerated_encoder_delta(EN_PRESET' boaro/app.c
@@ -598,6 +604,10 @@ jobs:
               "boaro_arp_reserved true\n"
               "boaro_geddy_lee_foot_easter_egg true\n"
               "boaro_geddy_lee_foot_long_press true\n"
+              "boaro_midi_all_notes_off_cc123 true\n"
+              "boaro_midi_all_sound_off_cc120 true\n"
+              "boaro_source_safe_note_ownership true\n"
+              "boaro_play_stop_long_press_panic true\n"
               "boaro_filter_runtime_telemetry true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"

@@ -175,6 +175,46 @@ key 20 up
 wait 100
 expect note -1
 expect held 0
+
+# Standard MIDI panic messages release MIDI-owned notes without disturbing a
+# same-pitch physical key; CC 120 also silences an otherwise idle voice.
+midi 90 3C 64
+midi 90 43 64
+wait 20
+expect held 2
+midi B0 7B 00
+wait 20
+expect note -1
+expect held 0
+key 0 down 100 0
+wait 100
+midi 90 11 64
+wait 20
+expect held 2
+midi B0 7B 00
+wait 20
+expect note 17
+expect held 1
+key 0 up
+wait 100
+expect held 0
+midi 90 3C 64
+wait 20
+midi B0 78 00
+wait 20
+expect note -1
+expect held 0
+
+# Long PLAY/STOP is BoarO's local hard panic gesture.
+midi 90 3C 64
+wait 20
+press PLAY
+wait 1600
+expect note -1
+expect held 0
+release PLAY
+wait 20
+
 turn PRESET 1
 expect settings_pending 1
 wait 30

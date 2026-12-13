@@ -34,6 +34,7 @@ typedef struct {
     int note;
     int gate;
     uint8_t held[128];
+    uint8_t held_source[128];
     uint8_t midi_held[128];
     uint32_t held_count;
     uint32_t touch_keys;
@@ -56,6 +57,8 @@ typedef struct {
     uint8_t midi_page;
     uint16_t glo_hold_frames;
     uint8_t glo_hold_triggered;
+    uint16_t play_hold_frames;
+    uint8_t play_hold_triggered;
     uint8_t geddy_foot;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
@@ -90,6 +93,8 @@ enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
 enum { BOARO_GLO_HOLD_FRAMES = 90 };
+enum { BOARO_PLAY_HOLD_FRAMES = 90 };
+enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
  * filtered BoarO signal is kept in a smaller internal range, so the final
@@ -606,7 +611,7 @@ static int32_t poly_blep(uint32_t phase, uint32_t increment)
     return 0;
 }
 
-static void note_event(int on, int note)
+static void note_event(int on, int note, uint8_t source)
 {
     if (note < 0 || note > 127)
         return;
@@ -621,19 +626,24 @@ static void note_event(int on, int note)
             voice.filter_envelope = 0;
             voice.filter_stage = BOARO_FILTER_ATTACK;
         }
-        if (voice.held_count < sizeof voice.held)
+        if (voice.held_count < sizeof voice.held) {
             voice.held[voice.held_count++] = (uint8_t)note;
+            voice.held_source[voice.held_count - 1u] = source;
+        }
         voice.note = note;
         set_pitch_target(!was_gate && !was_releasing);
         voice.gate = 1;
     } else {
         size_t index = 0;
-        while (index < voice.held_count && voice.held[index] != note)
+        while (index < voice.held_count
+               && (voice.held[index] != note || voice.held_source[index] != source))
             ++index;
         if (index < voice.held_count) {
             --voice.held_count;
-            for (; index < voice.held_count; ++index)
+            for (; index < voice.held_count; ++index) {
                 voice.held[index] = voice.held[index + 1];
+                voice.held_source[index] = voice.held_source[index + 1];
+            }
         }
         if (voice.held_count) {
             voice.note = voice.held[voice.held_count - 1];
@@ -655,14 +665,47 @@ static void note_event(int on, int note)
     }
 }
 
-static void release_midi_notes(void)
+static void release_midi_notes(int immediate)
 {
     for (uint32_t note = 0; note < 128u; ++note) {
         if (voice.midi_held[note]) {
             voice.midi_held[note] = 0;
-            note_event(0, (int)note);
+            note_event(0, (int)note, BOARO_SOURCE_MIDI);
         }
     }
+    if (immediate && !voice.held_count) {
+        voice.note = -1;
+        voice.gate = 0;
+        voice.envelope = 0;
+        voice.envelope_b = 0;
+        voice.envelope_stage = BOARO_ENV_IDLE;
+        voice.filter_envelope = 0;
+        voice.filter_stage = BOARO_FILTER_IDLE;
+        for (uint32_t stage = 0; stage < 4u; ++stage)
+            voice.filter_state[stage] = 0;
+    }
+}
+
+static void panic_all_notes(void)
+{
+    voice.held_count = 0;
+    voice.note = -1;
+    voice.gate = 0;
+    voice.glide_remaining = 0;
+    voice.envelope = 0;
+    voice.envelope_b = 0;
+    voice.envelope_stage = BOARO_ENV_IDLE;
+    voice.filter_envelope = 0;
+    voice.filter_stage = BOARO_FILTER_IDLE;
+    voice.touch_keys = touch_keys();
+    for (uint32_t note = 0; note < 128u; ++note) {
+        voice.midi_held[note] = 0;
+        voice.held_source[note] = 0;
+    }
+    for (uint32_t key = 0; key < NKEYS; ++key)
+        voice.touch_notes[key] = -1;
+    for (uint32_t stage = 0; stage < 4u; ++stage)
+        voice.filter_state[stage] = 0;
 }
 
 static void drain_midi(void)
@@ -678,15 +721,19 @@ static void drain_midi(void)
         int velocity = (int)((packet >> 24) & 0x7Fu);
         if (channel != voice.midi_channel)
             continue;
-        if (status == 0x90u && velocity) {
+        if (status == 0xB0u && note == 123) {
+            release_midi_notes(0);
+        } else if (status == 0xB0u && note == 120) {
+            release_midi_notes(1);
+        } else if (status == 0x90u && velocity) {
             if (!voice.midi_held[note]) {
-                note_event(1, note);
+                note_event(1, note, BOARO_SOURCE_MIDI);
                 voice.midi_held[note] = 1;
             }
         } else if (status == 0x80u || (status == 0x90u && !velocity)) {
             if (voice.midi_held[note]) {
                 voice.midi_held[note] = 0;
-                note_event(0, note);
+                note_event(0, note, BOARO_SOURCE_MIDI);
             }
         }
     }
@@ -701,9 +748,9 @@ static void drain_touch(void)
             + 12 * (int)voice.performance_octave;
         if ((keys & bit) && !(voice.touch_keys & bit)) {
             voice.touch_notes[k] = (int16_t)note;
-            note_event(1, note);
+            note_event(1, note, BOARO_SOURCE_TOUCH);
         } else if (!(keys & bit) && (voice.touch_keys & bit)) {
-            note_event(0, voice.touch_notes[k]);
+            note_event(0, voice.touch_notes[k], BOARO_SOURCE_TOUCH);
             voice.touch_notes[k] = -1;
         }
     }
@@ -716,6 +763,20 @@ static void drain_buttons(void)
     uint32_t pressed = buttons & ~voice.buttons;
     uint32_t edit_mask = 1u << B_EDIT;
     uint32_t glo_mask = 1u << B_GLO;
+    uint32_t play_mask = 1u << B_PLAY;
+
+    if (buttons & play_mask) {
+        if (voice.play_hold_frames < BOARO_PLAY_HOLD_FRAMES)
+            ++voice.play_hold_frames;
+        if (voice.play_hold_frames >= BOARO_PLAY_HOLD_FRAMES
+            && !voice.play_hold_triggered) {
+            panic_all_notes();
+            voice.play_hold_triggered = 1u;
+        }
+    } else {
+        voice.play_hold_frames = 0;
+        voice.play_hold_triggered = 0;
+    }
 
     if (buttons & edit_mask) {
         if (!voice.developer_ui && voice.edit_hold_frames < BOARO_EDIT_HOLD_FRAMES)
@@ -929,7 +990,7 @@ static void drain_encoders(void)
                 (int32_t)voice.midi_channel + delta,
                 BOARO_MIDI_CHANNEL_MIN, BOARO_MIDI_CHANNEL_MAX);
             if (next != (int32_t)voice.midi_channel) {
-                release_midi_notes();
+                release_midi_notes(0);
                 voice.midi_channel = (uint8_t)next;
                 settings_save_deferred();
             }

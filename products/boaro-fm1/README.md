@@ -69,6 +69,11 @@ channel applies to USB, TRS, and Bluetooth MIDI input. Short-press `GLO` again
 to return to Product Screen 1. The selected channel is stored with BoarO
 settings.
 
+BoarO recognizes MIDI CC 123 (All Notes Off) and CC 120 (All Sound Off) on
+the selected channel. A long press of `PLAY/STOP` performs a local hard panic:
+it clears MIDI and physical note ownership, stops the gate and envelopes, and
+preserves all patch, range, and MIDI-channel settings.
+
 The approved enhanced Product UI masters are in
 [`docs/ui/boaro/enhanced-screens/`](../../docs/ui/boaro/enhanced-screens/),
 with the 240×240 integration and palette-reduction decision recorded in
