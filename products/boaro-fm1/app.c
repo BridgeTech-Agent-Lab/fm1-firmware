@@ -776,15 +776,24 @@ static void drain_buttons(void)
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
 
-    /* Credits are a separate input mode. A fresh EDIT press exits; the
-     * opening long press is handled below and returns immediately. */
+    /* Credits are a separate input mode. Ignore the held EDIT gesture that
+     * opened the page, reset it when released, and use the next EDIT hold to
+     * exit. This also keeps the behavior deterministic in the host fixture,
+     * which samples button state once per frame. */
     if (voice.credits_page) {
-        if (pressed & edit_mask) {
-            voice.credits_page = 0;
-            voice.product_screen = 0;
-            voice.edit_hold_frames = BOARO_EDIT_HOLD_FRAMES;
-            voice.edit_hold_triggered = 1u;
-        } else if (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP))) {
+        if (buttons & edit_mask) {
+            if (!voice.edit_hold_triggered) {
+                voice.credits_page = 0;
+                voice.product_screen = 0;
+                voice.edit_hold_frames = BOARO_EDIT_HOLD_FRAMES;
+                voice.edit_hold_triggered = 1u;
+            }
+        } else {
+            voice.edit_hold_frames = 0;
+            voice.edit_hold_triggered = 0;
+        }
+        if (voice.credits_page
+            && (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
         }
