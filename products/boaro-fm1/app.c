@@ -772,9 +772,11 @@ static void drain_buttons(void)
 {
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
+    uint32_t released = voice.buttons & ~buttons;
     uint32_t edit_mask = 1u << B_EDIT;
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
+    uint8_t edit_was_triggered = voice.edit_hold_triggered;
 
     if (buttons & play_mask) {
         if (voice.play_hold_frames < BOARO_PLAY_HOLD_FRAMES)
@@ -844,7 +846,10 @@ static void drain_buttons(void)
     }
 
     if (voice.credits_page) {
-        if (pressed & (edit_mask | (1u << B_OCTDN) | (1u << B_OCTUP))) {
+        int short_edit = ((pressed & edit_mask) && !edit_was_triggered)
+                       || ((released & edit_mask) && !edit_was_triggered);
+        if (short_edit
+            || (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
         }
