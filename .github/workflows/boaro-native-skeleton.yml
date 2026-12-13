@@ -394,6 +394,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Keep this preflight self-diagnosing: a bare grep/test failure is
+          # otherwise reported only as "Process completed with exit code 1".
+          set -x
           shopt -s nullglob
           packages=(boaro/build/*.fwsc)
           test "${#packages[@]}" -eq 1
@@ -507,6 +510,10 @@ jobs:
           package = next(Path("boaro/build").glob("*.fwsc"))
           manifest = json.loads(Path("boaro/build/firmware.json").read_text())
           build_id = re.search(r'#define BOARO_BUILD_ID "([^"]+)"', Path("boaro/build_id.h").read_text()).group(1)
+          print(f"package={package.name} bytes={package.stat().st_size}")
+          print(f"build_id={build_id}")
+          print(f"expected_build_id={__import__('os').environ.get('BOARO_EXPECTED_BUILD_ID')}")
+          print(f"manifest_id={manifest.get('id')} name={manifest.get('name')} source={manifest.get('source')}")
           assert re.fullmatch(r'g[0-9a-f]{8}', build_id), build_id
           assert build_id == __import__('os').environ['BOARO_EXPECTED_BUILD_ID'], (build_id, __import__('os').environ['BOARO_EXPECTED_BUILD_ID'])
           assert manifest.get("id") == "boaro", manifest
