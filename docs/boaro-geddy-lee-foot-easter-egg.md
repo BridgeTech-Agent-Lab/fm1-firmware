@@ -1,7 +1,7 @@
 # BoarO Geddy Lee Foot Easter Egg
 
-Status: implemented in the next BoarO candidate; pending host and hardware
-validation.
+Status: implemented; the footprint is also displayed decoratively on the
+credits page.
 
 ## Concept
 

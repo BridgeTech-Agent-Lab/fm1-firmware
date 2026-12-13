@@ -1523,6 +1523,8 @@ static void draw_product_screen_filter(void)
                       product_control_live(BOARO_PAGE_FILTER, 4) ? C_WHITE : C_DIM);
 }
 
+static void draw_geddy_foot_mask(int32_t left, int32_t top, int color);
+
 static void draw_credits_page(void)
 {
     cv_begin(240, 240, C_BLACK);
@@ -1531,6 +1533,7 @@ static void draw_credits_page(void)
     cv_text(16, 17, &FONT_B, "BOARO", C_HI);
     cv_text(168, 19, &FONT_T, BOARO_VERSION_LABEL, C_WHITE);
     cv_rect(16, 39, 208, 1, C_DIM);
+    draw_geddy_foot_mask(188, 31, C_WHITE);
 
     cv_text(16, 49, &FONT_XS, "CREATED BY", C_GRAY);
     cv_text(16, 62, &FONT_B, "HAZE ANDERSON", C_WHITE);
@@ -1986,6 +1989,27 @@ static void draw_product_raster_pedalboard(uint32_t screen)
     }
 }
 
+static void draw_geddy_foot_mask(int32_t left, int32_t top, int color)
+{
+    for (uint32_t y = 0; y < BOARO_GEDDY_FOOT_HEIGHT; ++y) {
+        int32_t run = -1;
+        for (uint32_t x = 0; x < BOARO_GEDDY_FOOT_WIDTH; ++x) {
+            uint32_t bit = y * ((BOARO_GEDDY_FOOT_WIDTH + 7u) / 8u) + (x >> 3);
+            int opaque = (boaro_geddy_foot_mask[bit] & (1u << (x & 7u))) != 0u;
+            if (opaque && run < 0)
+                run = (int32_t)x;
+            else if (!opaque && run >= 0) {
+                cv_rect(left + run, top + (int32_t)y,
+                        (int32_t)x - run, 1, color);
+                run = -1;
+            }
+        }
+        if (run >= 0)
+            cv_rect(left + run, top + (int32_t)y,
+                    (int32_t)BOARO_GEDDY_FOOT_WIDTH - run, 1, color);
+    }
+}
+
 static void draw_product_raster_geddy_foot(void)
 {
     static const uint8_t black_key[12] = {
@@ -2010,23 +2034,7 @@ static void draw_product_raster_geddy_foot(void)
         center_y = key_y + (black ? 7 : 9);
         left = center_x - (int32_t)BOARO_GEDDY_FOOT_WIDTH / 2;
         top = center_y - (int32_t)BOARO_GEDDY_FOOT_HEIGHT / 2;
-        for (uint32_t y = 0; y < BOARO_GEDDY_FOOT_HEIGHT; ++y) {
-            int32_t run = -1;
-            for (uint32_t x = 0; x < BOARO_GEDDY_FOOT_WIDTH; ++x) {
-                uint32_t bit = y * ((BOARO_GEDDY_FOOT_WIDTH + 7u) / 8u) + (x >> 3);
-                int opaque = (boaro_geddy_foot_mask[bit] & (1u << (x & 7u))) != 0u;
-                if (opaque && run < 0)
-                    run = (int32_t)x;
-                else if (!opaque && run >= 0) {
-                    cv_rect(left + run, top + (int32_t)y,
-                            (int32_t)x - run, 1, color);
-                    run = -1;
-                }
-            }
-            if (run >= 0)
-                cv_rect(left + run, top + (int32_t)y,
-                        (int32_t)BOARO_GEDDY_FOOT_WIDTH - run, 1, color);
-        }
+        draw_geddy_foot_mask(left, top, color);
     }
 }
 
