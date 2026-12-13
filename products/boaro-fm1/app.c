@@ -1444,7 +1444,7 @@ static void draw_product_raster_slider(int32_t x, int32_t value, int bipolar, in
     cv_rect(x - 4, y + 24, 8, 1, boaro_ui_colors[7]);
     cv_rect(x - 4, y + 29, 8, 1, boaro_ui_colors[7]);
     int32_t indicator_y = y + 29 - position;
-    cv_rect(x - 1, y, 2, indicator_y - y, color);
+    cv_rect(x - 1, indicator_y, 2, (y + 29) - indicator_y, color);
     cv_rect(x - 3, indicator_y - 2, 6, 3, color);
 }
 
