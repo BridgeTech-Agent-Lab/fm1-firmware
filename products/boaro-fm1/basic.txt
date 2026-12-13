@@ -65,9 +65,9 @@ turn K4 5
 tap FX
 wait 30
 expect product_screen 1
-turn PRESET -5
+turn SELECT -5
 expect product_mix -5
-turn PRESET 5
+turn SELECT 5
 turn K1 5
 expect product_b_freq 8
 turn K1 -5

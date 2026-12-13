@@ -742,7 +742,7 @@ static void drain_encoders(void)
                     : role == 4u ? 1u
                     : role == 5u ? 2u : 1u;
             } else if (voice.product_screen == 1u) {
-                if (role == 2u) {
+                if (role == 0u) {
                     page = BOARO_PAGE_FILTER;
                     target_role = 2u;
                 } else if (role >= 3u) {
