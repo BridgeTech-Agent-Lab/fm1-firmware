@@ -1973,7 +1973,7 @@ static void draw_product_raster_waveform(void)
         /* The display is a small monitor, not an audio peak meter. Keep the
          * trace inside its 12-pixel raster frame even when the clean audio
          * signal has a large transient. */
-        int32_t y = 44 - centered * 3 / 128;
+        int32_t y = 44 - centered * 2 / 128;
         int32_t left = last_x < x ? last_x : x;
         int32_t top = last_y < y ? last_y : y;
         int32_t width = x > last_x ? x - last_x : last_x - x;
