@@ -50,6 +50,13 @@ shot boaro-product-screen-3.png
 tap FX
 wait 30
 expect product_screen 0
+turn K1 1
+turn K1 1
+turn K1 1
+turn K1 1
+expect product_tune 15
+turn K1 -15
+expect product_tune 0
 turn K1 5
 expect product_tune 5
 turn K1 -5
@@ -65,6 +72,13 @@ turn K4 5
 tap FX
 wait 30
 expect product_screen 1
+turn SELECT 1
+turn SELECT 1
+turn SELECT 1
+turn SELECT 1
+expect product_mix 15
+turn SELECT -15
+expect product_mix 0
 turn SELECT -5
 expect product_mix -5
 turn SELECT 5

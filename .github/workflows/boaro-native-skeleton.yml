@@ -463,6 +463,9 @@ jobs:
           grep -Fq 'boaro_build_id = BOARO_BUILD_LABEL' boaro/app.c
           grep -Fq '#define BOARO_BUILD_ID "g' boaro/build_id.h
           grep -Fq 'draw_developer_precision' boaro/app.c
+          grep -Fq 'accelerated_encoder_delta' boaro/app.c
+          grep -Fq 'multiplier = run >= 4u ? 8u' boaro/app.c
+          grep -Fq 'boaro-encoder-acceleration' ../project/docs/decisions/boaro-encoder-acceleration.md
           grep -Fq 'voice.developer_ui && (pressed & (1u << B_FX))' boaro/app.c
           grep -Fq 'OBJ_SETTINGS' boaro/app.h
           grep -Fq 'APP_STORE_MAP {0xDC000u, 0xFC000u}' boaro/app.h
@@ -547,6 +550,9 @@ jobs:
               "boaro_credits_long_press true\n"
               "boaro_credits_octave_exit true\n"
               "boaro_product_encoder_routing true\n"
+              "boaro_encoder_acceleration true\n"
+              "boaro_encoder_acceleration_preserves_fine_resolution true\n"
+              "boaro_big_volume_analog_untouched true\n"
               "boaro_product_screen3_vcf_big_filter true\n"
               "boaro_product_screen3_algo_routing true\n"
               "boaro_pedal_key_range true\n"

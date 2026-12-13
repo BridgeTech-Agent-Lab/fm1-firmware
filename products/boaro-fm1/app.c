@@ -39,6 +39,9 @@ typedef struct {
     uint32_t buttons;
     int32_t encoders[NE];
     int32_t page_values[2][NE];
+    int8_t encoder_direction[NE];
+    uint8_t encoder_run[NE];
+    uint8_t encoder_idle[NE];
     int32_t variable_values[2][NE];
     uint8_t page;
     uint8_t mode;
@@ -723,6 +726,46 @@ static void drain_buttons(void)
 
 static int product_control_live(uint32_t page, uint32_t role);
 
+/* Preserve fine control for deliberate detents while making a sustained
+ * rotation cross a full parameter range quickly. The host fixture's whole
+ * turn commands arrive as one sample and therefore remain unchanged. */
+static int32_t accelerated_encoder_delta(uint32_t role, int32_t delta)
+{
+    int direction;
+    uint32_t run;
+    uint32_t multiplier;
+
+    if (!delta) {
+        voice.encoder_direction[role] = 0;
+        voice.encoder_run[role] = 0;
+        voice.encoder_idle[role] = 1;
+        return 0;
+    }
+
+    /* A multi-detent sample is already an encoded fast movement. Preserve it
+     * as-is; this also keeps host fixture commands such as +17 and -127
+     * deterministic. Acceleration applies to a sustained stream of individual
+     * hardware detents. */
+    if (delta > 1 || delta < -1) {
+        voice.encoder_direction[role] = 0;
+        voice.encoder_run[role] = 0;
+        voice.encoder_idle[role] = 0;
+        return delta;
+    }
+
+    direction = delta > 0 ? 1 : -1;
+    if (voice.encoder_idle[role] || voice.encoder_direction[role] != direction)
+        run = 1;
+    else
+        run = voice.encoder_run[role] < 255u ? voice.encoder_run[role] + 1u : 255u;
+
+    voice.encoder_direction[role] = (int8_t)direction;
+    voice.encoder_run[role] = (uint8_t)run;
+    voice.encoder_idle[role] = 0;
+    multiplier = run >= 4u ? 8u : run >= 3u ? 4u : run >= 2u ? 2u : 1u;
+    return delta * (int32_t)multiplier;
+}
+
 static void drain_encoders(void)
 {
     if (voice.credits_page)
@@ -732,6 +775,7 @@ static void drain_encoders(void)
         uint32_t target_role = role;
         int32_t low, high;
         int32_t delta = plat_enc((int)role);
+        int32_t raw_delta = delta;
 
         if (!voice.developer_ui) {
             if (voice.product_screen == 0u) {
@@ -774,8 +818,11 @@ static void drain_encoders(void)
             if (!fixed_live)
                 continue;
         }
+        delta = accelerated_encoder_delta(role, delta);
+        if (!delta)
+            continue;
         encoder_bounds(page, target_role, &low, &high);
-        voice.encoders[role] += delta;
+        voice.encoders[role] += raw_delta;
         voice.page_values[page][target_role] = boaro_clamp(
             voice.page_values[page][target_role] + delta,
             low, high);
