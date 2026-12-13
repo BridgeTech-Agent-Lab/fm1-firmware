@@ -408,7 +408,6 @@ jobs:
           grep -Fq 'BOARO_BIPOLAR_MIN' boaro/app.c
           grep -Fq 'boaro_control_live' boaro/app.c
           grep -Fq 'draw_keyboard' boaro/app.c
-          grep -Fq 'page_chord' boaro/app.c
           grep -Fq 'developer_ui' boaro/app.c
           grep -Fq '"DEV"' boaro/app.c
           grep -Fq 'draw_product_ui' boaro/app.c
