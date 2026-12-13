@@ -25,7 +25,7 @@ encoder change, before the brief save-settle period completes, discards that
 unsaved change. Big Filter, Glide, Decay, and the performance octave are not
 persisted.
 
-The canonical release version is defined in `version.h` as `1.0.1`; the splash
+The canonical release version is defined in `version.h` as `1.0.2`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
@@ -46,7 +46,7 @@ deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
 It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
 three seconds before the Product or Developer UI starts. The forthcoming
-`boaro-v1.0.1` package is intended to preserve that validated behavior on the
+`boaro-v1.0.2` package is intended to preserve that validated behavior on the
 identified `0x856014` FM-1 unit.
 
 The physical control LEDs use fm1-base's multiplexed light layers. BoarO gives

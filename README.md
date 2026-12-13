@@ -21,7 +21,7 @@ with:
 - Host simulation and target-package verification
 
 The foundation probe remains the reusable baseline for future instruments.
-BoarO v1.0.1 is the current release candidate built on that baseline. Neither
+BoarO v1.0.2 is the current release candidate built on that baseline. Neither
 the foundation nor BoarO claims universal compatibility with every FM-1
 hardware revision.
 

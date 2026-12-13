@@ -7,10 +7,10 @@ import {
   ufwEntries,
 } from "./vendor/fm1-base/fm1pkg.js";
 
-const PACKAGE_URL = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.0/boaro-usb.fwsc";
+const PACKAGE_URL = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.2/boaro-usb.fwsc";
 const EXPECTED_PRODUCT = "FM-1_1200";
 const EXPECTED_PACKAGE_BYTES = 616816;
-const EXPECTED_PACKAGE_SHA256 = "f1c84457e8ad1ea3e38139678429a7d253e5c06af6ede8bd42ac15f5ded9a211";
+const EXPECTED_PACKAGE_SHA256 = "6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f";
 const EXPECTED_FLASH_ID = "0x856014";
 
 const root = document.querySelector("#boaro-installer");
@@ -74,7 +74,7 @@ async function validatePackage(bytes) {
 
   const sha256 = await sha256hex(bytes);
   if (sha256 !== EXPECTED_PACKAGE_SHA256)
-    throw new Error(`package SHA-256 does not match BoarO v1.0.0: ${sha256}`);
+    throw new Error(`package SHA-256 does not match BoarO v1.0.2: ${sha256}`);
 
   const product = productOf(bytes);
   if (product !== EXPECTED_PRODUCT)
@@ -98,7 +98,7 @@ async function prepare(bytes, source) {
   Object.assign(state, checked);
   resetDeviceState();
   connectButton.disabled = !navigator.requestMIDIAccess;
-  say(`BoarO v1.0.0 verified: ${formatBytes(bytes.byteLength)}, ${checked.product}`);
+  say(`BoarO v1.0.2 verified: ${formatBytes(bytes.byteLength)}, ${checked.product}`);
   log(`SHA-256: ${checked.sha256}`);
   log("UFW integrity and validated application layout: OK");
   if (!navigator.requestMIDIAccess)
@@ -115,7 +115,7 @@ async function loadReleasePackage() {
   try {
     const response = await fetch(PACKAGE_URL, { cache: "no-store" });
     if (!response.ok) throw new Error(`release download returned HTTP ${response.status}`);
-    await prepare(new Uint8Array(await response.arrayBuffer()), "BoarO v1.0.0 release");
+    await prepare(new Uint8Array(await response.arrayBuffer()), "BoarO v1.0.2 release");
   } catch (error) {
     resetDeviceState();
     say("Choose boaro-usb.fwsc to load the verified release package.");
