@@ -1671,8 +1671,17 @@ static void draw_product_raster_note(int32_t x, int32_t y, int32_t width)
 static void draw_product_raster_pedalboard(uint32_t screen)
 {
     int active = voice.note >= 0 ? voice.note % 12 : -1;
-    int active_color = voice.performance_octave
-        ? boaro_ui_colors[4] : boaro_ui_colors[7];
+    static const int octave_colors[4] = {
+        7, /* darkest gray */
+        3,
+        4,
+        5, /* brightest gray */
+    };
+    /* Shade the sounding note's actual octave, not the OCTAVE switch state.
+     * The BoarO performance range spans four MIDI octave buckets. */
+    int sounding_octave = voice.note >= 0 ? voice.note / 12 : 1;
+    sounding_octave = boaro_clamp(sounding_octave, 1, 4) - 1;
+    int active_color = boaro_ui_colors[octave_colors[sounding_octave]];
     static const uint8_t black_key[12] = {
         0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 1u, 0u, 1u, 0u
     };
