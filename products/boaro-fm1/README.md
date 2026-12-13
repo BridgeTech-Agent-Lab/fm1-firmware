@@ -69,6 +69,12 @@ channel applies to USB, TRS, and Bluetooth MIDI input. Short-press `GLO` again
 to return to Product Screen 1. The selected channel is stored with BoarO
 settings.
 
+External MIDI note-ons and note-offs are accepted only in MIDI range `17..55`,
+the union of BoarO's LOW (`17..43`) and HIGH (`29..55`) performance ranges.
+This keeps external controllers in the instrument's bass register regardless of
+the currently selected range. The FM-1 touch keybed retains its normal
+LOW/HIGH behavior.
+
 BoarO recognizes MIDI CC 123 (All Notes Off) and CC 120 (All Sound Off) on
 the selected channel. A long press of `PLAY/STOP` performs a local hard panic:
 it clears MIDI and physical note ownership, stops the gate and envelopes, and

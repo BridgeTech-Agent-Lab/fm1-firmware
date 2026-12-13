@@ -83,6 +83,11 @@ enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
 enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_PEDAL_LOW = 17 };
+/* External MIDI follows BoarO's complete two-position pedal range rather
+ * than the currently selected half-range: LOW is 17..43 and HIGH is 29..55.
+ * Keeping this as one fixed union means a MIDI controller cannot reintroduce
+ * the piano-wide high register that this instrument deliberately avoids. */
+enum { BOARO_MIDI_LOW = BOARO_PEDAL_LOW, BOARO_MIDI_HIGH = 55 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
@@ -686,6 +691,11 @@ static void release_midi_notes(int immediate)
     }
 }
 
+static int boaro_midi_note_allowed(int note)
+{
+    return note >= BOARO_MIDI_LOW && note <= BOARO_MIDI_HIGH;
+}
+
 static void panic_all_notes(void)
 {
     voice.held_count = 0;
@@ -725,12 +735,13 @@ static void drain_midi(void)
             release_midi_notes(0);
         } else if (status == 0xB0u && note == 120) {
             release_midi_notes(1);
-        } else if (status == 0x90u && velocity) {
+        } else if (status == 0x90u && velocity && boaro_midi_note_allowed(note)) {
             if (!voice.midi_held[note]) {
                 note_event(1, note, BOARO_SOURCE_MIDI);
                 voice.midi_held[note] = 1;
             }
-        } else if (status == 0x80u || (status == 0x90u && !velocity)) {
+        } else if ((status == 0x80u || (status == 0x90u && !velocity))
+                   && boaro_midi_note_allowed(note)) {
             if (voice.midi_held[note]) {
                 voice.midi_held[note] = 0;
                 note_event(0, note, BOARO_SOURCE_MIDI);

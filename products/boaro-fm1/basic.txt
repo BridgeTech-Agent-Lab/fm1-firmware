@@ -1,8 +1,8 @@
 wait 200
 expect app_name 5
-midi 90 3C 64
+midi 90 24 64
 wait 20
-expect note 60
+expect note 36
 expect held 1
 expect env_stage 2
 expect env_a 127
@@ -104,9 +104,9 @@ turn ALGO 5
 tap SEL
 wait 30
 expect product_screen 0
-midi 90 3C 64
+midi 90 24 64
 wait 20
-expect note 60
+expect note 36
 press GLO
 wait 1600
 expect geddy_foot 1
@@ -114,7 +114,7 @@ expect midi_page 0
 shot boaro-geddy-foot.png
 release GLO
 wait 10
-midi 80 3C 00
+midi 80 24 00
 wait 20
 expect note -1
 tap GLO
@@ -125,13 +125,13 @@ turn K1 3
 wait 30
 expect midi_channel 4
 wait 600
-midi 90 3C 64
+midi 90 24 64
 wait 20
 expect note -1
-midi 93 3C 64
+midi 93 24 64
 wait 20
-expect note 60
-midi 83 3C 00
+expect note 36
+midi 83 24 00
 wait 20
 expect note -1
 tap GLO
@@ -153,8 +153,32 @@ turn K1 -3
 tap GLO
 wait 30
 expect midi_channel 1
-midi 80 3C 00
+midi 80 24 00
 wait 150
+expect note -1
+expect held 0
+# External MIDI is restricted to BoarO's complete low-register union, 17..55.
+# The lower and upper boundaries are accepted; notes outside are ignored.
+midi 90 10 64
+wait 20
+expect note -1
+expect held 0
+midi 90 11 64
+wait 20
+expect note 17
+expect held 1
+midi 80 11 00
+wait 20
+expect note -1
+midi 90 37 64
+wait 20
+expect note 55
+expect held 1
+midi 80 37 00
+wait 20
+expect note -1
+midi 90 38 64
+wait 20
 expect note -1
 expect held 0
 key 0 down 100 0
@@ -178,8 +202,8 @@ expect held 0
 
 # Standard MIDI panic messages release MIDI-owned notes without disturbing a
 # same-pitch physical key; CC 120 also silences an otherwise idle voice.
-midi 90 3C 64
-midi 90 43 64
+midi 90 24 64
+midi 90 2B 64
 wait 20
 expect held 2
 midi B0 7B 00
@@ -198,7 +222,7 @@ expect held 1
 key 0 up
 wait 100
 expect held 0
-midi 90 3C 64
+midi 90 24 64
 wait 20
 midi B0 78 00
 wait 20
@@ -206,7 +230,7 @@ expect note -1
 expect held 0
 
 # Long PLAY/STOP is BoarO's local hard panic gesture.
-midi 90 3C 64
+midi 90 24 64
 wait 20
 press PLAY
 wait 1600
@@ -316,38 +340,38 @@ expect para3 3
 tap HOME
 wait 30
 expect glide 1
-midi 90 3C 64
+midi 90 24 64
 wait 20
 expect gliding 0
-midi 90 43 64
+midi 90 2B 64
 wait 10
 expect gliding 1
 wait 300
 expect gliding 0
-midi 80 43 00
+midi 80 2B 00
 wait 10
 expect gliding 1
 wait 300
-midi 80 3C 00
+midi 80 24 00
 wait 20
 expect gliding 0
-midi 90 3C 64
+midi 90 24 64
 wait 20
-midi 80 3C 00
+midi 80 24 00
 wait 10
-midi 90 43 64
+midi 90 2B 64
 wait 10
 expect gliding 1
 wait 300
-midi 80 43 00
+midi 80 2B 00
 wait 20
 tap SAVE
 wait 30
 expect decay 1
-midi 90 3C 64
+midi 90 24 64
 wait 20
 expect env_stage 2
-midi 80 3C 00
+midi 80 24 00
 wait 20
 expect env_stage 3
 key 0 down 100 0
@@ -377,14 +401,14 @@ expect b_interval 6
 turn K1 63
 wait 30
 expect b_interval 26
-midi 90 67 64
+midi 90 37 64
 wait 100
-expect note 103
+expect note 55
 wav boaro-high-note.wav
 wait 200
 wavstop
 
-midi 80 67 00
+midi 80 37 00
 wait 100
 expect note -1
 
@@ -406,18 +430,18 @@ turn K3 100
 tap ENV
 wait 30
 wav boaro-a-envelope.wav
-midi 90 3C 64
+midi 90 24 64
 wait 150
-midi 80 3C 00
+midi 80 24 00
 wait 150
 wavstop
 
 tap LFO
 wait 30
 wav boaro-b-envelope.wav
-midi 90 3C 64
+midi 90 24 64
 wait 150
-midi 80 3C 00
+midi 80 24 00
 wait 150
 wavstop
 
