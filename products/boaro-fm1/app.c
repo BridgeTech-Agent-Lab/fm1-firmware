@@ -53,6 +53,8 @@ typedef struct {
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
+    uint16_t settings_save_delay;
+    uint8_t settings_save_pending;
     uint32_t led_buttons;
     uint32_t led_keys;
     uint16_t edit_hold_frames;
@@ -83,6 +85,7 @@ enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
+enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
  * filtered BoarO signal is kept in a smaller internal range, so the final
  * master stage restores the eight-bit fractional headroom before handing it
@@ -309,6 +312,24 @@ static void settings_save(void)
     (void)plat_store_save(OBJ_SETTINGS, &saved, sizeof saved);
 }
 
+static void settings_save_deferred(void)
+{
+    voice.settings_save_pending = 1;
+    voice.settings_save_delay = BOARO_SETTINGS_SAVE_DELAY_FRAMES;
+}
+
+static void drain_deferred_settings_save(void)
+{
+    if (!voice.settings_save_pending)
+        return;
+    if (voice.settings_save_delay) {
+        --voice.settings_save_delay;
+        return;
+    }
+    settings_save();
+    voice.settings_save_pending = 0;
+}
+
 static void settings_load(void)
 {
     boaro_settings_t saved;
@@ -409,9 +430,10 @@ static void recall_mode(uint8_t mode)
 static void select_mode(uint8_t mode)
 {
     recall_mode(mode);
-    /* Preset changes are the deliberate persistence boundary. Ordinary
-     * encoder movement never writes flash. */
-    settings_save();
+    /* Preset changes are the deliberate persistence boundary. Defer the
+     * physical write until the encoder gesture settles so rapid patch
+     * browsing cannot issue one flash write per detent. */
+    settings_save_deferred();
 }
 
 static void cycle_mode_steps(int32_t steps)
@@ -879,7 +901,7 @@ static void drain_encoders(void)
             if (next != (int32_t)voice.midi_channel) {
                 release_midi_notes();
                 voice.midi_channel = (uint8_t)next;
-                settings_save();
+                settings_save_deferred();
             }
         }
         return;
@@ -2216,6 +2238,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    drain_deferred_settings_save();
     boaro_update_lights();
     if (voice.developer_ui)
         draw_developer_ui();
@@ -2306,6 +2329,8 @@ int app_expect(const char *what, int *got)
         *got = voice.midi_page;
     else if (same_text(what, "midi_channel"))
         *got = (int)voice.midi_channel + 1;
+    else if (same_text(what, "settings_pending"))
+        *got = voice.settings_save_pending;
     else if (same_text(what, "led_buttons"))
         *got = (int)voice.led_buttons;
     else if (same_text(what, "led_keys"))

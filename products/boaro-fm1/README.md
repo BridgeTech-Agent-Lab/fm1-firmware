@@ -17,12 +17,13 @@ positions: bipolar controls use -64…63, while ordinary parameter controls use
 gates restart the attack with an extended Decay release range. The UI shows
 live Gate state separately from the Glide and Decay flags.
 
-Preset persistence is committed when you change presets with the `PRESET`
-encoder. BoarO restores the selected preset and the Variable working controls
-after power-up. Big Filter starts fully open
-at `127` on power-up. Turning the unit off immediately after an encoder change,
-before selecting another preset, discards that unsaved change. Big Filter,
-Glide, Decay, and the performance octave are not persisted.
+Preset persistence is committed shortly after you change presets with the
+`PRESET` encoder, once the encoder has settled. BoarO restores the selected
+preset and the Variable working controls after power-up. Big Filter starts
+fully open at `127` on power-up. Turning the unit off immediately after an
+encoder change, before the brief save-settle period completes, discards that
+unsaved change. Big Filter, Glide, Decay, and the performance octave are not
+persisted.
 
 The canonical release version is defined in `version.h` as `1.0.1`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position

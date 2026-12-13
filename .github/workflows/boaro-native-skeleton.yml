@@ -477,6 +477,10 @@ jobs:
           grep -Fq 'APP_STORE_MAP {0xDC000u, 0xFC000u}' boaro/app.h
           grep -Fq 'plat_store_load(OBJ_SETTINGS' boaro/app.c
           grep -Fq 'plat_store_save(OBJ_SETTINGS' boaro/app.c
+          grep -Fq 'settings_save_deferred' boaro/app.c
+          grep -Fq 'BOARO_SETTINGS_SAVE_DELAY_FRAMES' boaro/app.c
+          grep -Fq 'expect settings_pending 1' boaro/tests/basic.txt
+          grep -Fq 'expect settings_pending 0' boaro/tests/basic.txt
           grep -Fq 'select_mode' boaro/app.c
           grep -Fq '"TUNE c"' boaro/app.c
           grep -Fq '"BEAT bp"' boaro/app.c
@@ -588,6 +592,7 @@ jobs:
               "boaro_envelope_display_diagnostic true\n"
               "boaro_decay_off_short_tail true\n"
               "boaro_preset_change_persistence true\n"
+              "boaro_deferred_settings_persistence true\n"
               "boaro_variable_state_power_restore true\n"
               "boaro_big_filter_default_on_boot true\n"
               "hardware_flash_authorized false\n"

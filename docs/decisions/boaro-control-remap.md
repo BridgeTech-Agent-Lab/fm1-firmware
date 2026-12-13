@@ -5,7 +5,7 @@
 The user-facing BoarO controls now have these assignments:
 
 - `PRESET` encoder cycles Variable, Toro, Tuba, and Bass, saving the selected
-  mode at each load.
+  mode once the encoder has settled.
 - `SEL` cycles the three Product UI screens and switches Developer UI pages.
 - `OCT-` selects the low performance range.
 - `OCT+` selects the high performance range.
@@ -17,6 +17,10 @@ The Product UI does not use PRESET as a parameter control. The Developer UI
 retains its direct PRESET-to-B-Mix-A diagnostic mapping so the existing filter
 and mix fixtures remain controllable; its OCT buttons retain diagnostic preset
 cycling for fixed-mode coverage.
+
+Preset and MIDI-channel changes are applied immediately but use a short
+30-frame deferred-save window. Rapid movement therefore coalesces into one
+storage write instead of writing once per detent.
 
 ## Rationale
 
