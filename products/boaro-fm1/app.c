@@ -1547,8 +1547,8 @@ static void draw_credits_page(void)
     cv_text(16, 169, &FONT_XS, "LICENSE", C_GRAY);
     cv_text(16, 182, &FONT_B, "MPL-2.0 / FELUCCA-BSP", C_WHITE);
 
-    cv_text(16, 208, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
-    cv_text(16, 220, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
+    cv_text(16, 204, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
+    cv_text(16, 216, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
     cv_blit(0, 0);
 }
 
