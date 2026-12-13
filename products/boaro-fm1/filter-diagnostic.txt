@@ -16,20 +16,20 @@ turn K3 -64
 turn K4 -24
 wait 30
 
-# Big Filter with Cutoff fully closed.
-midi 90 3C 64
+# Big Filter with Cutoff fully closed. MIDI 36 is BoarO's low C2 probe note.
+midi 90 24 64
 wait 100
 expect filter_q16 512
 expect filter_feedback 0
 wav boaro-filter-big-closed.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 turn ALGO 127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 16640
 expect filter_feedback 0
@@ -38,14 +38,14 @@ expect output_peak >0
 wav boaro-filter-big-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Cutoff with Big Filter fully closed.
 turn ALGO -127
 turn SELECT 127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 32768
 expect filter_feedback 0
@@ -54,14 +54,14 @@ expect output_peak >0
 wav boaro-filter-cutoff-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Cutoff fully open: reset before each endpoint so oscillator phase and filter
 # state cannot contaminate the Big Filter headroom comparison. The owner
 # reports little/no audible Big Filter effect at this setting; the revised
 # model should therefore produce the same effective cutoff at both endpoints.
-midi 80 3C 00
+midi 80 24 00
 wait 100
 press EDIT
 reboot
@@ -76,7 +76,7 @@ turn K2 -127
 turn K3 -64
 turn K4 -24
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 32768
 expect filter_feedback 0
@@ -85,7 +85,7 @@ expect output_peak >0
 wav boaro-filter-cutoff-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 press EDIT
@@ -100,7 +100,7 @@ turn K2 -127
 turn K3 -64
 turn K4 -24
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 32768
 expect filter_feedback 0
@@ -109,14 +109,14 @@ expect output_peak >0
 wav boaro-filter-cutoff-and-big-open.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Emphasis at the owner's resonance test point: Cutoff fully closed and Big
 # Filter fully open. Manual cutoff values remain fixed for both captures.
 turn SELECT -127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 16640
 expect filter_feedback 0
@@ -125,11 +125,11 @@ expect output_peak >0
 wav boaro-filter-emphasis-flat.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn K1 127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 expect filter_q16 16640
 expect filter_feedback 351560
@@ -138,14 +138,14 @@ expect output_peak >0
 wav boaro-filter-emphasis-high.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Filter contour with both manual cutoff controls held at their midpoint and
 # Emphasis returned to zero.
 turn K1 -127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 20
 expect filter_q16 16640
 expect filter_peak >0
@@ -153,13 +153,13 @@ expect output_peak >0
 wav boaro-filter-contour-flat.wav
 wait 300
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 turn K2 127
 turn K3 127
 turn K4 127
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 20
 expect filter_q16 >16640
 expect filter_debug_env >0
@@ -168,7 +168,7 @@ expect output_peak >0
 wav boaro-filter-contour-open.wav
 wait 300
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 # Shared-filter topology probe. Hold a difficult resonance setting constant
@@ -190,12 +190,12 @@ wait 30
 expect filter_feedback 351560
 turn PRESET -64
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-filter-mix-a.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 press EDIT
@@ -211,12 +211,12 @@ turn K2 -50
 turn K3 -48
 turn K4 -24
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-filter-mix-center.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00
 wait 100
 
 press EDIT
@@ -233,9 +233,9 @@ turn K2 -50
 turn K3 -48
 turn K4 -24
 wait 30
-midi 90 3C 64
+midi 90 24 64
 wait 100
 wav boaro-filter-mix-b.wav
 wait 250
 wavstop
-midi 80 3C 00
+midi 80 24 00

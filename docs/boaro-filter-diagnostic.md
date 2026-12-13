@@ -15,7 +15,7 @@ change the BoarO DSP or authorize hardware flashing.
 6. A-only, 50/50, and B-only mixer positions under a difficult resonance
    setting, for the shared-filter topology probe.
 
-Each case uses a fresh C4 note. The first two pairs isolate Big Filter and
+Each case uses a fresh low C2 note (MIDI 36). The first two pairs isolate Big Filter and
 Cutoff as separate contributions to one low-pass filter. The third pair
 verifies the owner's observation that Big Filter has little or no audible
 headroom when Cutoff is fully open. Emphasis and contour are tested with the
