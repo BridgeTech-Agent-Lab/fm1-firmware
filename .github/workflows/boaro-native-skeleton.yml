@@ -465,7 +465,7 @@ jobs:
           grep -Fq 'draw_developer_precision' boaro/app.c
           grep -Fq 'accelerated_encoder_delta' boaro/app.c
           grep -Fq 'multiplier = run >= 4u ? 8u' boaro/app.c
-          grep -Fq 'four idle frames' ../project/docs/decisions/boaro-encoder-acceleration.md
+          grep -Fq 'One idle frame' ../project/docs/decisions/boaro-encoder-acceleration.md
           grep -Fq 'voice.developer_ui && (pressed & (1u << B_FX))' boaro/app.c
           grep -Fq 'OBJ_SETTINGS' boaro/app.h
           grep -Fq 'APP_STORE_MAP {0xDC000u, 0xFC000u}' boaro/app.h
