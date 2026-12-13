@@ -1617,9 +1617,9 @@ static void draw_product_tiny_text(int32_t x, int32_t y, const char *text, int c
 
 static void draw_product_raster_header(uint32_t screen)
 {
-    static const int32_t preset_y[] = {10, 10, 11};
-    static const int32_t page_x[] = {202, 202, 194};
-    static const int32_t page_y[] = {10, 10, 11};
+    static const int32_t preset_y[] = {9, 9, 11};
+    static const int32_t page_x[] = {202, 202, 190};
+    static const int32_t page_y[] = {10, 10, 12};
     const char *name = mode_name[voice.mode];
     const char *page = screen == 0u ? "PERF 1/3"
         : screen == 1u ? "VOL 2/3" : "VCF 3/3";
@@ -1691,9 +1691,10 @@ static void draw_product_raster_pedalboard(uint32_t screen)
                 height = 14;
                 width = 10;
             }
-            int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
+            int active_key = (int)key == active;
+            int color = active_key ? boaro_ui_colors[6] : boaro_ui_colors[3];
             cv_rect(x, y, width, height, color);
-            if ((int)key != active)
+            if (!active_key)
                 cv_rect(x + 1, y + 1, width - 2, height - 2, boaro_ui_colors[0]);
         }
     } else {
@@ -1710,9 +1711,10 @@ static void draw_product_raster_pedalboard(uint32_t screen)
                 height = 8;
                 width = 2;
             }
-            int color = (int)key == active ? boaro_ui_colors[6] : boaro_ui_colors[2];
+            int active_key = (int)key == active;
+            int color = active_key ? boaro_ui_colors[6] : boaro_ui_colors[3];
             cv_rect(x, y, width, height, color);
-            if ((int)key != active)
+            if (!active_key)
                 cv_rect(x + 1, y + 1, width - 1, height - 2, boaro_ui_colors[0]);
         }
     }

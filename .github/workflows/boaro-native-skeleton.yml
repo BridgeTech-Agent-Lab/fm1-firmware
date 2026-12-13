@@ -428,9 +428,9 @@ jobs:
           grep -Fq 'draw_product_raster_volume_graph' boaro/app.c
           grep -Fq 'envelope_serial' boaro/app.c
           grep -Fq 'range_glyphs' boaro/app.c
-          grep -Fq 'static const int32_t preset_y[] = {10, 10, 11};' boaro/app.c
-          grep -Fq 'static const int32_t page_x[] = {202, 202, 194};' boaro/app.c
-          grep -Fq 'static const int32_t page_y[] = {10, 10, 11};' boaro/app.c
+          grep -Fq 'static const int32_t preset_y[] = {9, 9, 11};' boaro/app.c
+          grep -Fq 'static const int32_t page_x[] = {202, 202, 190};' boaro/app.c
+          grep -Fq 'static const int32_t page_y[] = {10, 10, 12};' boaro/app.c
           grep -Fq 'draw_product_tiny_text(header_page_x, header_page_y, page' boaro/app.c
           grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
           grep -Fq '#include "version.h"' boaro/app.c
