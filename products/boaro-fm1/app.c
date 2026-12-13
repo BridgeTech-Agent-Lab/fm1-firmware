@@ -73,7 +73,7 @@ enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_EN
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
 enum { BOARO_EDIT_HOLD_FRAMES = 90 };
-enum { BOARO_ENCODER_IDLE_RESET_FRAMES = 4 };
+enum { BOARO_ENCODER_IDLE_RESET_FRAMES = 1 };
 enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
@@ -746,11 +746,11 @@ static int32_t accelerated_encoder_delta(uint32_t role, int32_t delta)
         return 0;
     }
 
-    /* A multi-detent sample is already an encoded fast movement. Preserve it
-     * as-is; this also keeps host fixture commands such as +17 and -127
-     * deterministic. Acceleration applies to a sustained stream of individual
-     * hardware detents. */
-    if (delta > 1 || delta < -1) {
+    /* A large multi-detent sample is already an encoded fast movement.
+     * Preserve it as-is; this also keeps host fixture commands such as +17
+     * and -127 deterministic. Small samples can still accelerate when they
+     * form a genuinely continuous hardware burst. */
+    if (delta > 4 || delta < -4) {
         voice.encoder_direction[role] = 0;
         voice.encoder_run[role] = 0;
         voice.encoder_idle[role] = 0;

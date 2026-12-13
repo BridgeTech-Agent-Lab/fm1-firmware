@@ -2,10 +2,10 @@
 
 BoarO keeps its full internal parameter resolution while accelerating sustained
 encoder turns. A deliberate, isolated detent changes a parameter by one value.
-Consecutive nonzero samples in the same direction use multipliers of 1×, 2×,
-4×, then 8×. A short polling gap is tolerated as part of the same movement
-burst; four idle frames or a direction reversal resets the encoder to fine
-resolution.
+Consecutive small nonzero samples in the same direction use multipliers of 1×,
+2×, 4×, then 8×. One idle frame or a direction reversal resets the encoder to
+fine resolution. Larger multi-detent samples are already fast movement and
+remain exact rather than being multiplied again.
 
 This applies to all digital encoder-controlled parameters. Big Volume is an
 analog master control and is not part of this path. The parameter ranges remain
