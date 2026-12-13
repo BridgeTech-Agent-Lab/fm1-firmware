@@ -775,7 +775,22 @@ static void drain_buttons(void)
     uint32_t edit_mask = 1u << B_EDIT;
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
-    uint8_t edit_was_triggered = voice.edit_hold_triggered;
+
+    /* Credits are a separate input mode. A fresh EDIT press exits; the
+     * opening long press is handled below and returns immediately. */
+    if (voice.credits_page) {
+        if (pressed & edit_mask) {
+            voice.credits_page = 0;
+            voice.product_screen = 0;
+            voice.edit_hold_frames = BOARO_EDIT_HOLD_FRAMES;
+            voice.edit_hold_triggered = 1u;
+        } else if (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP))) {
+            voice.credits_page = 0;
+            voice.product_screen = 0;
+        }
+        voice.buttons = buttons;
+        return;
+    }
 
     if (buttons & play_mask) {
         if (voice.play_hold_frames < BOARO_PLAY_HOLD_FRAMES)
@@ -798,6 +813,8 @@ static void drain_buttons(void)
             && !voice.edit_hold_triggered) {
             voice.credits_page ^= 1u;
             voice.edit_hold_triggered = 1u;
+            voice.buttons = buttons;
+            return;
         }
     } else {
         voice.edit_hold_frames = 0;
@@ -839,19 +856,6 @@ static void drain_buttons(void)
              * MIDI management cannot immediately reopen it. */
             voice.glo_hold_frames = 0;
             voice.glo_hold_triggered = 1u;
-        }
-        voice.buttons = buttons;
-        return;
-    }
-
-    if (voice.credits_page) {
-        int short_edit = (buttons & edit_mask)
-                       && voice.edit_hold_frames < BOARO_EDIT_HOLD_FRAMES
-                       && !edit_was_triggered;
-        if (short_edit
-            || (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
-            voice.credits_page = 0;
-            voice.product_screen = 0;
         }
         voice.buttons = buttons;
         return;
