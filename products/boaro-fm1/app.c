@@ -1617,16 +1617,24 @@ static void draw_product_tiny_text(int32_t x, int32_t y, const char *text, int c
 
 static void draw_product_raster_header(uint32_t screen)
 {
+    static const int32_t preset_y[] = {10, 10, 11};
+    static const int32_t page_x[] = {202, 202, 194};
+    static const int32_t page_y[] = {10, 10, 11};
     const char *name = mode_name[voice.mode];
     const char *page = screen == 0u ? "PERF 1/3"
         : screen == 1u ? "VOL 2/3" : "VCF 3/3";
     int32_t x = voice.mode == BOARO_VARIABLE ? 96 : voice.mode == BOARO_TORO ? 103 :
                 voice.mode == BOARO_TUBA ? 108 : 105;
+    int32_t header_page_x = page_x[screen < 3u ? screen : 0u];
+    int32_t header_page_y = page_y[screen < 3u ? screen : 0u];
 
-    cv_rect(80, 11, 82, 8, boaro_ui_colors[2]);
-    cv_text(x, 11, &FONT_B, name, boaro_ui_colors[8]);
-    cv_rect(198, 8, 34, 11, boaro_ui_colors[2]);
-    draw_product_tiny_text(202, 10, page, boaro_ui_colors[8]);
+    /* The approved raster screens have slightly different header baselines.
+     * Keep the live labels calibrated per screen instead of moving the
+     * artwork to accommodate one shared coordinate set. */
+    cv_rect(80, preset_y[screen < 3u ? screen : 0u], 82, 8, boaro_ui_colors[2]);
+    cv_text(x, preset_y[screen < 3u ? screen : 0u], &FONT_B, name, boaro_ui_colors[8]);
+    cv_rect(header_page_x - 4, header_page_y - 2, 42, 11, boaro_ui_colors[2]);
+    draw_product_tiny_text(header_page_x, header_page_y, page, boaro_ui_colors[8]);
 }
 
 static void draw_product_raster_glide(int32_t value, int color)
