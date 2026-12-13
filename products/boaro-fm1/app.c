@@ -2150,8 +2150,6 @@ static void draw_product_raster_live(uint32_t screen)
         if (screen == 1u)
             draw_product_raster_pedalboard(1u);
         if (screen == 1u)
-            draw_product_raster_geddy_foot(1u);
-        if (screen == 1u)
             draw_product_raster_volume_graph();
         if (screen == 2u)
             draw_product_raster_filter_graph();
