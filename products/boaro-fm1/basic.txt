@@ -371,13 +371,14 @@ reboot
 wait 30
 expect dev_ui 0
 expect mode 0
-turn ALGO -127
+tap SEL
 wait 30
-expect para1 0
+tap SEL
+wait 30
 turn SELECT -127
 turn SELECT 17
 wait 30
-expect para0 17
+expect product_cutoff 17
 turn PRESET 1
 expect settings_pending 1
 wait 600
@@ -392,6 +393,11 @@ turn PRESET -1
 wait 30
 expect mode 0
 wait 600
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
+expect mode 0
 tap SEL
 wait 30
 expect page 2
@@ -399,7 +405,6 @@ expect para0 17
 expect para1 127
 reboot
 wait 30
-expect mode 0
 tap SEL
 wait 30
 expect page 2
