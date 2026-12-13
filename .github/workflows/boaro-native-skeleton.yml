@@ -70,7 +70,7 @@ jobs:
           grep -Fq 'f1c84457e8ad1ea3e38139678429a7d253e5c06af6ede8bd42ac15f5ded9a211' web/boaro-installer.js
           grep -Fq 'FM-1_1200' web/boaro-installer.js
           grep -Fq '0x856014' install.html
-          grep -Fq 'boaro-v1.0.0/boaro-usb.fwsc' install.html
+          grep -Fq 'boaro-v1.0.1/boaro-usb.fwsc' install.html
           ! grep -Fq 'installBoot' web/boaro-installer.js
           test "$(sha256sum web/vendor/fm1-base/fm1ota.js | awk '{print $1}')" = a30d50d41052ed3cb90bbdd2a7c7584bbc5d0dbc343dc0de81289dc46d6514e5
           test "$(sha256sum web/vendor/fm1-base/fm1pkg.js | awk '{print $1}')" = 908ed3d0560dc9d279e343f189cb219f3017cda9fa8ae10550a5fb66949a8a86
@@ -438,7 +438,7 @@ jobs:
           grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
           grep -Fq '#include "version.h"' boaro/app.c
           grep -Fq '#include "build_id.h"' boaro/app.c
-          grep -Fq '#define BOARO_VERSION "1.0.0"' boaro/version.h
+          grep -Fq '#define BOARO_VERSION "1.0.1"' boaro/version.h
           grep -Fq '#define BOARO_VERSION_LABEL "VERSION: " BOARO_VERSION_DISPLAY' boaro/version.h
           grep -Fq 'draw_boaro_splash' boaro/app.c
           grep -Fq '#define APP_SPLASH' boaro/app.h
