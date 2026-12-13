@@ -51,13 +51,13 @@ tap FX
 wait 30
 expect product_screen 0
 turn K1 5
-expect product_glide 23
+expect product_tune 5
 turn K1 -5
 turn K2 5
-expect product_tune 5
+expect product_beat 21
 turn K2 -5
 turn K3 5
-expect product_beat 21
+expect product_glide 23
 turn K3 -5
 turn K4 -5
 expect product_big_filter 122

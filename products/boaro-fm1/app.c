@@ -738,9 +738,9 @@ static void drain_encoders(void)
                 if (role < 3u)
                     continue;
                 page = role == 6u ? BOARO_PAGE_FILTER : BOARO_PAGE_PITCH;
-                target_role = role == 3u ? 2u
-                    : role == 4u ? 0u
-                    : role == 5u ? 1u : 1u;
+                target_role = role == 3u ? 0u
+                    : role == 4u ? 1u
+                    : role == 5u ? 2u : 1u;
             } else if (voice.product_screen == 1u) {
                 if (role == 2u) {
                     page = BOARO_PAGE_FILTER;
@@ -1407,7 +1407,7 @@ static int32_t product_value_for_screen(uint32_t screen, uint32_t slot)
             BOARO_PAGE_PITCH, BOARO_PAGE_PITCH, BOARO_PAGE_PITCH,
             BOARO_PAGE_FILTER,
         };
-        static const uint8_t role[] = {2u, 0u, 1u, 1u};
+        static const uint8_t role[] = {0u, 1u, 2u, 1u};
         return slot < 4u ? voice.page_values[page[slot]][role[slot]] : 0;
     }
     if (screen == 1u) {
@@ -1784,13 +1784,13 @@ static void draw_product_raster_live(uint32_t screen)
 
     if (screen == 0u) {
         draw_product_raster_knob(26, 49, product_master_value(), 0, 10, boaro_ui_colors[6]);
-        draw_product_raster_knob(72, 64, product_value_for_screen(0u, 1u), 1, 5,
+        draw_product_raster_knob(72, 64, product_value_for_screen(0u, 0u), 1, 5,
                                  product_control_live(BOARO_PAGE_PITCH, 0) ? boaro_ui_colors[6] : boaro_ui_colors[7]);
-        draw_product_raster_knob(98, 64, product_value_for_screen(0u, 2u), 1, 5,
+        draw_product_raster_knob(98, 64, product_value_for_screen(0u, 1u), 1, 5,
                                  product_control_live(BOARO_PAGE_PITCH, 1) ? boaro_ui_colors[6] : boaro_ui_colors[7]);
         draw_product_raster_knob(216, 50, product_value_for_screen(0u, 3u), 0, 12,
                                  product_control_live(BOARO_PAGE_FILTER, 1) ? boaro_ui_colors[6] : boaro_ui_colors[7]);
-        draw_product_raster_glide(product_value_for_screen(0u, 0u), boaro_ui_colors[6]);
+        draw_product_raster_glide(product_value_for_screen(0u, 2u), boaro_ui_colors[6]);
         draw_product_raster_note(18, 166, 38);
         draw_product_raster_pedalboard(0u);
         draw_product_raster_waveform();
