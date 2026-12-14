@@ -40,6 +40,10 @@ relative encoder path because it has no absolute knobs.
 The shared gesture router emits distinct press, release, short-press, and
 one-shot long-press events. The Foundation Probe binds only the long PLAY/STOP
 event to panic and keeps octave-button behavior product-local.
+The display service provides the native 240×240 canvas contract, safe margin,
+signature-based redraw gating, and explicit invalidation. Products can include
+page, modal, raster, and dynamic-graph state in their signatures without
+coupling those visual choices to the Foundation voice.
 
 ## Gate
 

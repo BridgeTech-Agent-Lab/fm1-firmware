@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "framework/control.h"
+#include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
 #include "framework/midi.h"
@@ -22,6 +23,7 @@ typedef struct {
     FmGestureRouter gestures;
     int32_t encoders[NE];
     FmEncoderAcceleration encoder_acceleration[NE];
+    FmDisplayState display;
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -285,8 +287,19 @@ static void draw_ui(void)
     int32_t note = voice.note;
     uint32_t master = plat_master() * 100u / 4096u;
     static const char *const encoder_name[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
+    uint32_t signature = 2166136261u;
 
-    cv_begin(240, 135, C_BLACK);
+    signature = fm_display_signature_mix(signature, (uint32_t)(note + 1));
+    signature = fm_display_signature_mix(signature, voice.gate);
+    signature = fm_display_signature_mix(signature, voice.octave);
+    signature = fm_display_signature_mix(signature, master);
+    for (uint32_t role = 0; role < NE; ++role)
+        signature = fm_display_signature_mix(
+            signature, (uint32_t)voice.encoders[role]);
+    if (!fm_display_should_redraw(&voice.display, signature))
+        return;
+
+    cv_begin(FM_DISPLAY_WIDTH, 135, C_BLACK);
     cv_text(8, 8, &FONT_B, "FM1 FOUNDATION", C_HI);
 
     cv_text(8, 30, &FONT_XS, "NOTE", C_GRAY);

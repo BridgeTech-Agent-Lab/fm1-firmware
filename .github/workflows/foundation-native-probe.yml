@@ -69,6 +69,10 @@ jobs:
             project/framework/midi_test.c \
             -o /tmp/foundation-midi-test
           /tmp/foundation-midi-test
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/display_test.c \
+            -o /tmp/foundation-display-test
+          /tmp/foundation-display-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -79,6 +83,7 @@ jobs:
           cp project/foundation/app.h fm1-base/foundation/app.h
           mkdir -p fm1-base/foundation/framework
           cp project/framework/control.h fm1-base/foundation/framework/control.h
+          cp project/framework/display.h fm1-base/foundation/framework/display.h
           cp project/framework/encoder.h fm1-base/foundation/framework/encoder.h
           cp project/framework/gesture.h fm1-base/foundation/framework/gesture.h
           cp project/framework/midi.h fm1-base/foundation/framework/midi.h
@@ -137,8 +142,10 @@ jobs:
           grep -Fq 'fm_encoder_accelerated_delta' foundation/app.c
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/app.c
+          grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
           test -s foundation/framework/control.h
+          test -s foundation/framework/display.h
           test -s foundation/framework/encoder.h
           test -s foundation/framework/gesture.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
@@ -184,6 +191,7 @@ jobs:
               "foundation_control_pickup true\n"
               "foundation_gesture_router true\n"
               "foundation_midi_note_policy true\n"
+              "foundation_display_infrastructure true\n"
               "foundation_midi_panic true\n"
               "foundation_play_hold_panic true\n"
               "raw_encoder_host_test true\n"
