@@ -23,7 +23,8 @@ pages remain future layers. The foundation also provides a product-neutral
 MIDI message decoder and recognizes the standard All Sound Off and All Notes
 Off panic controllers. The Foundation Probe applies that signal to its own
 active state; a future instrument chooses its own voice topology and
-user-facing panic gesture.
+user-facing panic gesture. The Foundation Probe also provides a long-press
+PLAY/STOP panic gesture as a deliberately product-local interface example.
 
 ## Gate
 

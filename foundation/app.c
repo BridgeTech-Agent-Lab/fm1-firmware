@@ -17,10 +17,14 @@ typedef struct {
     int16_t touch_notes[NKEYS];
     int8_t octave;
     uint32_t buttons;
+    uint32_t play_hold_frames;
+    uint8_t play_hold_triggered;
     int32_t encoders[NE];
 } FoundationOscillator;
 
 static FoundationOscillator voice;
+
+enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -164,6 +168,19 @@ static void drain_buttons(void)
     uint32_t buttons = plat_buttons();
     uint32_t pressed = buttons & ~voice.buttons;
 
+    if (buttons & (1u << B_PLAY)) {
+        if (voice.play_hold_frames < FOUNDATION_PLAY_HOLD_FRAMES)
+            ++voice.play_hold_frames;
+        if (voice.play_hold_frames >= FOUNDATION_PLAY_HOLD_FRAMES
+            && !voice.play_hold_triggered) {
+            foundation_panic();
+            voice.play_hold_triggered = 1u;
+        }
+    } else {
+        voice.play_hold_frames = 0;
+        voice.play_hold_triggered = 0;
+    }
+
     if (pressed & (1u << B_OCTDN)) {
         if (voice.octave > -2)
             --voice.octave;
@@ -255,8 +272,11 @@ static void draw_ui(void)
     cv_text(218, 30, &FONT_XS, "%", C_WHITE);
 
     for (uint32_t role = 0; role < NE; ++role) {
-        int32_t x = 8 + (int32_t)(role % 4u) * 58;
-        int32_t y = 52 + (int32_t)(role / 4u) * 25;
+        int32_t display_role = role < 3u ? role : role - 3u;
+        int32_t x = role < 3u
+            ? 8 + display_role * 77
+            : 8 + display_role * 58;
+        int32_t y = role < 3u ? 52 : 77;
         cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
         foundation_int_text(voice.encoders[role], value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);

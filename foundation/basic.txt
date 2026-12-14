@@ -19,6 +19,14 @@ midi B0 78 00
 wait 30
 expect note -1
 expect held 0
+midi 90 3C 64
+wait 30
+expect note 60
+expect held 1
+press PLAY
+wait 1600
+expect note -1
+expect held 0
 midi 80 3C 00
 wait 150
 expect note -1
