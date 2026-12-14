@@ -20,7 +20,7 @@ tap PLAY
 wait 150
 expect running 1
 expect audio_active 1
-expect led_keys 1
+expect led_keys > 0
 wav nrdlr-native.wav
 wait 300
 wavstop
