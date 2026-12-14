@@ -37,6 +37,7 @@ enum { FOUNDATION_DEVELOPER_MODE = 1 };
 static const FmMidiNoteRange foundation_midi_range = {
     FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
 };
+static const uint8_t foundation_midi_channel = FM_MIDI_CHANNEL_OMNI;
 
 static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
     {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
@@ -161,6 +162,9 @@ static void drain_midi(void)
         if ((message.status == 0x80u || message.status == 0x90u) &&
             !fm_midi_note_allowed(message.data1, &foundation_midi_range,
                                   FOUNDATION_DEVELOPER_MODE))
+            continue;
+        if (!fm_midi_channel_allowed(message.channel, foundation_midi_channel,
+                                     FOUNDATION_DEVELOPER_MODE))
             continue;
         int note = (int)message.data1;
         int velocity = (int)message.data2;

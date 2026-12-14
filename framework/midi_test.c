@@ -14,5 +14,10 @@ int main(void)
     CHECK(fm_midi_note_allowed(0u, &low_range, 1));
     CHECK(fm_midi_note_allowed(127u, &low_range, 1));
     CHECK(!fm_midi_note_allowed(128u, &low_range, 1));
+    CHECK(fm_midi_channel_allowed(3u, 3u, 0));
+    CHECK(!fm_midi_channel_allowed(4u, 3u, 0));
+    CHECK(fm_midi_channel_allowed(15u, FM_MIDI_CHANNEL_OMNI, 0));
+    CHECK(fm_midi_channel_allowed(15u, 3u, 1));
+    CHECK(!fm_midi_channel_allowed(16u, FM_MIDI_CHANNEL_OMNI, 1));
     return 0;
 }

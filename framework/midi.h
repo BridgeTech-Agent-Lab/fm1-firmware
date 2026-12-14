@@ -7,6 +7,7 @@
 enum {
     FM_MIDI_NOTE_MIN = 0,
     FM_MIDI_NOTE_MAX = 127,
+    FM_MIDI_CHANNEL_OMNI = 0xFF,
     FM_MIDI_CC_ALL_SOUND_OFF = 120,
     FM_MIDI_CC_ALL_NOTES_OFF = 123
 };
@@ -57,6 +58,19 @@ static inline int fm_midi_note_allowed(uint8_t note,
         return 1;
     return range && range->minimum <= range->maximum &&
         note >= range->minimum && note <= range->maximum;
+}
+
+/* Channels are zero-based here, matching the decoded MIDI status nibble.
+ * Product UI may present them as one-based values to users. */
+static inline int fm_midi_channel_allowed(uint8_t channel,
+                                          uint8_t selected_channel,
+                                          int developer_mode)
+{
+    if (channel > 15u)
+        return 0;
+    if (developer_mode || selected_channel == FM_MIDI_CHANNEL_OMNI)
+        return 1;
+    return selected_channel <= 15u && channel == selected_channel;
 }
 
 #endif

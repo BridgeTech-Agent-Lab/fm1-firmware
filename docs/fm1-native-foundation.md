@@ -30,6 +30,10 @@ The MIDI service also provides a product-configurable note range: normal mode
 can reject notes outside the instrument's declared range, while developer mode
 can expose the complete MIDI range 0–127. Foundation runs in developer mode,
 so its probe accepts every MIDI note.
+The same service supports selected-channel and Omni policies. Channel values
+are zero-based inside the decoder and can be presented as channels 1–16 by a
+product UI; developer mode bypasses the selected-channel restriction while
+still rejecting invalid channel values.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
 assigning BoarO-specific meanings to those controls. The shared encoder

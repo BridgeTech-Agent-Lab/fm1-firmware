@@ -147,6 +147,7 @@ jobs:
           grep -Fq 'fm_encoder_accelerated_delta' foundation/app.c
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/app.c
+          grep -Fq 'fm_midi_channel_allowed' foundation/app.c
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
@@ -198,6 +199,7 @@ jobs:
               "foundation_control_pickup true\n"
               "foundation_gesture_router true\n"
               "foundation_midi_note_policy true\n"
+              "foundation_midi_channel_policy true\n"
               "foundation_display_infrastructure true\n"
               "foundation_led_infrastructure true\n"
               "foundation_midi_panic true\n"
