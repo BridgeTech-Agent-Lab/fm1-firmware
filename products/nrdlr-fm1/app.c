@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include <string.h>
 #include "framework/control.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
@@ -68,6 +69,25 @@ static int32_t lerp_q16(int32_t a, int32_t b, uint32_t amount)
     return a + qmul(b - a, (int32_t)amount);
 }
 
+/* The pi32v2 target has no 64-bit division helper. This computes the Q32
+ * product divided by the native sample rate using a 64-bit multiply followed
+ * only by 32-bit divisions. The discarded low product bits are below one Q32
+ * unit and do not affect the audible clock trajectory. */
+static uint32_t q16_product_div_sample(uint32_t a, uint32_t b)
+{
+    uint32_t high = (uint32_t)(((uint64_t)a * b) >> 16);
+    uint32_t whole = high / NRDLR_SAMPLE_RATE;
+    uint32_t remainder = high % NRDLR_SAMPLE_RATE;
+    return (whole << 16) +
+           ((remainder << 16) / NRDLR_SAMPLE_RATE);
+}
+
+static uint32_t phase_increment_from_frequency(uint32_t frequency)
+{
+    /* floor(2^32 / 44100), with the residual error far below one cent. */
+    return frequency * 97391u;
+}
+
 /* A compact parabolic sine approximation. The phase is one full turn in
  * Q0.32; the result is Q1.15. It is deliberately cheap enough for eight
  * moving drone parts on the native target. */
@@ -75,12 +95,12 @@ static int32_t sine_q15(uint32_t phase)
 {
     int32_t x = (int32_t)(phase >> 16);
     int32_t distance;
-    int64_t value;
+    int32_t value;
 
     if (x >= 32768)
         x -= 65536;
     distance = x < 0 ? -x : x;
-    value = (int64_t)4 * x * (32768 - distance);
+    value = 4 * x * (32768 - distance);
     value /= 32768;
     if (value > 32767)
         value = 32767;
@@ -100,22 +120,20 @@ static int32_t bounded_tangent_q15(uint32_t phase)
 {
     int32_t sine = sine_q15(phase);
     int32_t cosine = cosine_q15(phase);
-    int64_t x;
-    int64_t x2;
-    int64_t numerator;
-    int64_t denominator;
+    int32_t x;
+    uint32_t magnitude;
+    uint32_t bounded;
 
     if (cosine > -256 && cosine < 256)
         cosine = cosine < 0 ? -256 : 256;
-    x = ((int64_t)sine * 7209) / cosine;
-    if (x > 131072)
-        x = 131072;
-    if (x < -131072)
-        x = -131072;
-    x2 = (x * x) >> 15;
-    numerator = x * (27 * 32768 + x2);
-    denominator = 27 * 32768 + 9 * x2;
-    return denominator ? (int32_t)(numerator / denominator) : 0;
+    x = (sine * 7209) / cosine;
+    if (x > 131071)
+        x = 131071;
+    if (x < -131071)
+        x = -131071;
+    magnitude = (uint32_t)(x < 0 ? -x : x);
+    bounded = (magnitude * 32768u) / (32768u + magnitude);
+    return x < 0 ? -(int32_t)bounded : (int32_t)bounded;
 }
 
 static int32_t field_sine(uint32_t position, uint32_t turn_offset)
@@ -154,11 +172,11 @@ static int32_t field_ratio(uint32_t position, uint32_t field, uint32_t part)
         ratio = one + qmul(14418, wave);
         break;
     case 6:
-        wave = field_sine(position * 2u, (uint32_t)(((uint64_t)part * 429496730u) / 10u));
+        wave = field_sine(position * 2u, part * 42949673u);
         ratio = 47186 + qmul(32768, u) + qmul(14418, wave);
         break;
     default:
-        wave = field_sine(position * 3u, (uint32_t)(((uint64_t)part * 558346280u) / 10u));
+        wave = field_sine(position * 3u, part * 55834628u);
         ratio = one + qmul(13107, wave);
         ratio += qmul(5243, field_sine(position * 7u, part * 429496729u));
         break;
@@ -327,7 +345,7 @@ static void update_lights(void)
     uint32_t wave_position = (uint32_t)(voice.position_phase >> 16);
     uint32_t triangle = wave_position < 32768u
         ? wave_position << 1 : (65535u - wave_position) << 1;
-    uint32_t key = ((uint64_t)triangle * NKEYS) >> 16;
+    uint32_t key = (triangle * NKEYS) >> 16;
     uint32_t midi_keys = key < NKEYS ? 1u << key : 1u << (NKEYS - 1u);
 
     fm_led_compose(&voice.leds, all_buttons, all_keys,
@@ -339,7 +357,7 @@ static void update_lights(void)
 
 void app_init(void)
 {
-    voice = (NrdlrVoice){0};
+    memset(&voice, 0, sizeof voice);
     reset_parameters();
 }
 
@@ -350,7 +368,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     drain_midi();
 
     for (uint32_t i = 0; i < n; ++i) {
-        int64_t mixed = 0;
+        int32_t mixed = 0;
         uint32_t position = (uint32_t)(voice.position_phase >> 16);
         uint32_t warp = (uint32_t)clock_warp(position,
                                              (uint32_t)voice.field);
@@ -358,19 +376,19 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             for (uint32_t part = 0; part < voice.parts; ++part) {
                 uint32_t frequency = part_frequency(position, part);
                 voice.phase_increment[part] =
-                    (uint32_t)(((uint64_t)frequency << 32) / NRDLR_SAMPLE_RATE);
+                    phase_increment_from_frequency(frequency);
                 voice.phase[part] += voice.phase_increment[part];
                 mixed += waveform_q15(voice.phase[part], part_mode(part));
             }
             if (voice.parts)
-                mixed /= voice.parts;
-            voice.position_phase += ((uint64_t)motion * warp) /
-                                   NRDLR_SAMPLE_RATE;
+            mixed /= (int32_t)voice.parts;
+            voice.position_phase += q16_product_div_sample(motion, warp);
             voice.position_phase &= 0xFFFFFFFFu;
         } else {
             mixed = 0;
         }
-        mixed = (mixed * master * 8388607) / (32768 * 4096);
+        mixed = (mixed * (int32_t)master) / 4096;
+        mixed *= 256;
         lr[2 * i] = (int32_t)mixed;
         lr[2 * i + 1] = (int32_t)mixed;
     }
