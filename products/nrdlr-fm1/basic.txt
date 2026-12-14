@@ -6,6 +6,7 @@ expect root 4200
 expect parts 4
 expect trig 0
 expect led_keys 1
+expect play_led_green 1
 
 # The keybed is deliberately not a pitch source for the drone.
 key 0 down 100 0
@@ -35,6 +36,8 @@ tap PLAY
 wait 150
 expect running 1
 expect audio_active 1
+expect play_led_red 1
+expect play_led_green 0
 expect led_keys > 0
 wav nrdlr-arc-reference.wav
 wait 300
@@ -43,6 +46,8 @@ tap PLAY
 tap HOME
 wait 100
 expect root 4200
+expect play_led_green 1
+expect play_led_red 0
 
 # Every hidden field and trigonometric mode must be reachable.
 turn SELECT 1

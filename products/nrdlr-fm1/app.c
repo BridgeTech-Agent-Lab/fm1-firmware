@@ -451,17 +451,28 @@ static void update_lights(void)
 {
     const uint32_t all_buttons = (1u << NB) - 1u;
     const uint32_t all_keys = (1u << NKEYS) - 1u;
+    const uint32_t play_button = 1u << B_PLAY;
     uint32_t wave_position = (uint32_t)(voice.position_phase >> 16);
     uint32_t triangle = wave_position < 32768u
         ? wave_position << 1 : (65535u - wave_position) << 1;
     uint32_t key = (triangle * NKEYS) >> 16;
     uint32_t midi_keys = key < NKEYS ? 1u << key : 1u << (NKEYS - 1u);
+    uint32_t bright_buttons = voice.gestures.previous & all_buttons;
 
-    fm_led_compose(&voice.leds, all_buttons, all_keys,
-                   voice.gestures.previous, 0u, midi_keys, 1);
-    plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
-                voice.leds.dim_buttons, voice.leds.dim_keys,
-                voice.leds.enabled);
+    /* The regular PLAY bit is red; the extra bit selects PLAY's green LED.
+     * Keep exactly one state bright so the transport status is unambiguous. */
+    bright_buttons &= ~play_button;
+    bright_buttons |= voice.running ? play_button : LED_PLAY_GREEN;
+
+    voice.leds.bright_buttons = bright_buttons;
+    voice.leds.dim_buttons = all_buttons & ~(bright_buttons & all_buttons);
+    voice.leds.bright_keys = midi_keys;
+    voice.leds.dim_keys = all_keys & ~midi_keys;
+    voice.leds.physical_keys = 0u;
+    voice.leds.midi_keys = midi_keys;
+    voice.leds.enabled = 1u;
+    plat_lights(bright_buttons, midi_keys, voice.leds.dim_buttons,
+                voice.leds.dim_keys, voice.leds.enabled);
 }
 
 void app_init(void)
@@ -830,6 +841,10 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "parts")) *got = voice.parts;
     else if (same_text(what, "audio_active")) *got = voice.running;
     else if (same_text(what, "led_keys")) *got = (int)voice.leds.bright_keys;
+    else if (same_text(what, "play_led_green"))
+        *got = (voice.leds.bright_buttons & LED_PLAY_GREEN) != 0u;
+    else if (same_text(what, "play_led_red"))
+        *got = (voice.leds.bright_buttons & (1u << B_PLAY)) != 0u;
     else if (same_text(what, "note")) *got = -1;
     else if (same_text(what, "app_name")) *got = 5;
     else return 0;

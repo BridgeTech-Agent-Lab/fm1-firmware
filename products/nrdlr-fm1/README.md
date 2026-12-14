@@ -10,6 +10,9 @@ wave. A single illuminated key travels
 back and forth with the field position, so the light show follows the drone's
 clock rather than a played note.
 
+The PLAY/STOP indicator is green while the drone is idle and red while it is
+running.
+
 ## Provisional FM-1 mapping
 
 The mapping is intentionally documented here so it can be revised after the

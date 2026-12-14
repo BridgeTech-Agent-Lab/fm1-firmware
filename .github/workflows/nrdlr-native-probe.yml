@@ -159,13 +159,17 @@ jobs:
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, NRDLR_BACKGROUND_COLOR)' nrdlr/app.c
           grep -Fq 'fm_encoder_accelerated_delta' nrdlr/app.c
           grep -Fq 'fm_gesture_update' nrdlr/app.c
-          grep -Fq 'fm_led_compose' nrdlr/app.c
+          grep -Fq 'plat_lights(bright_buttons, midi_keys' nrdlr/app.c
+          grep -Fq 'LED_PLAY_GREEN' nrdlr/app.c
+          grep -Fq 'voice.running ? play_button : LED_PLAY_GREEN' nrdlr/app.c
           grep -Fq 'NRDLR_PLAY_HOLD_FRAMES' nrdlr/app.c
           grep -Fq '#define APP_CANVAS_PX (240u * 240u)' nrdlr/app.h
           grep -Fq 'press PLAY' nrdlr/tests/basic.txt
           grep -Fq 'expect field 7' nrdlr/tests/basic.txt
           grep -Fq 'expect trig 3' nrdlr/tests/basic.txt
           grep -Fq 'expect parts 8' nrdlr/tests/basic.txt
+          grep -Fq 'expect play_led_green 1' nrdlr/tests/basic.txt
+          grep -Fq 'expect play_led_red 1' nrdlr/tests/basic.txt
           grep -Fq 'keybed is deliberately not a pitch source' nrdlr/README.md
           sha256sum "$package_path"
           python3 - <<'PY'
@@ -226,6 +230,7 @@ jobs:
               "nrdlr_led_wave_follows_field_position true\n"
               "nrdlr_start_stop_hold_reset_controls true\n"
               "nrdlr_play_hold_panic true\n"
+              "nrdlr_play_led_idle_green_running_red true\n"
               "foundation_services_reused true\n"
               "hardware_flash_authorized false\n"
           )
