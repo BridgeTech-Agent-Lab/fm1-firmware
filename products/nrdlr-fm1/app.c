@@ -29,6 +29,10 @@ typedef struct {
     int32_t trig_mix;
     int32_t motion;
     int32_t spread;
+    int32_t smooth_root;
+    int32_t smooth_shape;
+    int32_t smooth_motion;
+    int32_t smooth_spread;
     uint8_t parts;
     uint8_t running;
     uint8_t held;
@@ -251,6 +255,16 @@ static void apply_control_values(void)
     voice.trig_mix = normalized_q16(voice.encoder_values[6]);
 }
 
+static int32_t slew_parameter(int32_t current, int32_t target)
+{
+    int32_t difference = target - current;
+    int32_t step = difference / 256;
+
+    if (!step)
+        step = difference > 0 ? 1 : difference < 0 ? -1 : 0;
+    return current + step;
+}
+
 static int32_t waveform_q15(uint32_t phase, uint32_t mode)
 {
     if (mode == 0u)
@@ -271,11 +285,11 @@ static uint32_t part_mode(uint32_t part)
 static uint32_t part_frequency(uint32_t position, uint32_t part)
 {
     int32_t ratio = field_ratio(position, (uint32_t)voice.field, part);
-    int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
+    int32_t shape_bend = 65536 + qmul(20972, qmul(voice.smooth_shape,
                                                      (int32_t)(position * 2u) - 65536));
     int32_t spread_ratio = 65536 + (int32_t)(((uint64_t)part *
-                                               (6554 + qmul(24904, voice.spread))));
-    int64_t frequency = voice.root;
+                                               (6554 + qmul(24904, voice.smooth_spread))));
+    int64_t frequency = voice.smooth_root;
 
     ratio = qmul(ratio, shape_bend);
     ratio = qmul(ratio, spread_ratio);
@@ -296,6 +310,10 @@ static void reset_parameters(void)
     for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)
         voice.encoder_values[role] = nrdlr_controls[role].initial;
     apply_control_values();
+    voice.smooth_root = voice.root;
+    voice.smooth_shape = voice.shape;
+    voice.smooth_motion = voice.motion;
+    voice.smooth_spread = voice.spread;
 }
 
 static void nrldlr_panic(void)
@@ -381,14 +399,21 @@ void app_init(void)
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
-    uint32_t motion = motion_hz_q16(voice.motion);
     drain_midi();
 
     for (uint32_t i = 0; i < n; ++i) {
         int32_t mixed = 0;
+        uint32_t motion;
         uint32_t position = (uint32_t)(voice.position_phase >> 16);
         uint32_t warp = (uint32_t)clock_warp(position,
                                              (uint32_t)voice.field);
+
+        voice.smooth_root = slew_parameter(voice.smooth_root, voice.root);
+        voice.smooth_shape = slew_parameter(voice.smooth_shape, voice.shape);
+        voice.smooth_motion = slew_parameter(voice.smooth_motion, voice.motion);
+        voice.smooth_spread = slew_parameter(voice.smooth_spread, voice.spread);
+        motion = motion_hz_q16(voice.smooth_motion);
+
         if (voice.running) {
             for (uint32_t part = 0; part < voice.parts; ++part) {
                 uint32_t frequency = part_frequency(position, part);

@@ -139,6 +139,7 @@ jobs:
           grep -Fq 'field_ratio' nrdlr/app.c
           grep -Fq 'clock_warp' nrdlr/app.c
           grep -Fq 'bounded_tangent_q15' nrdlr/app.c
+          grep -Fq 'slew_parameter' nrdlr/app.c
           grep -Fq 'fm_encoder_accelerated_delta' nrdlr/app.c
           grep -Fq 'fm_gesture_update' nrdlr/app.c
           grep -Fq 'fm_led_compose' nrdlr/app.c
@@ -179,6 +180,7 @@ jobs:
               "nrdlr_phase_accumulator_parts true\n"
               "nrdlr_bounded_tangent true\n"
               "nrdlr_motion_exponential_mapping true\n"
+              "nrdlr_parameter_smoothing true\n"
               "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"
