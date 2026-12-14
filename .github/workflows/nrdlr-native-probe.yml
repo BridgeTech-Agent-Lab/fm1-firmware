@@ -147,6 +147,7 @@ jobs:
           grep -Fq 'fm_gesture_update' nrdlr/app.c
           grep -Fq 'fm_led_compose' nrdlr/app.c
           grep -Fq 'NRDLR_PLAY_HOLD_FRAMES' nrdlr/app.c
+          grep -Fq '#define APP_CANVAS_PX (240u * 240u)' nrdlr/app.h
           grep -Fq 'press PLAY' nrdlr/tests/basic.txt
           grep -Fq 'expect field 7' nrdlr/tests/basic.txt
           grep -Fq 'expect trig 3' nrdlr/tests/basic.txt
@@ -198,6 +199,7 @@ jobs:
               "nrdlr_trig_matrix true\n"
               "nrdlr_extreme_scene true\n"
               "nrdlr_graphical_ui true\n"
+              "nrdlr_full_canvas true\n"
               "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"
