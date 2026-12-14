@@ -43,11 +43,11 @@ static NrdlrVoice voice;
 
 static const FmControlDescriptor nrdlr_controls[NRDLR_CONTROL_COUNT] = {
     {0, "SELECT", "field", 0, 7, 0, FM_CONTROL_EDITABLE},
-    {1, "ALGO", "motion", 0, 127, 70, FM_CONTROL_EDITABLE},
-    {2, "PRESET", "spread", 0, 127, 44, FM_CONTROL_EDITABLE},
-    {3, "K1", "root", 0, 127, 66, FM_CONTROL_EDITABLE},
-    {4, "K2", "shape", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
-    {5, "K3", "trig", 0, 3, 0, FM_CONTROL_EDITABLE},
+    {1, "ALGO", "trig", 0, 3, 0, FM_CONTROL_EDITABLE},
+    {2, "PRESET", "shape", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {3, "K1", "spread", 0, 127, 44, FM_CONTROL_EDITABLE},
+    {4, "K2", "motion", 0, 127, 70, FM_CONTROL_EDITABLE},
+    {5, "K3", "root", 0, 127, 66, FM_CONTROL_EDITABLE},
     {6, "K4", "variation", 0, 127, 0, FM_CONTROL_EDITABLE},
 };
 
@@ -243,11 +243,11 @@ static int32_t shape_q16(int32_t value)
 static void apply_control_values(void)
 {
     voice.field = voice.encoder_values[0];
-    voice.motion = normalized_q16(voice.encoder_values[1]);
-    voice.spread = normalized_q16(voice.encoder_values[2]);
-    voice.root = root_hz(voice.encoder_values[3]);
-    voice.shape = shape_q16(voice.encoder_values[4]);
-    voice.trig = voice.encoder_values[5];
+    voice.trig = voice.encoder_values[1];
+    voice.shape = shape_q16(voice.encoder_values[2]);
+    voice.spread = normalized_q16(voice.encoder_values[3]);
+    voice.motion = normalized_q16(voice.encoder_values[4]);
+    voice.root = root_hz(voice.encoder_values[5]);
     voice.trig_mix = normalized_q16(voice.encoder_values[6]);
 }
 
@@ -448,18 +448,18 @@ static void motion_text(char *out)
 static void display_control_text(uint32_t role, char *out)
 {
     switch (role) {
-    case 1:
-        motion_text(out);
-        break;
     case 2:
+        int_text((voice.encoder_values[role] * 100) / 64, out);
+        break;
+    case 3:
     case 6:
         int_text((voice.encoder_values[role] * 100) / 127, out);
         break;
-    case 3:
-        int_text(voice.root, out);
-        break;
     case 4:
-        int_text((voice.encoder_values[role] * 100) / 64, out);
+        motion_text(out);
+        break;
+    case 5:
+        int_text(voice.root, out);
         break;
     default:
         int_text(voice.encoder_values[role], out);
@@ -472,7 +472,7 @@ static void draw_ui(void)
     char value[16];
     uint32_t signature = 2166136261u;
     static const char *const names[NRDLR_CONTROL_COUNT] = {
-        "FIELD", "MOTION", "SPREAD", "ROOT", "SHAPE", "TRIG", "VAR"
+        "FIELD", "TRIG", "SHAPE", "SPREAD", "MOTION", "ROOT", "VAR"
     };
 
     signature = fm_display_signature_mix(signature,

@@ -17,10 +17,10 @@ expect note -1
 
 # Handoff regression scene: arc, 8000 Hz, cosine, 48% variation, 0.08 Hz
 # motion, 35% spread, four parts.
-turn K1 61
-turn K3 1
+turn K2 -64
+turn K3 61
 turn K4 61
-turn ALGO -64
+turn ALGO 1
 wait 100
 expect field 0
 expect root 8000
@@ -57,7 +57,7 @@ wait 100
 expect field 2
 expect root > 4200
 expect shape > 0
-expect trig 1
+expect trig 2
 expect trig_mix > 0
 expect motion > 0
 expect spread > 0

@@ -18,12 +18,12 @@ first hardware listening pass:
 | FM-1 control | NRDLR parameter |
 | --- | --- |
 | SELECT | Field (0–7) |
-| K1 | Root (80–8000 Hz) |
-| K2 | Shape (−1…+1) |
-| K3 | Trig Function (sine, cosine, bounded tangent, mixed) |
+| K1 | Spread (0–100%) |
+| K2 | Motion / Clock (0.05–12000 Hz, exponential) |
+| K3 | Root (80–8000 Hz) |
 | K4 | Trig Variation (0–100%) |
-| ALGO | Motion / Clock (0.05–12000 Hz, exponential) |
-| PRESET | Spread (0–100%) |
+| ALGO | Trig Function (sine, cosine, bounded tangent, mixed) |
+| PRESET | Shape (−1…+1) |
 | OCT− / OCT+ | Parts down / up (1–8) |
 | PLAY/STOP | Start / stop |
 | SAVE | Hold / release parameter updates |
