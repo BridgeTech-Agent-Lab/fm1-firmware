@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "framework/control.h"
 #include "framework/midi.h"
 #include "touch.h"
 
@@ -25,6 +26,17 @@ typedef struct {
 static FoundationOscillator voice;
 
 enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
+enum { FOUNDATION_CONTROL_COUNT = NE };
+
+static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
+    {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {1, "ALGO", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {2, "PRESET", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {3, "K1", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {4, "K2", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {5, "K3", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {6, "K4", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED}
+};
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -194,8 +206,11 @@ static void drain_buttons(void)
 
 static void drain_encoders(void)
 {
-    for (uint32_t role = 0; role < NE; ++role)
-        voice.encoders[role] += plat_enc((int)role);
+    for (uint32_t role = 0; role < NE; ++role) {
+        const FmControlDescriptor *control = &foundation_controls[role];
+        voice.encoders[role] = fm_control_clamp(
+            control, voice.encoders[role] + plat_enc((int)role));
+    }
 }
 
 void app_init(void)
@@ -322,6 +337,20 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.held_count;
     else if (same_text(what, "octave"))
         *got = voice.octave;
+    else if (same_text(what, "control_count"))
+        *got = FOUNDATION_CONTROL_COUNT;
+    else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'
+             && what[3] == 't' && what[4] == 'r' && what[5] == 'o'
+             && what[6] == 'l' && what[7] >= '0' && what[7] <= '6'
+             && what[8] == '_' && what[9] == 'm' && what[10] == 'i'
+             && what[11] == 'n' && what[12] == 0)
+        *got = foundation_controls[what[7] - '0'].minimum;
+    else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'
+             && what[3] == 't' && what[4] == 'r' && what[5] == 'o'
+             && what[6] == 'l' && what[7] >= '0' && what[7] <= '6'
+             && what[8] == '_' && what[9] == 'm' && what[10] == 'a'
+             && what[11] == 'x' && what[12] == 0)
+        *got = foundation_controls[what[7] - '0'].maximum;
     else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
              && what[4] == 0)
         *got = voice.encoders[what[3] - '0'];

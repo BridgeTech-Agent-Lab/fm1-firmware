@@ -1,5 +1,8 @@
 wait 200
 expect app_name 10
+expect control_count 7
+expect control0_min -64
+expect control0_max 63
 midi 90 3C 64
 wait 100
 expect note 60

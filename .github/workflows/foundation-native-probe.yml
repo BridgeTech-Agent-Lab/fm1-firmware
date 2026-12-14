@@ -62,6 +62,7 @@ jobs:
           cp project/foundation/app.c fm1-base/foundation/app.c
           cp project/foundation/app.h fm1-base/foundation/app.h
           mkdir -p fm1-base/foundation/framework
+          cp project/framework/control.h fm1-base/foundation/framework/control.h
           cp project/framework/midi.h fm1-base/foundation/framework/midi.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
@@ -113,7 +114,9 @@ jobs:
           test "${#packages[@]}" -eq 1
           test -s foundation/build/firmware.json
           grep -Fq 'phase_increment' foundation/app.c
+          grep -Fq 'fm_control_clamp' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
+          test -s foundation/framework/control.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
           test -s foundation/framework/midi.h
@@ -152,6 +155,7 @@ jobs:
               "stock_v16_payload_transplant false\n"
               "foundation_probe_voice true\n"
               "bandlimited_saw true\n"
+              "foundation_control_descriptors true\n"
               "foundation_midi_panic true\n"
               "foundation_play_hold_panic true\n"
               "raw_encoder_host_test true\n"
