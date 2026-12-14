@@ -324,38 +324,38 @@ static void draw_ui(void)
         return;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(8, 8, &FONT_B, "FM1 FOUNDATION", C_HI);
+    cv_text(8, 10, &FONT_B, "FM1 FOUNDATION", C_HI);
 
-    cv_text(8, 30, &FONT_XS, "NOTE", C_GRAY);
+    cv_text(8, 48, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
         foundation_int_text(note, value);
-        cv_text(48, 30, &FONT_B, value, C_HI);
+        cv_text(48, 48, &FONT_B, value, C_HI);
         foundation_note_name(note, note_name);
-        cv_text(78, 30, &FONT_B, note_name, C_HI);
+        cv_text(78, 48, &FONT_B, note_name, C_HI);
     } else {
-        cv_text(48, 30, &FONT_B, "--", C_DIM);
+        cv_text(48, 48, &FONT_B, "--", C_DIM);
     }
 
-    cv_text(128, 30, &FONT_XS, "MASTER", C_GRAY);
+    cv_text(128, 48, &FONT_XS, "MASTER", C_GRAY);
     foundation_int_text((int32_t)master, value);
-    cv_text(188, 30, &FONT_B, value, C_HI);
-    cv_text(218, 30, &FONT_XS, "%", C_WHITE);
+    cv_text(188, 48, &FONT_B, value, C_HI);
+    cv_text(218, 48, &FONT_XS, "%", C_WHITE);
 
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t display_role = role < 3u ? role : role - 3u;
         int32_t x = role < 3u
             ? 8 + display_role * 77
             : 8 + display_role * 58;
-        int32_t y = role < 3u ? 52 : 77;
+        int32_t y = role < 3u ? 90 : 140;
         cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
         foundation_int_text(voice.encoders[role], value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
-    cv_text(8, 116, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
-    cv_text(160, 116, &FONT_XS, "OCT", C_GRAY);
+    cv_text(8, 205, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
+    cv_text(160, 205, &FONT_XS, "OCT", C_GRAY);
     foundation_int_text(voice.octave, value);
-    cv_text(186, 116, &FONT_XS, value, C_HI);
+    cv_text(186, 205, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
