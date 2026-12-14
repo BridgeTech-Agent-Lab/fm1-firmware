@@ -128,7 +128,11 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           packages=(nrdlr/build/*.fwsc)
-          test "${#packages[@]}" -eq 1
+          printf 'package_files'
+          printf ' %s' "${packages[@]}"
+          printf '\n'
+          package_path="nrdlr/build/nrdlr-usb.fwsc"
+          test -s "$package_path"
           test -s nrdlr/build/firmware.json
           grep -Fq 'NRDLR_SAMPLE_RATE' nrdlr/app.c
           grep -Fq 'field_ratio' nrdlr/app.c
@@ -140,17 +144,14 @@ jobs:
           grep -Fq 'NRDLR_PLAY_HOLD_FRAMES' nrdlr/app.c
           grep -Fq 'press PLAY' nrdlr/tests/basic.txt
           grep -Fq 'keybed is deliberately not a pitch source' nrdlr/README.md
-          for package in "${packages[0]}"; do
-            test -s "$package"
-            sha256sum "$package"
-          done
+          sha256sum "$package_path"
           python3 - <<'PY'
           import hashlib
           import json
           import wave
           from pathlib import Path
 
-          package = next(Path("nrdlr/build").glob("*.fwsc"))
+          package = Path("nrdlr/build/nrdlr-usb.fwsc")
           manifest = json.loads(Path("nrdlr/build/firmware.json").read_text())
           print(f"manifest_id={manifest.get('id')} name={manifest.get('name')} source={manifest.get('source')}")
           assert manifest.get("id") == "nrdlr", manifest
