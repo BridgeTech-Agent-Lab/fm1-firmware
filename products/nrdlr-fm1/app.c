@@ -2,7 +2,6 @@
 #include "app.h"
 
 #include <stddef.h>
-#include <string.h>
 #include "framework/control.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
@@ -357,7 +356,9 @@ static void update_lights(void)
 
 void app_init(void)
 {
-    memset(&voice, 0, sizeof voice);
+    uint8_t *bytes = (uint8_t *)&voice;
+    for (size_t index = 0; index < sizeof voice; ++index)
+        bytes[index] = 0;
     reset_parameters();
 }
 
