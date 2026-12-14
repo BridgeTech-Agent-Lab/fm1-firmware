@@ -77,7 +77,7 @@ Status meanings:
 | `0x856014` | Current m-bootloader, version 1.3 or later | m-bootloader MIDI/browser mode | **Yellow** | m-bootloader supports this class of workflow; BoarO has not been tested through it. |
 | `0x856014` | m-bootloader 1.2 | Any BoarO installation | **Red** | Known V16 configuration issue; do not use as a validation target. |
 | `0xB36014` | Stock bootloader | M-Flasher application-only update | **Yellow** | BoarO package declares this flash ID, but no complete hardware evidence exists. |
-| `0xB36014` | Stock bootloader | Browser installer | **Yellow/Red** | Must not be offered publicly until this variant is separately validated. |
+| `0xB36014` | Stock bootloader | Browser installer | **Yellow** | The open installer accepts the package-declared variant; direct BoarO browser validation remains pending. |
 | `0xB36014` | Current m-bootloader | M-Flasher application-only update | **Yellow** | Neither this exact combination nor BoarO behavior on the variant is validated. |
 | `0xB36014` | Current m-bootloader | m-bootloader MIDI/browser mode | **Yellow** | Plausible, but untested with BoarO. |
 | Either variant | Unknown or old community bootloader | Automatic installation | **Red** | Identify the bootloader and hardware before writing anything. |
@@ -97,7 +97,7 @@ Result:           BoarO v1.0.0 boots and operates correctly
 
 The BoarO `.fwsc` manifest currently declares both `0x856014` and `0xB36014`. That declaration is a build/package claim, not evidence that both variants have been tested.
 
-The browser installer is deliberately restricted to `0x856014` until the missing tests are complete. Its current variant confirmation is a human safety gate, not independent automatic flash-ID detection.
+The browser installer no longer blocks on a manually entered flash ID. It validates the FM-1 identity and package structure, then uses the application-only update path. The current browser implementation does not independently read the flash JEDEC ID, so the page must not claim that either variant has completed browser-path validation until that hardware test is run.
 
 ## Required validation before public easy installation
 
@@ -158,8 +158,8 @@ Users should not be asked to understand any of this matrix. The final page shoul
 5. write only the application unless the user explicitly chooses a separately documented bootloader operation;
 6. verify the result and provide a recovery route.
 
-The public page should not call itself universal easy installation until both flash variants and the browser path have passed the required validation.
+The public page may offer the open application-only installer with clear recovery guidance, but it must not claim that every bootloader and flash combination has completed hardware validation.
 
 ## Current decision
 
-Do not publish the browser installer as a universal BoarO release yet. Continue testing. Do not make m-bootloader mandatory, and do not install it automatically. Treat the known `0x856014` stock-V16 configuration as validated, and treat every other row in the matrix as pending evidence unless explicitly marked otherwise above.
+The open installer accepts the known package-declared flash variants and does not install m-bootloader. Continue hardware testing and report the remaining validation gaps honestly; do not represent untested bootloader combinations as fully validated.

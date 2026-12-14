@@ -145,10 +145,9 @@
         </li>
       </ol>
       <p>
-        This release page documents the verified M-Flasher procedure. A
-        BoarO-specific browser Web MIDI writer will be added only after its
-        package, write-range, and recovery behavior have been independently
-        validated.
+        This page also provides a browser Web MIDI application update path.
+        The browser path uses the same package and does not install or replace
+        the bootloader or factory region.
       </p>
     </section>
 
@@ -191,37 +190,25 @@
         to a server.
       </p>
       <p>
-        This installer is deliberately restricted to the hardware variant that
-        has been validated: flash ID <code>0x856014</code>. It does not install
-        or replace m-bootloader. If your FM-1 reports another flash ID, use the
-        M-Flasher procedure above only after that variant has been separately
-        validated.
+        The package is built for the known FM-1 flash variants
+        <code>0x856014</code> and <code>0xB36014</code>. The browser path
+        confirms that the connected device is an FM-1 and validates the
+        package before writing; it does not require a manual flash-ID
+        confirmation. It does not install or replace m-bootloader.
       </p>
 
       <div id="boaro-installer" data-package-url="https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/download/boaro-v1.0.2/boaro-usb.fwsc">
         <p>
-          <strong>Safety gate:</strong> make a verified full-flash backup and
-          confirm the flash ID in M-Flasher before enabling the install button.
+          <strong>Recommended before installing:</strong> make and verify a
+          full-flash backup, keep stable power connected, and close other MIDI
+          applications. The install button remains available without a backup
+          checkbox because the backup is recovery advice, not a compatibility
+          test.
         </p>
         <p>
           <label>
             Package file, if the automatic download is unavailable:
             <input id="boaro-package-file" type="file" accept=".fwsc,application/octet-stream">
-          </label>
-        </p>
-        <p>
-          <label>
-            <input id="boaro-backup-confirm" type="checkbox">
-            I have a verified full-flash backup, or I have nothing on this FM-1
-            that I need to preserve.
-          </label>
-        </p>
-        <p>
-          <label>
-            <input id="boaro-target-confirm" type="checkbox">
-            M-Flasher identifies this unit as FM-1 flash ID
-            <code>0x856014</code>, and I am not asking this page to install a
-            bootloader or write a factory region.
           </label>
         </p>
         <p>

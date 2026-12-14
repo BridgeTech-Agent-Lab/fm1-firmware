@@ -11,14 +11,11 @@ const PACKAGE_URL = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releas
 const EXPECTED_PRODUCT = "FM-1_1200";
 const EXPECTED_PACKAGE_BYTES = 616816;
 const EXPECTED_PACKAGE_SHA256 = "6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f";
-const EXPECTED_FLASH_ID = "0x856014";
 
 const root = document.querySelector("#boaro-installer");
 if (!root) throw new Error("BoarO installer root is missing");
 
 const fileInput = document.querySelector("#boaro-package-file");
-const backupConfirm = document.querySelector("#boaro-backup-confirm");
-const targetConfirm = document.querySelector("#boaro-target-confirm");
 const prepareButton = document.querySelector("#boaro-prepare");
 const connectButton = document.querySelector("#boaro-connect");
 const installButton = document.querySelector("#boaro-install");
@@ -61,9 +58,7 @@ function updateInstallAvailability() {
   installButton.disabled = state.installing
     || !state.image
     || !state.access
-    || !state.device
-    || !backupConfirm.checked
-    || !targetConfirm.checked;
+    || !state.device;
 }
 
 async function validatePackage(bytes) {
@@ -137,9 +132,7 @@ async function requestAccess() {
   log(`FM-1 identity: ${device.id.text}`);
   if (device.id.model !== "FM-1")
     throw new Error(`unsupported device identity: ${device.id.text}`);
-  if (device.id.open)
-    throw new Error("the browser installer requires stock FM-1 firmware; use M-Flasher first");
-  say(`FM-1 found: ${device.id.text}. Review the safety confirmations before installing.`);
+  say(`FM-1 found: ${device.id.text}. The application-only update is ready.`);
   updateInstallAvailability();
 }
 
@@ -164,8 +157,6 @@ function onStep(step, a, b, percent) {
 async function install() {
   if (!state.image || !state.access || !state.device)
     throw new Error("check the package and FM-1 connection first");
-  if (!backupConfirm.checked || !targetConfirm.checked)
-    throw new Error("both safety confirmations are required");
   if (state.installing) return;
 
   state.installing = true;
@@ -223,9 +214,6 @@ installButton.addEventListener("click", async () => {
     resetDeviceState();
   }
 });
-
-backupConfirm.addEventListener("change", updateInstallAvailability);
-targetConfirm.addEventListener("change", updateInstallAvailability);
 
 if (!navigator.requestMIDIAccess)
   log("Web MIDI is unavailable. Use Chrome or Edge over HTTPS, or use M-Flasher.");

@@ -76,8 +76,14 @@ jobs:
           grep -Fq '6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f' web/boaro-installer.js
           grep -Fq 'FM-1_1200' web/boaro-installer.js
           grep -Fq '0x856014' install.html
+          grep -Fq '0xB36014' install.html
           grep -Fq 'boaro-v1.0.2/boaro-usb.fwsc' install.html
           ! grep -Fq 'installBoot' web/boaro-installer.js
+          ! grep -Fq 'EXPECTED_FLASH_ID' web/boaro-installer.js
+          ! grep -Fq 'boaro-backup-confirm' web/boaro-installer.js
+          ! grep -Fq 'boaro-target-confirm' web/boaro-installer.js
+          ! grep -Fq 'device.id.open' web/boaro-installer.js
+          ! grep -Fq 'requires stock FM-1 firmware' web/boaro-installer.js
           test "$(sha256sum web/vendor/fm1-base/fm1ota.js | awk '{print $1}')" = a30d50d41052ed3cb90bbdd2a7c7584bbc5d0dbc343dc0de81289dc46d6514e5
           test "$(sha256sum web/vendor/fm1-base/fm1pkg.js | awk '{print $1}')" = 908ed3d0560dc9d279e343f189cb219f3017cda9fa8ae10550a5fb66949a8a86
           test "$(sha256sum web/vendor/fm1-base/fm1ports.js | awk '{print $1}')" = c78b2a21b995b5a9242879725d489f49835088ca125602116ab11c4104bec7e0
