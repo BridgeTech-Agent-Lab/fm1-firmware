@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BoarO user manual for the M-VAVE FM-1.">
+  <title>BoarO User Manual</title>
+</head>
+<body>
+  <header>
+    <p>M-VAVE FM-1 community firmware</p>
+    <h1>BoarO User Manual</h1>
+    <p>BoarO v1.0.2 · firmware splash version 1.0</p>
+    <nav aria-label="Manual sections">
+      <a href="#quick-start">Quick start</a>
+      <a href="#controls">Controls</a>
+      <a href="#screens">Product UI</a>
+      <a href="#presets">Presets</a>
+      <a href="#midi">MIDI</a>
+      <a href="#recovery">Recovery</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="quick-start">
+      <h2>Quick start</h2>
+      <ol>
+        <li>Connect headphones, an amplifier, or a mixer to the FM-1.</li>
+        <li>Turn up the FM-1 MASTER control to a comfortable level.</li>
+        <li>Choose a sound with the PRESET encoder.</li>
+        <li>Play the keybed. OCT- selects the low range; OCT+ selects the high range.</li>
+        <li>Press SEL to move through the three Product UI screens.</li>
+      </ol>
+      <p>
+        BoarO is a monophonic, low-register instrument inspired by classic
+        Taurus-style bass synthesizers. It is intentionally focused: two
+        oscillators, a shared resonant filter, envelope control, glide, and a
+        small set of performance-oriented presets.
+      </p>
+    </section>
+
+    <section id="safety">
+      <h2>Before installing or updating</h2>
+      <ul>
+        <li>Use stable power and a USB data cable.</li>
+        <li>Close other MIDI applications before using a browser installer.</li>
+        <li>Make and verify a full-flash backup before writing firmware.</li>
+        <li>Never interrupt an active firmware write.</li>
+        <li>BoarO updates the application; it does not install or replace a bootloader.</li>
+      </ul>
+      <p>
+        For installation instructions, package verification, compatibility
+        notes, and recovery guidance, see the
+        <a href="../install.html">BoarO installation page</a>.
+      </p>
+    </section>
+
+    <section id="controls">
+      <h2>FM-1 controls</h2>
+      <p>
+        Control names below refer to the labels on the FM-1. Encoder response
+        is accelerated during quick turns and remains fine-grained during slow
+        turns.
+      </p>
+
+      <h3>Always available</h3>
+      <table>
+        <thead>
+          <tr><th>Control</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>MASTER</td><td>Analog output volume. This is not stored as a BoarO parameter.</td></tr>
+          <tr><td>PRESET encoder</td><td>Cycle Variable, Toro, Tuba, and Bass. The selected preset is saved after the control settles.</td></tr>
+          <tr><td>SEL</td><td>Cycle the three Product UI screens. In Developer UI, switch diagnostic pages.</td></tr>
+          <tr><td>OCT-</td><td>Select the LOW performance range.</td></tr>
+          <tr><td>OCT+</td><td>Select the HIGH performance range.</td></tr>
+          <tr><td>PLAY/STOP, long press</td><td>Panic mode: release all active notes and clear stuck-note state.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Performance buttons</h3>
+      <table>
+        <thead>
+          <tr><th>Button</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HOME</td><td>Toggle Glide.</td></tr>
+          <tr><td>SAVE</td><td>Toggle the extended Decay behavior.</td></tr>
+          <tr><td>ARP</td><td>Reserved for a future arpeggiator.</td></tr>
+          <tr><td>FX</td><td>Reserved for future DSP effects.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="screens">
+      <h2>Product UI screens</h2>
+      <p>
+        Press SEL to cycle through Performance, Volume, and VCF. The screen
+        header identifies the current page as 1/3, 2/3, or 3/3.
+      </p>
+
+      <h3>Performance · 1/3</h3>
+      <table>
+        <thead>
+          <tr><th>FM-1 control</th><th>BoarO parameter</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>K1</td><td>Tune</td></tr>
+          <tr><td>K2</td><td>Beat</td></tr>
+          <tr><td>K3</td><td>Glide amount</td></tr>
+          <tr><td>K4</td><td>Big Filter</td></tr>
+        </tbody>
+      </table>
+      <p>
+        The screen shows the active preset, a live waveform view, the glide
+        control, performance buttons, and the pedal-style note display. The
+        Big Volume control is the FM-1 MASTER control.
+      </p>
+
+      <h3>Volume · 2/3</h3>
+      <table>
+        <thead>
+          <tr><th>FM-1 control</th><th>BoarO parameter</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SELECT</td><td>B-Mix-A</td></tr>
+          <tr><td>K1</td><td>B FREQ</td></tr>
+          <tr><td>K2</td><td>Sustain Volume</td></tr>
+          <tr><td>K3</td><td>Decay Volume</td></tr>
+          <tr><td>K4</td><td>Attack Volume</td></tr>
+        </tbody>
+      </table>
+      <p>
+        B-Mix-A blends oscillator B and oscillator A. The live envelope graph
+        shows the current volume envelope while a note is played.
+      </p>
+
+      <h3>VCF · 3/3</h3>
+      <table>
+        <thead>
+          <tr><th>FM-1 control</th><th>BoarO parameter</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SELECT</td><td>Cutoff</td></tr>
+          <tr><td>K1</td><td>Emphasis</td></tr>
+          <tr><td>K2</td><td>Contour Attack</td></tr>
+          <tr><td>K3</td><td>Contour Decay</td></tr>
+          <tr><td>K4</td><td>Contour Amount</td></tr>
+          <tr><td>ALGORITHM</td><td>Big Filter / VCF macro</td></tr>
+        </tbody>
+      </table>
+      <p>
+        The VCF graph responds to the filter controls. ALGORITHM adjusts the
+        same global Big Filter shown on Performance; it is not a second filter.
+      </p>
+    </section>
+
+    <section id="presets">
+      <h2>Presets and sound modes</h2>
+      <p>
+        Turn the PRESET encoder to cycle through the modes. The selected mode
+        is saved when the encoder settles, so it returns after power-up.
+      </p>
+      <dl>
+        <dt>Variable</dt>
+        <dd>The editable working sound. All synthesis controls can be adjusted.</dd>
+        <dt>Toro</dt>
+        <dd>A fixed Taurus-inspired reference voicing. Tune, Beat, Glide, Decay, Big Filter, and performance range remain available.</dd>
+        <dt>Tuba</dt>
+        <dd>An A-only voicing with a darker filter character.</dd>
+        <dt>Bass</dt>
+        <dd>A full, low-register voicing using both oscillators.</dd>
+      </dl>
+      <p>
+        Variable edits are retained when the Variable mode is saved. Ordinary
+        knob turns do not write flash immediately; if the unit is powered off
+        before a preset change saves the state, those unsaved edits may be lost.
+        Big Filter, Glide, Decay, and the performance octave are live
+        performance state rather than stored preset parameters.
+      </p>
+    </section>
+
+    <section id="range">
+      <h2>Low-register range</h2>
+      <p>
+        The FM-1 keybed covers MIDI notes 17–43. BoarO presents that as a
+        bass-pedal-style range. OCT- selects the lower performance range;
+        OCT+ selects the range one octave higher, effectively MIDI notes
+        29–55.
+      </p>
+      <p>
+        External MIDI is deliberately clamped to MIDI notes 17–55. This keeps
+        the instrument in its intended register even when a full-size MIDI
+        keyboard sends higher notes. The clamp is independent of the current
+        OCT- or OCT+ selection.
+      </p>
+    </section>
+
+    <section id="midi">
+      <h2>MIDI management</h2>
+      <p>
+        Press GLO briefly during normal operation to open the MIDI management
+        page. Turn K1 to select the receiving MIDI channel from 1 through 16.
+        The selected channel is saved and restored after power-up.
+      </p>
+      <p>
+        Press GLO again to leave the MIDI page. BoarO listens on the selected
+        channel. If an external controller leaves a note stuck, long-press
+        PLAY/STOP to activate Panic mode.
+      </p>
+      <p>
+        MIDI note-on and note-off messages are accepted only in the BoarO
+        range. Standard All Notes Off and All Sound Off controller messages
+        are also handled, and the physical panic gesture is available when a
+        controller misbehaves.
+      </p>
+    </section>
+
+    <section id="display">
+      <h2>Display and status</h2>
+      <ul>
+        <li>The splash screen shows the BoarO version and generated build identifier.</li>
+        <li>The Product UI has live waveform, envelope, and filter graphics.</li>
+        <li>Pedal-board keys indicate the active pitch class and sounding octave.</li>
+        <li>Panel LEDs show the current selection and active controls.</li>
+      </ul>
+      <p>
+        The splash version is the public product version. The generated build
+        identifier is a development trace identifier used to confirm exactly
+        which firmware package is installed.
+      </p>
+    </section>
+
+    <section id="credits-page">
+      <h2>Credits page and easter eggs</h2>
+      <p>
+        Long-press EDIT during normal operation to open the credits page.
+        Press EDIT briefly, or press OCT- or OCT+, to return to Performance.
+      </p>
+      <p>
+        Long-press GLO to toggle the optional Foot of Geddy Lee easter egg.
+        When enabled, the supplied footprint appears over the active pedal key
+        on the Performance screen. It does not change the sound.
+      </p>
+    </section>
+
+    <section id="developer-ui">
+      <h2>Developer UI</h2>
+      <p>
+        Developer UI is intended for diagnostics and tuning, not ordinary
+        performance. Hold EDIT while powering on to enter it. The screen shows
+        internal control values, envelope state, filter telemetry, output
+        levels, MIDI state, and the generated build identifier.
+      </p>
+      <p>
+        Press SEL to switch diagnostic pages. Press OCT- or OCT+ to cycle the
+        diagnostic preset modes. Reboot normally without holding EDIT to return
+        to the Product UI.
+      </p>
+    </section>
+
+    <section id="recovery">
+      <h2>Recovery and support</h2>
+      <p>
+        If an update is interrupted or the FM-1 does not boot, do not erase the
+        device repeatedly. Use M-Flasher's recovery procedure and restore the
+        verified full-flash backup or official stock FM-1 package.
+      </p>
+      <p>
+        Keep the unit-specific backup, its checksum, and the official stock
+        firmware in a safe location. BoarO does not replace the stock
+        bootloader.
+      </p>
+      <p>
+        Installation details and the browser installer are available on the
+        <a href="../install.html">BoarO installation page</a>.
+      </p>
+    </section>
+
+    <section id="credits">
+      <h2>Credits and notices</h2>
+      <p>BoarO by Haze Anderson, with development assistance by OpenAI Codex.</p>
+      <p>
+        BoarO is built on the open FM-1 platform foundation
+        <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a> by
+        Charles Vestal and contributors. M-VAVE and FM-1 are trademarks of
+        their respective owners. BoarO is an independent community project and
+        is not affiliated with or endorsed by M-VAVE.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>BoarO v1.0.2 · Haze Anderson</p>
+  </footer>
+</body>
+</html>
