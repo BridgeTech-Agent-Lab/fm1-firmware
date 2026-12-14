@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "framework/midi.h"
 #include "touch.h"
 
 typedef struct {
@@ -32,6 +33,18 @@ static uint32_t note_phase_increment(int note)
 {
     int octave = note / 12;
     return semitone_increment[note % 12] << octave;
+}
+
+static void foundation_panic(void)
+{
+    voice.phase_increment = 0;
+    voice.envelope = 0;
+    voice.note = -1;
+    voice.gate = 0;
+    voice.held_count = 0;
+    voice.touch_keys = touch_keys();
+    for (uint32_t k = 0; k < NKEYS; ++k)
+        voice.touch_notes[k] = -1;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -111,13 +124,20 @@ static void drain_midi(void)
     uint32_t packet;
     int port;
     while (plat_midi_in(&packet, &port)) {
+        FmMidiMessage message;
         (void)port;
-        uint16_t status = (uint16_t)((packet >> 8) & 0xF0u);
-        int note = (int)((packet >> 16) & 0x7Fu);
-        int velocity = (int)((packet >> 24) & 0x7Fu);
-        if (status == 0x90u && velocity)
+        if (!fm_midi_decode_packet(packet, &message))
+            continue;
+        if (fm_midi_is_panic(&message)) {
+            foundation_panic();
+            continue;
+        }
+        int note = (int)message.data1;
+        int velocity = (int)message.data2;
+        if (message.status == 0x90u && velocity)
             note_event(1, note);
-        else if (status == 0x80u || (status == 0x90u && !velocity))
+        else if (message.status == 0x80u
+                 || (message.status == 0x90u && !velocity))
             note_event(0, note);
     }
 }

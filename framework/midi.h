@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#ifndef FM1_FRAMEWORK_MIDI_H
+#define FM1_FRAMEWORK_MIDI_H
+
+#include <stdint.h>
+
+enum {
+    FM_MIDI_CC_ALL_SOUND_OFF = 120,
+    FM_MIDI_CC_ALL_NOTES_OFF = 123
+};
+
+typedef struct {
+    uint8_t status;
+    uint8_t channel;
+    uint8_t data1;
+    uint8_t data2;
+} FmMidiMessage;
+
+/* fm1-base presents a short MIDI message in a packed word with the status
+ * byte at bits 8..15 and the two data bytes at bits 16..31. */
+static inline int fm_midi_decode_packet(uint32_t packet, FmMidiMessage *message)
+{
+    uint8_t status = (uint8_t)((packet >> 8) & 0xFFu);
+
+    if (!message || status < 0x80u || status >= 0xF0u)
+        return 0;
+    message->status = status & 0xF0u;
+    message->channel = status & 0x0Fu;
+    message->data1 = (uint8_t)((packet >> 16) & 0x7Fu);
+    message->data2 = (uint8_t)((packet >> 24) & 0x7Fu);
+    return 1;
+}
+
+static inline int fm_midi_is_panic(const FmMidiMessage *message)
+{
+    return message && message->status == 0xB0u
+        && (message->data1 == FM_MIDI_CC_ALL_SOUND_OFF
+            || message->data1 == FM_MIDI_CC_ALL_NOTES_OFF);
+}
+
+#endif

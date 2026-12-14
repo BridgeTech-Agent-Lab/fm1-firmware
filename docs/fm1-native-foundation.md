@@ -19,7 +19,11 @@ foundation name, current note, MASTER level, and input readiness. It is a
 reusable foundation probe, not a finished product implementation. The
 controller layer captures all seven encoder roles as reusable detent state and
 shows their labels and values on the display; product-specific mappings and
-pages remain future layers.
+pages remain future layers. The foundation also provides a product-neutral
+MIDI message decoder and recognizes the standard All Sound Off and All Notes
+Off panic controllers. The Foundation Probe applies that signal to its own
+active state; a future instrument chooses its own voice topology and
+user-facing panic gesture.
 
 ## Gate
 

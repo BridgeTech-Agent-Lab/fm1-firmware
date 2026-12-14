@@ -4,6 +4,18 @@ midi 90 3C 64
 wait 100
 expect note 60
 expect held 1
+midi B0 7B 00
+wait 30
+expect note -1
+expect held 0
+midi 90 3C 64
+wait 30
+expect note 60
+expect held 1
+midi B0 78 00
+wait 30
+expect note -1
+expect held 0
 wav foundation-native.wav
 wait 200
 wavstop

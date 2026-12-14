@@ -53,6 +53,8 @@ jobs:
           cp -a fm1-base/template fm1-base/foundation
           cp project/foundation/app.c fm1-base/foundation/app.c
           cp project/foundation/app.h fm1-base/foundation/app.h
+          mkdir -p fm1-base/foundation/framework
+          cp project/framework/midi.h fm1-base/foundation/framework/midi.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -103,6 +105,8 @@ jobs:
           test "${#packages[@]}" -eq 1
           test -s foundation/build/firmware.json
           grep -Fq 'phase_increment' foundation/app.c
+          grep -Fq 'fm_midi_is_panic' foundation/app.c
+          test -s foundation/framework/midi.h
           for package in "${packages[0]}"; do
             test -s "$package"
             sha256sum "$package"
@@ -138,6 +142,7 @@ jobs:
               "stock_v16_payload_transplant false\n"
               "foundation_probe_voice true\n"
               "bandlimited_saw true\n"
+              "foundation_midi_panic true\n"
               "raw_encoder_host_test true\n"
               "visible_encoder_ui true\n"
               "visible_status_display true\n"
