@@ -91,7 +91,7 @@ jobs:
           updates = {
               "name": 'name = "NRDLR"',
               "id_prefix": 'id_prefix = "FM-1_13"',
-              "usb_manufacturer": 'usb_manufacturer = "FM1 NRDLR"',
+              "usb_manufacturer": 'usb_manufacturer = "NRDLR"',
               "usb_product": 'usb_product = "NRDLR Drone Synth"',
               "repo": 'repo = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
               "site": 'site = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
@@ -152,6 +152,7 @@ jobs:
 
           package = next(Path("nrdlr/build").glob("*.fwsc"))
           manifest = json.loads(Path("nrdlr/build/firmware.json").read_text())
+          print(f"manifest_id={manifest.get('id')} name={manifest.get('name')} source={manifest.get('source')}")
           assert manifest.get("id") == "nrdlr", manifest
           assert manifest.get("name") == "NRDLR", manifest
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
