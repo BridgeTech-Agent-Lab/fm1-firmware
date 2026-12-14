@@ -77,3 +77,9 @@ wavstop
 midi 80 67 00
 wait 100
 expect note -1
+midi 90 7F 64
+wait 100
+expect note 127
+midi 80 7F 00
+wait 100
+expect note -1

@@ -5,9 +5,16 @@
 #include <stdint.h>
 
 enum {
+    FM_MIDI_NOTE_MIN = 0,
+    FM_MIDI_NOTE_MAX = 127,
     FM_MIDI_CC_ALL_SOUND_OFF = 120,
     FM_MIDI_CC_ALL_NOTES_OFF = 123
 };
+
+typedef struct {
+    uint8_t minimum;
+    uint8_t maximum;
+} FmMidiNoteRange;
 
 typedef struct {
     uint8_t status;
@@ -36,6 +43,20 @@ static inline int fm_midi_is_panic(const FmMidiMessage *message)
     return message && message->status == 0xB0u
         && (message->data1 == FM_MIDI_CC_ALL_SOUND_OFF
             || message->data1 == FM_MIDI_CC_ALL_NOTES_OFF);
+}
+
+/* Product code supplies its normal musical range. Developer mode bypasses
+ * that product range while retaining the MIDI protocol's 0..127 boundary. */
+static inline int fm_midi_note_allowed(uint8_t note,
+                                       const FmMidiNoteRange *range,
+                                       int developer_mode)
+{
+    if (note > FM_MIDI_NOTE_MAX)
+        return 0;
+    if (developer_mode)
+        return 1;
+    return range && range->minimum <= range->maximum &&
+        note >= range->minimum && note <= range->maximum;
 }
 
 #endif

@@ -26,6 +26,10 @@ Off panic controllers. The Foundation Probe applies that signal to its own
 active state; a future instrument chooses its own voice topology and
 user-facing panic gesture. The Foundation Probe also provides a long-press
 PLAY/STOP panic gesture as a deliberately product-local interface example.
+The MIDI service also provides a product-configurable note range: normal mode
+can reject notes outside the instrument's declared range, while developer mode
+can expose the complete MIDI range 0–127. Foundation runs in developer mode,
+so its probe accepts every MIDI note.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
 assigning BoarO-specific meanings to those controls. The shared encoder
