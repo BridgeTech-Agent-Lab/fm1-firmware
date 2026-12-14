@@ -430,6 +430,43 @@ static void int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static void motion_text(char *out)
+{
+    uint32_t speed = motion_hz_q16(voice.motion);
+    if (speed < 655360u) {
+        uint32_t centihz = (speed * 100u + 32768u) >> 16;
+        out[0] = '0';
+        out[1] = '.';
+        out[2] = (char)('0' + (centihz / 10u) % 10u);
+        out[3] = (char)('0' + centihz % 10u);
+        out[4] = 0;
+    } else {
+        int_text((int32_t)((speed + 32768u) >> 16), out);
+    }
+}
+
+static void display_control_text(uint32_t role, char *out)
+{
+    switch (role) {
+    case 1:
+        motion_text(out);
+        break;
+    case 2:
+    case 6:
+        int_text((voice.encoder_values[role] * 100) / 127, out);
+        break;
+    case 3:
+        int_text(voice.root, out);
+        break;
+    case 4:
+        int_text((voice.encoder_values[role] * 100) / 64, out);
+        break;
+    default:
+        int_text(voice.encoder_values[role], out);
+        break;
+    }
+}
+
 static void draw_ui(void)
 {
     char value[16];
@@ -459,7 +496,7 @@ static void draw_ui(void)
         int32_t x = role < 4u ? 8 + (int32_t)column * 58 : 8 + (int32_t)column * 75;
         int32_t y = role < 4u ? 52 : 84;
         cv_text(x, y, &FONT_XS, names[role], C_GRAY);
-        int_text(voice.encoder_values[role], value);
+        display_control_text(role, value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
     cv_text(190, 84, &FONT_XS, "PARTS", C_GRAY);

@@ -15,15 +15,34 @@ key 0 up
 wait 50
 expect note -1
 
+# Handoff regression scene: arc, 8000 Hz, cosine, 48% variation, 0.08 Hz
+# motion, 35% spread, four parts.
+turn K1 61
+turn K3 1
+turn K4 61
+turn ALGO -64
+wait 100
+expect field 0
+expect root 8000
+expect trig 1
+expect trig_mix > 30000
+expect motion > 3000
+expect spread > 22000
+expect parts 4
+
 # PLAY starts the drone and the LED wave follows its moving field position.
 tap PLAY
 wait 150
 expect running 1
 expect audio_active 1
 expect led_keys > 0
-wav nrdlr-native.wav
+wav nrdlr-arc-reference.wav
 wait 300
 wavstop
+tap PLAY
+tap HOME
+wait 100
+expect root 4200
 
 # Basic parameter routing.
 turn SELECT 2

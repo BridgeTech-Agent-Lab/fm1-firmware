@@ -120,7 +120,7 @@ jobs:
           host_bin="nrdlr/build/host/nrdlr_host"
           test -x "$host_bin"
           "$host_bin" nrdlr/tests/basic.txt nrdlr/build/host
-          test -s nrdlr/build/host/nrdlr-native.wav
+          test -s nrdlr/build/host/nrdlr-arc-reference.wav
 
       - name: Verify NRDLR package and evidence
         working-directory: fm1-base
@@ -158,7 +158,7 @@ jobs:
           assert manifest.get("id") == "nrdlr", manifest
           assert manifest.get("name") == "NRDLR", manifest
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
-          wav = Path("nrdlr/build/host/nrdlr-native.wav")
+          wav = Path("nrdlr/build/host/nrdlr-arc-reference.wav")
           with wave.open(str(wav), "rb") as stream:
               frames = stream.readframes(stream.getnframes())
               assert stream.getnframes() > 0
@@ -179,6 +179,7 @@ jobs:
               "nrdlr_phase_accumulator_parts true\n"
               "nrdlr_bounded_tangent true\n"
               "nrdlr_motion_exponential_mapping true\n"
+              "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"
               "nrdlr_start_stop_hold_reset_controls true\n"
