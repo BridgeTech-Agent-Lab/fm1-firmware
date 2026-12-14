@@ -142,7 +142,17 @@ jobs:
           grep -Fq 'bounded_tangent_q15' nrdlr/app.c
           grep -Fq 'slew_parameter' nrdlr/app.c
           grep -Fq 'draw_nr_field_graph' nrdlr/app.c
-          grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK)' nrdlr/app.c
+          grep -Fq 'nr_visual_phase' nrdlr/app.c
+          grep -Fq 'NRDLR_LIME_COLOR' nrdlr/app.c
+          grep -Fq 'NRDLR_OLIVE_COLOR' nrdlr/app.c
+          grep -Fq 'NRDLR_ORANGE_COLOR' nrdlr/app.c
+          grep -Fq 'voice.root / 520' nrdlr/app.c
+          grep -Fq 'voice.position_phase << 16' nrdlr/app.c
+          grep -Fq 'voice.spread' nrdlr/app.c
+          grep -Fq '{3, "K1", "spread"' nrdlr/app.c
+          grep -Fq '{4, "K2", "motion"' nrdlr/app.c
+          grep -Fq '{5, "K3", "root"' nrdlr/app.c
+          grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, NRDLR_BACKGROUND_COLOR)' nrdlr/app.c
           grep -Fq 'fm_encoder_accelerated_delta' nrdlr/app.c
           grep -Fq 'fm_gesture_update' nrdlr/app.c
           grep -Fq 'fm_led_compose' nrdlr/app.c
@@ -200,6 +210,10 @@ jobs:
               "nrdlr_extreme_scene true\n"
               "nrdlr_graphical_ui true\n"
               "nrdlr_full_canvas true\n"
+              "nrdlr_dynamic_line_palette true\n"
+              "nrdlr_graph_spread_routing true\n"
+              "nrdlr_graph_motion_routing true\n"
+              "nrdlr_graph_root_routing true\n"
               "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"

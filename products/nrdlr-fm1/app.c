@@ -16,6 +16,17 @@ enum {
     NRDLR_CONTROL_COUNT = 7u,
 };
 
+/* The browser reference uses a dark green-gray instrument palette. Native
+ * primitives are opaque, so these are solid approximations of its grid,
+ * axes, and three dynamic line colors. */
+#define NRDLR_BACKGROUND_COLOR RGB(11, 13, 14)
+#define NRDLR_GRID_COLOR       RGB(37, 48, 41)
+#define NRDLR_AXIS_COLOR       RGB(105, 117, 104)
+#define NRDLR_LIME_COLOR       RGB(215, 243, 107)
+#define NRDLR_OLIVE_COLOR      RGB(142, 170, 98)
+#define NRDLR_ORANGE_COLOR     RGB(255, 129, 91)
+#define NRDLR_LABEL_COLOR      RGB(142, 145, 139)
+
 typedef struct {
     uint32_t phase[NRDLR_PART_LIMIT];
     /* One full traversal is 2^32 units. The fractional accumulator keeps
@@ -500,6 +511,22 @@ static void draw_nr_segment(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     }
 }
 
+static uint32_t nr_visual_phase(int32_t x, int32_t y, uint32_t part)
+{
+    int32_t q = (x + y) / 2;
+    int32_t root_cycles = voice.root / 520;
+    uint32_t spread_step = 6554u + (uint32_t)qmul(24904, voice.spread);
+    uint32_t part_scale = 65536u + part * spread_step;
+    int64_t spatial = (int64_t)q * root_cycles * 65536;
+    uint32_t phase = (uint32_t)((spatial * (int64_t)part_scale) >> 16);
+
+    /* position_phase is the same moving field position that drives the LED
+     * wave and audio clock, so Motion now visibly changes the graph speed. */
+    phase += voice.position_phase << 16;
+    phase += (uint32_t)((int64_t)(x - y) * (int32_t)part * 58982);
+    return phase;
+}
+
 static int32_t nr_graph_surface(int32_t x, int32_t y, uint32_t part)
 {
     int32_t q = (x + y) / 2;
@@ -508,7 +535,6 @@ static int32_t nr_graph_surface(int32_t x, int32_t y, uint32_t part)
     int32_t shape_bend;
     int32_t field_height;
     int32_t ripple;
-    uint32_t phase;
 
     if (position < 0)
         position = 0;
@@ -518,8 +544,7 @@ static int32_t nr_graph_surface(int32_t x, int32_t y, uint32_t part)
     shape_bend = 65536 + qmul(20972, qmul(voice.shape,
         (int32_t)(position * 2) - 65536));
     field_height = qmul(qmul(ratio, shape_bend) - 65536, 28672);
-    phase = (uint32_t)(x * 3 + y * 5) + (voice.elapsed_samples * 911u);
-    ripple = waveform_q15(phase, part_mode(part));
+    ripple = waveform_q15(nr_visual_phase(x, y, part), part_mode(part));
     return field_height + qmul(ripple, 11000);
 }
 
@@ -541,15 +566,19 @@ static void draw_nr_field_graph(void)
     for (int32_t tick = -4; tick <= 4; ++tick) {
         int32_t q = tick * one / 4;
         draw_nr_segment(nr_project_x(-one, q), nr_project_y(-one, q, 0),
-                        nr_project_x(one, q), nr_project_y(one, q, 0), C_DIM);
+                        nr_project_x(one, q), nr_project_y(one, q, 0),
+                        NRDLR_GRID_COLOR);
         draw_nr_segment(nr_project_x(q, -one), nr_project_y(q, -one, 0),
-                        nr_project_x(q, one), nr_project_y(q, one, 0), C_DIM);
+                        nr_project_x(q, one), nr_project_y(q, one, 0),
+                        NRDLR_GRID_COLOR);
     }
     draw_nr_segment(nr_project_x(-one, 0), nr_project_y(-one, 0, 0),
-                    nr_project_x(one, 0), nr_project_y(one, 0, 0), C_GRAY);
+                    nr_project_x(one, 0), nr_project_y(one, 0, 0),
+                    NRDLR_AXIS_COLOR);
     draw_nr_segment(nr_project_x(0, -one), nr_project_y(0, -one, 0),
-                    nr_project_x(0, one), nr_project_y(0, one, 0), C_GRAY);
-    draw_nr_segment(120, 142, 120, 142 - 2 * 52, C_HI);
+                    nr_project_x(0, one), nr_project_y(0, one, 0),
+                    NRDLR_AXIS_COLOR);
+    draw_nr_segment(120, 142, 120, 142 - 2 * 52, NRDLR_LIME_COLOR);
 
     for (uint32_t row = 0; row <= 8u; ++row) {
         int32_t y = (int32_t)row * one / 4 - one;
@@ -562,7 +591,7 @@ static void draw_nr_field_graph(void)
             int32_t screen_y = nr_project_y(x, y, z);
             if (column)
                 draw_nr_segment(previous_x, previous_y, screen_x, screen_y,
-                                row & 1u ? C_HI : C_GRAY);
+                                row & 1u ? NRDLR_LIME_COLOR : NRDLR_OLIVE_COLOR);
             previous_x = screen_x;
             previous_y = screen_y;
         }
@@ -578,15 +607,15 @@ static void draw_nr_field_graph(void)
             int32_t screen_y = nr_project_y(x, y, z);
             if (row)
                 draw_nr_segment(previous_x, previous_y, screen_x, screen_y,
-                                column & 1u ? C_GRAY : C_HI);
+                                NRDLR_ORANGE_COLOR);
             previous_x = screen_x;
             previous_y = screen_y;
         }
     }
 
-    cv_text(224, 137, &FONT_XS, "X", C_GRAY);
-    cv_text(13, 137, &FONT_XS, "Y", C_GRAY);
-    cv_text(126, 70, &FONT_XS, "Z", C_HI);
+    cv_text(224, 137, &FONT_XS, "X", NRDLR_LABEL_COLOR);
+    cv_text(13, 137, &FONT_XS, "Y", NRDLR_LABEL_COLOR);
+    cv_text(126, 70, &FONT_XS, "Z", NRDLR_LIME_COLOR);
 }
 
 static void draw_ui(void)
@@ -606,9 +635,9 @@ static void draw_ui(void)
     if (!fm_display_should_redraw(&voice.display, signature))
         return;
 
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_rect(9, 8, 222, 224, C_DIM);
-    cv_rect(11, 10, 218, 220, C_BLACK);
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, NRDLR_BACKGROUND_COLOR);
+    cv_rect(9, 8, 222, 224, NRDLR_GRID_COLOR);
+    cv_rect(11, 10, 218, 220, NRDLR_BACKGROUND_COLOR);
 
     cursor = line;
     append_text(&cursor, field_names[voice.field]);
@@ -617,7 +646,7 @@ static void draw_ui(void)
     append_text(&cursor, "HZ . ");
     append_int(&cursor, voice.parts);
     append_text(&cursor, "P");
-    cv_text(28, 28, &FONT_B, line, C_HI);
+    cv_text(28, 28, &FONT_B, line, NRDLR_LIME_COLOR);
     {
         uint32_t tenths = (voice.elapsed_samples /
                            (NRDLR_SAMPLE_RATE / 10u)) % 1000u;
@@ -630,7 +659,7 @@ static void draw_ui(void)
         *cursor++ = 'S';
         *cursor = 0;
     }
-    cv_text(194, 28, &FONT_B, value, C_GRAY);
+    cv_text(194, 28, &FONT_B, value, NRDLR_LABEL_COLOR);
 
     cursor = line;
     append_text(&cursor, ". ");
@@ -638,7 +667,7 @@ static void draw_ui(void)
     append_text(&cursor, " ");
     append_int(&cursor, (voice.encoder_values[6] * 100) / 127);
     append_text(&cursor, "%");
-    cv_text(28, 43, &FONT_B, line, C_HI);
+    cv_text(28, 43, &FONT_B, line, NRDLR_LIME_COLOR);
 
     draw_nr_field_graph();
     cv_blit(0, 0);
