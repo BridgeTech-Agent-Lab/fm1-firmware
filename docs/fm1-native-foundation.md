@@ -38,3 +38,13 @@ artifact must be reviewed and archived before any hardware installation is
 considered. Hardware flashing remains a separate explicit authorization.
 Foundation probe changes also require static review to confirm that the
 working keybed, MIDI, oscillator, and MASTER paths remain intact.
+
+## CI handoff
+
+A successful `foundation-native-probe` run also creates a uniquely named
+candidate artifact. The artifact contains exactly `README.md`, `SHA256SUMS`,
+and `foundation-usb.fwsc` at its root. The README records the workflow run,
+source revision, package identity, size, and hash; the checksum file is
+verified in CI before upload. The separate evidence artifact retains host
+audio, manifests, and test evidence. Hardware installation remains gated by
+human preflight and explicit authorization.
