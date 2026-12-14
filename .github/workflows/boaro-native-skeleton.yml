@@ -73,6 +73,11 @@ jobs:
           node --check web/vendor/fm1-base/fm1ota.js
           node --check web/vendor/fm1-base/fm1pkg.js
           node --check web/vendor/fm1-base/fm1ports.js
+          test -s downloads/boaro-usb.fwsc
+          test "$(wc -c < downloads/boaro-usb.fwsc | tr -d ' ')" = 616816
+          test "$(sha256sum downloads/boaro-usb.fwsc | awk '{print $1}')" = 6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f
+          grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' web/boaro-installer.js
+          grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
           grep -Fq '6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f' web/boaro-installer.js
           grep -Fq 'FM-1_1200' web/boaro-installer.js
           grep -Fq '0x856014' install.html
