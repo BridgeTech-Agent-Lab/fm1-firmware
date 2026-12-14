@@ -83,6 +83,26 @@ static const uint32_t motion_table_q16[17] = {
     362575099u, 786432000u,
 };
 
+static const uint32_t visual_log_motion_q16[17] = {
+    4613u, 9734u, 19974u, 38978u, 70450u, 115717u,
+    172608u, 237226u, 306193u, 377379u, 449640u,
+    522407u, 595410u, 668523u, 741686u, 814872u,
+    888070u,
+};
+
+static const int32_t visual_field_a[8] = {
+    0, 0, 42598, 49152, 16384, -29491, 32768, -19661,
+};
+static const int32_t visual_field_b[8] = {
+    52429, -52429, 0, -42598, 13107, 36045, -13107, -29491,
+};
+static const int32_t visual_field_c[8] = {
+    0, 0, -13107, 16384, 45875, 29491, -36045, 45875,
+};
+static const int32_t visual_field_d[8] = {
+    -3277, 13107, 0, 0, -13107, 3277, 6554, 0,
+};
+
 static int32_t qmul(int32_t a, int32_t b)
 {
     return (int32_t)(((int64_t)a * b) >> 16);
@@ -246,6 +266,40 @@ static uint32_t motion_hz_q16(int32_t motion)
         return motion_table_q16[16];
     return (uint32_t)lerp_q16((int32_t)motion_table_q16[index],
                               (int32_t)motion_table_q16[index + 1u], fraction);
+}
+
+static uint32_t visual_log_motion_q16_value(int32_t motion)
+{
+    uint32_t position = motion < 0 ? 0u
+        : motion > 65536 ? 65536u : (uint32_t)motion;
+    uint32_t index = position >> 12;
+    uint32_t fraction = (position & 4095u) << 4;
+
+    if (index >= 16u)
+        return visual_log_motion_q16[16];
+    return (uint32_t)lerp_q16((int32_t)visual_log_motion_q16[index],
+                              (int32_t)visual_log_motion_q16[index + 1u],
+                              fraction);
+}
+
+/* Return rate * elapsed_samples / sample_rate as a Q32 phase, without
+ * requiring the target's unavailable 64-bit division helper. */
+static uint32_t visual_phase_from_samples(uint32_t rate_q16,
+                                          uint32_t elapsed_samples)
+{
+    uint32_t seconds = elapsed_samples / NRDLR_SAMPLE_RATE;
+    uint32_t remainder = elapsed_samples % NRDLR_SAMPLE_RATE;
+    uint32_t phase_per_second = rate_q16 << 16;
+    uint32_t fractional = q16_product_div_sample(rate_q16, remainder) << 16;
+    return seconds * phase_per_second + fractional;
+}
+
+static uint32_t visual_elapsed_q16(uint32_t elapsed_samples)
+{
+    uint32_t seconds = elapsed_samples / NRDLR_SAMPLE_RATE;
+    uint32_t remainder = elapsed_samples % NRDLR_SAMPLE_RATE;
+    return (seconds << 16) +
+           q16_product_div_sample(65536u, remainder);
 }
 
 static int32_t normalized_q16(int32_t value)
@@ -511,41 +565,103 @@ static void draw_nr_segment(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     }
 }
 
-static uint32_t nr_visual_phase(int32_t x, int32_t y, uint32_t part)
+static void visual_coefficients(int32_t *a, int32_t *b, int32_t *c,
+                                int32_t *d)
+{
+    int32_t shape = voice.shape;
+    uint32_t field = (uint32_t)voice.field;
+    int32_t shape_scale = 65536 + qmul(shape, 42598);
+
+    *a = visual_field_a[field] + qmul(shape, 22938);
+    *b = qmul(visual_field_b[field], shape_scale);
+    *c = visual_field_c[field] + qmul(shape, 14418);
+    *d = qmul(visual_field_d[field], 65536 - qmul(shape, 22938));
+}
+
+static int32_t visual_polynomial(int32_t x, int32_t a, int32_t b,
+                                 int32_t c, int32_t d)
+{
+    int32_t x2 = qmul(x, x);
+    int32_t x3 = qmul(x2, x);
+    return qmul(a, x3) + qmul(b, x2) + qmul(c, x) + d;
+}
+
+static int32_t visual_integral(int32_t x, int32_t a, int32_t b,
+                               int32_t c, int32_t d)
+{
+    int32_t x2 = qmul(x, x);
+    int32_t x3 = qmul(x2, x);
+    int32_t x4 = qmul(x2, x2);
+    return qmul(a, x4) / 4 + qmul(b, x3) / 3 +
+           qmul(c, x2) / 2 + qmul(d, x);
+}
+
+static uint32_t nr_visual_phase(int32_t x, int32_t y, uint32_t part,
+                                int32_t a, int32_t b, int32_t c, int32_t d,
+                                uint32_t time_q16)
 {
     int32_t q = (x + y) / 2;
-    int32_t root_cycles = voice.root / 520;
+    int32_t root_cycles = ((int32_t)voice.root * 65536) / 520;
     uint32_t spread_step = 6554u + (uint32_t)qmul(24904, voice.spread);
     uint32_t part_scale = 65536u + part * spread_step;
-    int64_t spatial = (int64_t)q * root_cycles * 65536;
-    uint32_t phase = (uint32_t)((spatial * (int64_t)part_scale) >> 16);
+    int32_t time_x = q + qmul((int32_t)time_q16, 655);
+    int32_t cycles = qmul(qmul(q, root_cycles), (int32_t)part_scale);
+    uint32_t phase;
 
-    /* position_phase is the same moving field position that drives the LED
-     * wave and audio clock, so Motion now visibly changes the graph speed. */
-    phase += voice.position_phase << 16;
-    phase += (uint32_t)((int64_t)(x - y) * (int32_t)part * 58982);
+    cycles += qmul((int32_t)time_q16,
+                   (int32_t)qmul((int32_t)visual_log_motion_q16_value(
+                       voice.motion), 52429));
+    cycles += qmul(visual_integral(time_x, a, b, c, d), 7864);
+    phase = (uint32_t)cycles << 16;
+    /* The JavaScript term is radians outside the 2π-scaled expression;
+     * convert .9 radians to .9/(2π) turns here. */
+    phase += (uint32_t)(qmul(x - y, 9384) * (int32_t)part) << 16;
     return phase;
 }
 
-static int32_t nr_graph_surface(int32_t x, int32_t y, uint32_t part)
+static int32_t nr_graph_surface(int32_t x, int32_t y)
 {
+    int32_t a;
+    int32_t b;
+    int32_t c;
+    int32_t d;
     int32_t q = (x + y) / 2;
-    int32_t position = (q + 65536) / 2;
-    int32_t ratio;
-    int32_t shape_bend;
-    int32_t field_height;
-    int32_t ripple;
+    int32_t time_q16 = (int32_t)visual_elapsed_q16(voice.elapsed_samples);
+    uint32_t clock_log = visual_log_motion_q16_value(voice.motion);
+    uint32_t ocean_clock = 5243u + (uint32_t)qmul(983, clock_log);
+    uint32_t ocean_phase;
+    int32_t ocean;
+    int32_t total = 0;
+    int32_t visible;
+    int32_t polynomial;
+    int32_t amplitude;
 
-    if (position < 0)
-        position = 0;
-    if (position > 65535)
-        position = 65535;
-    ratio = field_ratio((uint32_t)position, (uint32_t)voice.field, part);
-    shape_bend = 65536 + qmul(20972, qmul(voice.shape,
-        (int32_t)(position * 2) - 65536));
-    field_height = qmul(qmul(ratio, shape_bend) - 65536, 28672);
-    ripple = waveform_q15(nr_visual_phase(x, y, part), part_mode(part));
-    return field_height + qmul(ripple, 11000);
+    visual_coefficients(&a, &b, &c, &d);
+    ocean_phase = (uint32_t)qmul(q, 40632) << 16;
+    ocean_phase += visual_phase_from_samples(ocean_clock,
+                                             voice.elapsed_samples);
+    ocean_phase += (uint32_t)(qmul(visual_integral(q, a, b, c, d), 5243))
+                   << 16;
+    ocean = qmul(sine_q15(ocean_phase), 47186);
+
+    for (uint32_t part = 0; part < voice.parts; ++part) {
+        uint32_t phase = nr_visual_phase(x, y, part, a, b, c, d,
+                                         (uint32_t)time_q16);
+        int32_t wave = waveform_q15(phase, part_mode(part));
+        int32_t weight = 58982 - (int32_t)part * 5243;
+        total += qmul(wave, weight);
+    }
+    if (voice.parts)
+        total /= (int32_t)voice.parts;
+    visible = qmul(ocean, 38011) + qmul(total, 40632);
+
+    polynomial = visual_polynomial(q, a, b, c, d);
+    if (polynomial < 0)
+        polynomial = -polynomial;
+    amplitude = 22938 + qmul(polynomial, 15729);
+    if (amplitude > 95027)
+        amplitude = 95027;
+    return qmul(visible, amplitude);
 }
 
 static int32_t nr_project_x(int32_t x, int32_t y)
@@ -586,7 +702,7 @@ static void draw_nr_field_graph(void)
         int32_t previous_y = 0;
         for (uint32_t column = 0; column <= 32u; ++column) {
             int32_t x = (int32_t)column * one / 16 - one;
-            int32_t z = nr_graph_surface(x, y, row % voice.parts);
+            int32_t z = nr_graph_surface(x, y);
             int32_t screen_x = nr_project_x(x, y);
             int32_t screen_y = nr_project_y(x, y, z);
             if (column)
@@ -602,7 +718,7 @@ static void draw_nr_field_graph(void)
         int32_t previous_y = 0;
         for (uint32_t row = 0; row <= 32u; ++row) {
             int32_t y = (int32_t)row * one / 16 - one;
-            int32_t z = nr_graph_surface(x, y, column % voice.parts);
+            int32_t z = nr_graph_surface(x, y);
             int32_t screen_x = nr_project_x(x, y);
             int32_t screen_y = nr_project_y(x, y, z);
             if (row)
@@ -627,6 +743,8 @@ static void draw_ui(void)
 
     signature = fm_display_signature_mix(signature,
                                          (uint32_t)(voice.position_phase >> 22));
+    signature = fm_display_signature_mix(signature,
+                                         voice.elapsed_samples >> 10);
     signature = fm_display_signature_mix(signature, voice.running);
     signature = fm_display_signature_mix(signature, voice.parts);
     for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)

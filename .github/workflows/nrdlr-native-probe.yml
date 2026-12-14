@@ -147,8 +147,12 @@ jobs:
           grep -Fq 'NRDLR_OLIVE_COLOR' nrdlr/app.c
           grep -Fq 'NRDLR_ORANGE_COLOR' nrdlr/app.c
           grep -Fq 'voice.root / 520' nrdlr/app.c
-          grep -Fq 'voice.position_phase << 16' nrdlr/app.c
+          grep -Fq 'visual_phase_from_samples' nrdlr/app.c
+          grep -Fq 'voice.elapsed_samples >> 10' nrdlr/app.c
           grep -Fq 'voice.spread' nrdlr/app.c
+          grep -Fq 'visual_coefficients' nrdlr/app.c
+          grep -Fq 'visual_integral' nrdlr/app.c
+          grep -Fq 'ocean_phase' nrdlr/app.c
           grep -Fq '{3, "K1", "spread"' nrdlr/app.c
           grep -Fq '{4, "K2", "motion"' nrdlr/app.c
           grep -Fq '{5, "K3", "root"' nrdlr/app.c
@@ -214,6 +218,9 @@ jobs:
               "nrdlr_graph_spread_routing true\n"
               "nrdlr_graph_motion_routing true\n"
               "nrdlr_graph_root_routing true\n"
+              "nrdlr_javascript_surface_fidelity true\n"
+              "nrdlr_visual_ocean_layer true\n"
+              "nrdlr_visual_all_parts_sum true\n"
               "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"
