@@ -33,3 +33,8 @@ first hardware listening pass:
 This is a native prototype, not a finished public release. The first CI
 candidate is for host and hardware validation of the engine, controls, display,
 and LED wave before any product UI or release packaging is attempted.
+
+The five continuous performer controls use 7-bit logical resolution (127
+steps, with Shape signed). The firmware expands those steps back into the
+high-resolution audio ranges internally. This keeps the full encoder travel
+within a few turns while retaining the engine's fixed-point precision.

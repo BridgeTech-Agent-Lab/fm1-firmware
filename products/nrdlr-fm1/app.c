@@ -43,12 +43,12 @@ static NrdlrVoice voice;
 
 static const FmControlDescriptor nrdlr_controls[NRDLR_CONTROL_COUNT] = {
     {0, "SELECT", "field", 0, 7, 0, FM_CONTROL_EDITABLE},
-    {1, "ALGO", "motion", 0, 65536, 36045, FM_CONTROL_EDITABLE},
-    {2, "PRESET", "spread", 0, 65536, 22938, FM_CONTROL_EDITABLE},
-    {3, "K1", "root", 80, 8000, 4200, FM_CONTROL_EDITABLE},
-    {4, "K2", "shape", -65536, 65536, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {1, "ALGO", "motion", 0, 127, 70, FM_CONTROL_EDITABLE},
+    {2, "PRESET", "spread", 0, 127, 44, FM_CONTROL_EDITABLE},
+    {3, "K1", "root", 0, 127, 66, FM_CONTROL_EDITABLE},
+    {4, "K2", "shape", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {5, "K3", "trig", 0, 3, 0, FM_CONTROL_EDITABLE},
-    {6, "K4", "variation", 0, 65536, 0, FM_CONTROL_EDITABLE},
+    {6, "K4", "variation", 0, 127, 0, FM_CONTROL_EDITABLE},
 };
 
 static const uint32_t motion_table_q16[17] = {
@@ -212,7 +212,8 @@ static int32_t clock_warp(uint32_t position, uint32_t field)
 
 static uint32_t motion_hz_q16(int32_t motion)
 {
-    uint32_t position = (uint32_t)fm_control_clamp(&nrdlr_controls[1], motion);
+    uint32_t position = motion < 0 ? 0u
+        : motion > 65536 ? 65536u : (uint32_t)motion;
     uint32_t index = position >> 12;
     uint32_t fraction = (position & 4095u) << 4;
 
@@ -220,6 +221,34 @@ static uint32_t motion_hz_q16(int32_t motion)
         return motion_table_q16[16];
     return (uint32_t)lerp_q16((int32_t)motion_table_q16[index],
                               (int32_t)motion_table_q16[index + 1u], fraction);
+}
+
+static int32_t normalized_q16(int32_t value)
+{
+    return (value * 65536) / 127;
+}
+
+static int32_t root_hz(int32_t value)
+{
+    if (value <= 66)
+        return 4200 - ((66 - value) * (4200 - 80)) / 66;
+    return 4200 + ((value - 66) * (8000 - 4200)) / 61;
+}
+
+static int32_t shape_q16(int32_t value)
+{
+    return value * 1024;
+}
+
+static void apply_control_values(void)
+{
+    voice.field = voice.encoder_values[0];
+    voice.motion = normalized_q16(voice.encoder_values[1]);
+    voice.spread = normalized_q16(voice.encoder_values[2]);
+    voice.root = root_hz(voice.encoder_values[3]);
+    voice.shape = shape_q16(voice.encoder_values[4]);
+    voice.trig = voice.encoder_values[5];
+    voice.trig_mix = normalized_q16(voice.encoder_values[6]);
 }
 
 static int32_t waveform_q15(uint32_t phase, uint32_t mode)
@@ -260,19 +289,13 @@ static uint32_t part_frequency(uint32_t position, uint32_t part)
 
 static void reset_parameters(void)
 {
-    voice.field = 0;
-    voice.root = 4200;
-    voice.shape = 0;
-    voice.trig = 0;
-    voice.trig_mix = 0;
-    voice.motion = nrdlr_controls[1].initial;
-    voice.spread = nrdlr_controls[2].initial;
     voice.parts = 4;
     voice.position_phase = 0;
     voice.running = 0;
     voice.held = 0;
     for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)
         voice.encoder_values[role] = nrdlr_controls[role].initial;
+    apply_control_values();
 }
 
 static void nrldlr_panic(void)
@@ -325,16 +348,9 @@ static void drain_encoders(void)
             continue;
         voice.encoder_values[role] = fm_control_clamp(
             &nrdlr_controls[role], voice.encoder_values[role] + delta);
-        switch (role) {
-        case 0: voice.field = voice.encoder_values[role]; break;
-        case 1: voice.motion = voice.encoder_values[role]; break;
-        case 2: voice.spread = voice.encoder_values[role]; break;
-        case 3: voice.root = voice.encoder_values[role]; break;
-        case 4: voice.shape = voice.encoder_values[role]; break;
-        case 5: voice.trig = voice.encoder_values[role]; break;
-        default: voice.trig_mix = voice.encoder_values[role]; break;
-        }
     }
+    if (!voice.held)
+        apply_control_values();
 }
 
 static void update_lights(void)
