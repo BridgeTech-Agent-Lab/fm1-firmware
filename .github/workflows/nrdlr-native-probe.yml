@@ -121,6 +121,7 @@ jobs:
           test -x "$host_bin"
           "$host_bin" nrdlr/tests/basic.txt nrdlr/build/host
           test -s nrdlr/build/host/nrdlr-arc-reference.wav
+          test -s nrdlr/build/host/nrdlr-extreme-reference.wav
 
       - name: Verify NRDLR package and evidence
         working-directory: fm1-base
@@ -145,6 +146,9 @@ jobs:
           grep -Fq 'fm_led_compose' nrdlr/app.c
           grep -Fq 'NRDLR_PLAY_HOLD_FRAMES' nrdlr/app.c
           grep -Fq 'press PLAY' nrdlr/tests/basic.txt
+          grep -Fq 'expect field 7' nrdlr/tests/basic.txt
+          grep -Fq 'expect trig 3' nrdlr/tests/basic.txt
+          grep -Fq 'expect parts 8' nrdlr/tests/basic.txt
           grep -Fq 'keybed is deliberately not a pitch source' nrdlr/README.md
           sha256sum "$package_path"
           python3 - <<'PY'
@@ -164,6 +168,11 @@ jobs:
               frames = stream.readframes(stream.getnframes())
               assert stream.getnframes() > 0
               assert any(frames)
+          extreme_wav = Path("nrdlr/build/host/nrdlr-extreme-reference.wav")
+          with wave.open(str(extreme_wav), "rb") as stream:
+              extreme_frames = stream.readframes(stream.getnframes())
+              assert stream.getnframes() > 0
+              assert any(extreme_frames)
           evidence = Path("native-nrdlr-evidence.txt")
           evidence.write_text(
               f"fm1_base_revision {__import__('os').environ['FM1_BASE_REF']}\n"
@@ -174,6 +183,8 @@ jobs:
               f"manifest_name {manifest.get('name')}\n"
               f"host_wav_bytes {wav.stat().st_size}\n"
               f"host_pcm_bytes {len(frames)}\n"
+              f"host_extreme_wav_bytes {extreme_wav.stat().st_size}\n"
+              f"host_extreme_pcm_bytes {len(extreme_frames)}\n"
               "native_fm1_base_packaging true\n"
               "nrdlr_drone_application true\n"
               "nrdlr_moving_mathematical_field true\n"
@@ -181,6 +192,9 @@ jobs:
               "nrdlr_bounded_tangent true\n"
               "nrdlr_motion_exponential_mapping true\n"
               "nrdlr_parameter_smoothing true\n"
+              "nrdlr_field_matrix true\n"
+              "nrdlr_trig_matrix true\n"
+              "nrdlr_extreme_scene true\n"
               "nrdlr_arc_reference_scene true\n"
               "nrdlr_keybed_pitch_disconnected true\n"
               "nrdlr_led_wave_follows_field_position true\n"
