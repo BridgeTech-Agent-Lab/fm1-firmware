@@ -33,6 +33,7 @@ typedef struct {
     int32_t smooth_shape;
     int32_t smooth_motion;
     int32_t smooth_spread;
+    uint32_t elapsed_samples;
     uint8_t parts;
     uint8_t running;
     uint8_t held;
@@ -314,6 +315,7 @@ static void reset_parameters(void)
 {
     voice.parts = 4;
     voice.position_phase = 0;
+    voice.elapsed_samples = 0;
     voice.running = 0;
     voice.held = 0;
     for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)
@@ -409,6 +411,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
     drain_midi();
+    if (voice.running)
+        voice.elapsed_samples += n;
 
     for (uint32_t i = 0; i < n; ++i) {
         int32_t mixed = 0;
@@ -464,133 +468,133 @@ static void int_text(int32_t value, char *out)
     *out = 0;
 }
 
-static void motion_text(char *out)
-{
-    uint32_t speed = motion_hz_q16(voice.motion);
-    if (speed < 655360u) {
-        uint32_t centihz = (speed * 100u + 32768u) >> 16;
-        out[0] = '0';
-        out[1] = '.';
-        out[2] = (char)('0' + (centihz / 10u) % 10u);
-        out[3] = (char)('0' + centihz % 10u);
-        out[4] = 0;
-    } else {
-        int_text((int32_t)((speed + 32768u) >> 16), out);
-    }
-}
-
-static void copy_text(char *out, const char *text)
+static void append_text(char **out, const char *text)
 {
     while (*text)
-        *out++ = *text++;
-    *out = 0;
+        *(*out)++ = *text++;
+    **out = 0;
 }
 
-static void display_control_text(uint32_t role, char *out)
+static void append_int(char **out, int32_t value)
 {
-    switch (role) {
-    case 0:
-        copy_text(out, field_names[voice.field]);
-        break;
-    case 1:
-        copy_text(out, trig_names[voice.trig]);
-        break;
-    case 2:
-        int_text((voice.encoder_values[role] * 100) / 64, out);
-        break;
-    case 3:
-    case 6:
-        int_text((voice.encoder_values[role] * 100) / 127, out);
-        break;
-    case 4:
-        motion_text(out);
-        break;
-    case 5:
-        int_text(voice.root, out);
-        break;
-    default:
-        int_text(voice.encoder_values[role], out);
-        break;
+    char number[16];
+    int_text(value, number);
+    append_text(out, number);
+}
+
+static void draw_nr_segment(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+                            int color)
+{
+    int32_t dx = x1 - x0;
+    int32_t dy = y1 - y0;
+    int32_t steps = dx < 0 ? -dx : dx;
+    int32_t vertical = dy < 0 ? -dy : dy;
+    if (vertical > steps)
+        steps = vertical;
+    if (!steps)
+        steps = 1;
+    for (int32_t step = 0; step <= steps; ++step) {
+        int32_t x = x0 + (dx * step) / steps;
+        int32_t y = y0 + (dy * step) / steps;
+        cv_rect(x, y, 1, 1, color);
     }
+}
+
+static int32_t nr_graph_surface(int32_t x, int32_t y, uint32_t part)
+{
+    int32_t q = (x + y) / 2;
+    int32_t position = (q + 65536) / 2;
+    int32_t ratio;
+    int32_t shape_bend;
+    int32_t field_height;
+    int32_t ripple;
+    uint32_t phase;
+
+    if (position < 0)
+        position = 0;
+    if (position > 65535)
+        position = 65535;
+    ratio = field_ratio((uint32_t)position, (uint32_t)voice.field, part);
+    shape_bend = 65536 + qmul(20972, qmul(voice.shape,
+        (int32_t)(position * 2) - 65536));
+    field_height = qmul(qmul(ratio, shape_bend) - 65536, 28672);
+    phase = (uint32_t)(x * 3 + y * 5) + (voice.elapsed_samples * 911u);
+    ripple = waveform_q15(phase, part_mode(part));
+    return field_height + qmul(ripple, 11000);
+}
+
+static int32_t nr_project_x(int32_t x, int32_t y)
+{
+    return 120 + ((x - y) * 42) / 65536;
+}
+
+static int32_t nr_project_y(int32_t x, int32_t y, int32_t z)
+{
+    return 142 + ((x + y) * 19) / 65536 - (z * 52) / 32768;
 }
 
 static void draw_nr_field_graph(void)
 {
-    const int32_t left = 12;
-    const int32_t top = 42;
-    const int32_t width = 216;
-    const int32_t height = 92;
-    const int32_t baseline = 99;
-    uint32_t marker_position = (uint32_t)(voice.position_phase >> 16);
-    int32_t marker_x = left + (int32_t)((marker_position * (uint32_t)(width - 1)) >> 16);
+    const int32_t one = 65536;
 
-    cv_rect(left, top, width, 1, C_DIM);
-    cv_rect(left, top + height, width, 1, C_DIM);
-    cv_rect(left, top, 1, height + 1, C_DIM);
-    cv_rect(left + width - 1, top, 1, height + 1, C_DIM);
-    cv_rect(left, baseline, width, 1, C_DIM);
-    for (int32_t tick = 1; tick < 4; ++tick) {
-        int32_t x = left + tick * width / 4;
-        cv_rect(x, top + 1, 1, height - 1, C_DIM);
+    /* Projected XY plane and axes, matching the browser diagnostic. */
+    for (int32_t tick = -4; tick <= 4; ++tick) {
+        int32_t q = tick * one / 4;
+        draw_nr_segment(nr_project_x(-one, q), nr_project_y(-one, q, 0),
+                        nr_project_x(one, q), nr_project_y(one, q, 0), C_DIM);
+        draw_nr_segment(nr_project_x(q, -one), nr_project_y(q, -one, 0),
+                        nr_project_x(q, one), nr_project_y(q, one, 0), C_DIM);
     }
+    draw_nr_segment(nr_project_x(-one, 0), nr_project_y(-one, 0, 0),
+                    nr_project_x(one, 0), nr_project_y(one, 0, 0), C_GRAY);
+    draw_nr_segment(nr_project_x(0, -one), nr_project_y(0, -one, 0),
+                    nr_project_x(0, one), nr_project_y(0, one, 0), C_GRAY);
+    draw_nr_segment(120, 142, 120, 142 - 2 * 52, C_HI);
 
-    cv_rect(marker_x, top + 2, 1, height - 3, C_GRAY);
-    for (uint32_t part = 0; part < voice.parts; ++part) {
+    for (uint32_t row = 0; row <= 8u; ++row) {
+        int32_t y = (int32_t)row * one / 4 - one;
+        int32_t previous_x = 0;
         int32_t previous_y = 0;
-        for (uint32_t sample = 0; sample <= 48u; ++sample) {
-            uint32_t position = (sample * 65535u) / 48u;
-            int32_t ratio = field_ratio(position, (uint32_t)voice.field, part);
-            int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
-                (int32_t)(position * 2u) - 65536));
-            int32_t bend_ratio = qmul(ratio, shape_bend);
-            int32_t x = left + (int32_t)(sample * (uint32_t)(width - 1) / 48u);
-            int32_t y = baseline - (bend_ratio - 65536) / 720;
-
-            if (y < top + 3)
-                y = top + 3;
-            if (y > top + height - 3)
-                y = top + height - 3;
-            if (sample && previous_y != y) {
-                int32_t start = previous_y < y ? previous_y : y;
-                int32_t span = previous_y < y ? y - previous_y + 1 : previous_y - y + 1;
-                cv_rect(x, start, 2, span, part ? C_GRAY : C_HI);
-            } else {
-                cv_rect(x, y, 2, 2, part ? C_GRAY : C_HI);
-            }
-            previous_y = y;
+        for (uint32_t column = 0; column <= 32u; ++column) {
+            int32_t x = (int32_t)column * one / 16 - one;
+            int32_t z = nr_graph_surface(x, y, row % voice.parts);
+            int32_t screen_x = nr_project_x(x, y);
+            int32_t screen_y = nr_project_y(x, y, z);
+            if (column)
+                draw_nr_segment(previous_x, previous_y, screen_x, screen_y,
+                                row & 1u ? C_HI : C_GRAY);
+            previous_x = screen_x;
+            previous_y = screen_y;
+        }
+    }
+    for (uint32_t column = 0; column <= 8u; ++column) {
+        int32_t x = (int32_t)column * one / 4 - one;
+        int32_t previous_x = 0;
+        int32_t previous_y = 0;
+        for (uint32_t row = 0; row <= 32u; ++row) {
+            int32_t y = (int32_t)row * one / 16 - one;
+            int32_t z = nr_graph_surface(x, y, column % voice.parts);
+            int32_t screen_x = nr_project_x(x, y);
+            int32_t screen_y = nr_project_y(x, y, z);
+            if (row)
+                draw_nr_segment(previous_x, previous_y, screen_x, screen_y,
+                                column & 1u ? C_GRAY : C_HI);
+            previous_x = screen_x;
+            previous_y = screen_y;
         }
     }
 
-    {
-        uint32_t position = marker_position;
-        int32_t ratio = field_ratio(position, (uint32_t)voice.field, 0u);
-        int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
-            (int32_t)(position * 2u) - 65536));
-        int32_t y = baseline - (qmul(ratio, shape_bend) - 65536) / 720;
-        if (y < top + 4)
-            y = top + 4;
-        if (y > top + height - 4)
-            y = top + height - 4;
-        cv_rect(marker_x - 2, y - 2, 5, 5, C_WHITE);
-    }
-}
-
-static void draw_nr_control_card(int32_t x, int32_t y, int32_t width,
-                                 const char *label, const char *value)
-{
-    cv_rect(x, y, width, 39, C_DIM);
-    cv_rect(x + 1, y + 1, width - 2, 37, C_BLACK);
-    cv_text(x + 4, y + 4, &FONT_T, label, C_GRAY);
-    cv_text(x + 4, y + 18, &FONT_XS, value, C_HI);
+    cv_text(224, 137, &FONT_XS, "X", C_GRAY);
+    cv_text(13, 137, &FONT_XS, "Y", C_GRAY);
+    cv_text(126, 70, &FONT_XS, "Z", C_HI);
 }
 
 static void draw_ui(void)
 {
     char value[16];
+    char line[48];
+    char *cursor;
     uint32_t signature = 2166136261u;
-    static const char *const names[NRDLR_CONTROL_COUNT] = {
-        "FIELD", "TRIG", "SHAPE", "SPREAD", "MOTION", "ROOT", "VAR"
-    };
 
     signature = fm_display_signature_mix(signature,
                                          (uint32_t)(voice.position_phase >> 22));
@@ -603,39 +607,40 @@ static void draw_ui(void)
         return;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_rect(4, 4, 232, 232, C_DIM);
-    cv_rect(6, 6, 228, 228, C_BLACK);
-    cv_text(12, 12, &FONT_B, "NRDLR", C_HI);
-    cv_text(66, 13, &FONT_XS, field_names[voice.field], C_GRAY);
-    cv_text(164, 13, &FONT_XS, voice.running ? "LIVE" : "STOP",
-            voice.running ? C_HI : C_GRAY);
-    cv_text(204, 13, &FONT_XS, voice.held ? "HOLD" : "FOLLOW", C_GRAY);
-    cv_text(12, 28, &FONT_T, "FIELD", C_GRAY);
-    cv_text(44, 28, &FONT_T, field_names[voice.field], C_WHITE);
-    cv_text(114, 28, &FONT_T, "PARTS", C_GRAY);
-    int_text(voice.parts, value);
-    cv_text(148, 28, &FONT_T, value, C_HI);
-    cv_text(178, 28, &FONT_T, voice.held ? "PARAM HOLD" : "PARAM FOLLOW", C_GRAY);
+    cv_rect(9, 8, 222, 224, C_DIM);
+    cv_rect(11, 10, 218, 220, C_BLACK);
+
+    cursor = line;
+    append_text(&cursor, field_names[voice.field]);
+    append_text(&cursor, " . ");
+    append_int(&cursor, voice.root);
+    append_text(&cursor, "HZ . ");
+    append_int(&cursor, voice.parts);
+    append_text(&cursor, "P");
+    cv_text(28, 28, &FONT_B, line, C_HI);
+    {
+        uint32_t tenths = (voice.elapsed_samples /
+                           (NRDLR_SAMPLE_RATE / 10u)) % 1000u;
+        int_text((int32_t)(tenths / 10u), value);
+        cursor = value;
+        while (*cursor)
+            ++cursor;
+        *cursor++ = '.';
+        *cursor++ = (char)('0' + tenths % 10u);
+        *cursor++ = 'S';
+        *cursor = 0;
+    }
+    cv_text(194, 28, &FONT_B, value, C_GRAY);
+
+    cursor = line;
+    append_text(&cursor, ". ");
+    append_text(&cursor, trig_names[voice.trig]);
+    append_text(&cursor, " ");
+    append_int(&cursor, (voice.encoder_values[6] * 100) / 127);
+    append_text(&cursor, "%");
+    cv_text(28, 43, &FONT_B, line, C_HI);
 
     draw_nr_field_graph();
-
-    for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role) {
-        int32_t x;
-        int32_t y;
-        int32_t width;
-
-        display_control_text(role, value);
-        if (role < 4u) {
-            x = 10 + (int32_t)role * 55;
-            y = 146;
-            width = 51;
-        } else {
-            x = 10 + (int32_t)(role - 4u) * 73;
-            y = 190;
-            width = 69;
-        }
-        draw_nr_control_card(x, y, width, names[role], value);
-    }
     cv_blit(0, 0);
 }
 
