@@ -80,9 +80,14 @@ jobs:
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
           grep -Fq '6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f' web/boaro-installer.js
           grep -Fq 'FM-1_1200' web/boaro-installer.js
-          grep -Fq '0x856014' install.html
-          grep -Fq '0xB36014' install.html
           grep -Fq 'boaro-v1.0.2/boaro-usb.fwsc' install.html
+          grep -Fq 'Give your FM-1 a new voice.' install.html
+          grep -Fq 'Check FM-1 connection' install.html
+          grep -Fq 'Install BoarO' install.html
+          ! grep -Fq 'M-Flasher' install.html
+          ! grep -Fq 'full-flash' install.html
+          ! grep -Fq 'm-bootloader' install.html
+          ! grep -Fq 'flash ID' install.html
           ! grep -Fq 'installBoot' web/boaro-installer.js
           ! grep -Fq 'EXPECTED_FLASH_ID' web/boaro-installer.js
           ! grep -Fq 'boaro-backup-confirm' web/boaro-installer.js
