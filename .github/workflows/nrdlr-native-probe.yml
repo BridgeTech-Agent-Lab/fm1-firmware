@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "products/nrdlr-fm1/**"
+      - "docs/ui/nrdlr/**"
+      - "tools/generate_nrdlr_splash_assets.py"
       - "framework/**"
       - "docs/fm1-native-foundation.md"
       - ".github/workflows/nrdlr-native-probe.yml"
@@ -53,6 +55,12 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
+      - name: Regenerate NRDLR splash asset
+        run: |
+          set -euo pipefail
+          fm1-base/.venv/bin/python project/tools/generate_nrdlr_splash_assets.py
+          git -C project diff --exit-code -- products/nrdlr-fm1/ui/nrdlr_splash_assets.h
+
       - name: Test shared Foundation helpers
         run: |
           set -euo pipefail
@@ -77,6 +85,8 @@ jobs:
           cp project/products/nrdlr-fm1/README.md fm1-base/nrdlr/README.md
           cp project/products/nrdlr-fm1/basic.txt fm1-base/nrdlr/tests/basic.txt
           mkdir -p fm1-base/nrdlr/framework
+          mkdir -p fm1-base/nrdlr/ui
+          cp project/products/nrdlr-fm1/ui/nrdlr_splash_assets.h fm1-base/nrdlr/ui/nrdlr_splash_assets.h
           cp project/framework/control.h fm1-base/nrdlr/framework/control.h
           cp project/framework/display.h fm1-base/nrdlr/framework/display.h
           cp project/framework/encoder.h fm1-base/nrdlr/framework/encoder.h
@@ -157,6 +167,12 @@ jobs:
           grep -Fq '{4, "K2", "motion"' nrdlr/app.c
           grep -Fq '{5, "K3", "root"' nrdlr/app.c
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, NRDLR_BACKGROUND_COLOR)' nrdlr/app.c
+          grep -Fq '#include "ui/nrdlr_splash_assets.h"' nrdlr/app.c
+          grep -Fq 'draw_nrdlr_splash' nrdlr/app.c
+          grep -Fq 'void app_splash(void)' nrdlr/app.c
+          grep -Fq 'fm1_delay_ms(3000u)' nrdlr/app.c
+          grep -Fq '#define APP_SPLASH' nrdlr/app.h
+          grep -Fq 'nrdlr_splash_data_size' nrdlr/ui/nrdlr_splash_assets.h
           grep -Fq 'fm_encoder_accelerated_delta' nrdlr/app.c
           grep -Fq 'fm_gesture_update' nrdlr/app.c
           grep -Fq 'plat_lights(bright_buttons, midi_keys' nrdlr/app.c
@@ -231,6 +247,8 @@ jobs:
               "nrdlr_start_stop_hold_reset_controls true\n"
               "nrdlr_play_hold_panic true\n"
               "nrdlr_play_led_idle_green_running_red true\n"
+              "nrdlr_splash_screen true\n"
+              "nrdlr_splash_three_seconds true\n"
               "foundation_services_reused true\n"
               "hardware_flash_authorized false\n"
           )

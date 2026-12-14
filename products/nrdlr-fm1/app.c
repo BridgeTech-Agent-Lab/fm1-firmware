@@ -8,6 +8,7 @@
 #include "framework/gesture.h"
 #include "framework/led.h"
 #include "framework/midi.h"
+#include "ui/nrdlr_splash_assets.h"
 
 enum {
     NRDLR_SAMPLE_RATE = 44100u,
@@ -574,6 +575,83 @@ static void draw_nr_segment(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
         int32_t y = y0 + (dy * step) / steps;
         cv_rect(x, y, 1, 1, color);
     }
+}
+
+static void draw_nrdlr_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0;
+    while (x < nrdlr_splash_width) {
+        uint32_t color_index = (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+        while (x < nrdlr_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                nrdlr_splash_colors[color_index]);
+    }
+}
+
+static void draw_nrdlr_splash(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[120];
+    uint32_t input = 0;
+    uint32_t output = 0;
+    uint32_t window_position = 0;
+    uint32_t row_bytes = 0;
+    uint8_t control = 0;
+    uint8_t control_bits = 0;
+
+    cv_begin(nrdlr_splash_width, nrdlr_splash_height,
+             nrdlr_splash_colors[0]);
+    while (output < nrdlr_splash_width * nrdlr_splash_height
+           && input < nrdlr_splash_data_size) {
+        if (!control_bits) {
+            control = nrdlr_splash_data[input++];
+            control_bits = 8;
+        }
+        if (control & 1u) {
+            uint8_t value = nrdlr_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == 120u) {
+                draw_nrdlr_splash_row(row, (output / 120u) - 1u);
+                row_bytes = 0;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)nrdlr_splash_data[input] << 4)
+                | ((uint32_t)nrdlr_splash_data[input + 1u] >> 4);
+            uint32_t length = (nrdlr_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0; i < length
+                         && output < nrdlr_splash_width * nrdlr_splash_height;
+                 ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == 120u) {
+                    draw_nrdlr_splash_row(row, (output / 120u) - 1u);
+                    row_bytes = 0;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_blit(0, 0);
+}
+
+void app_splash(void)
+{
+    draw_nrdlr_splash();
+#ifndef PLAT_HOST
+    fm1_delay_ms(3000u);
+#endif
 }
 
 static void visual_coefficients(int32_t *a, int32_t *b, int32_t *c,
