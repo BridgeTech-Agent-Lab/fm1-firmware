@@ -74,6 +74,7 @@ jobs:
           cp -a fm1-base/template fm1-base/nrdlr
           cp project/products/nrdlr-fm1/app.c fm1-base/nrdlr/app.c
           cp project/products/nrdlr-fm1/app.h fm1-base/nrdlr/app.h
+          cp project/products/nrdlr-fm1/README.md fm1-base/nrdlr/README.md
           cp project/products/nrdlr-fm1/basic.txt fm1-base/nrdlr/tests/basic.txt
           mkdir -p fm1-base/nrdlr/framework
           cp project/framework/control.h fm1-base/nrdlr/framework/control.h
