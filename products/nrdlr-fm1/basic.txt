@@ -16,7 +16,7 @@ wait 50
 expect note -1
 
 # PLAY starts the drone and the LED wave follows its moving field position.
-press PLAY
+tap PLAY
 wait 150
 expect running 1
 expect audio_active 1
@@ -45,12 +45,12 @@ expect spread > 0
 expect parts 5
 
 # Hold freezes parameter application, then HOME restores the defaults.
-press SAVE
+tap SAVE
 turn K1 4
 wait 100
 expect held 1
-press SAVE
-press HOME
+tap SAVE
+tap HOME
 wait 100
 expect held 0
 expect field 0
@@ -58,7 +58,7 @@ expect root 4200
 expect parts 4
 
 # Long PLAY is the shared panic gesture and must silence the drone.
-press PLAY
+tap PLAY
 wait 100
 press PLAY
 wait 1600
