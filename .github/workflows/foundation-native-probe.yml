@@ -1,6 +1,14 @@
 name: foundation-native-probe
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "foundation/**"
+      - "framework/**"
+      - "docs/fm1-native-foundation.md"
+      - ".github/workflows/foundation-native-probe.yml"
   workflow_dispatch:
 
 permissions:
