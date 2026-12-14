@@ -323,7 +323,7 @@ static void draw_ui(void)
     if (!fm_display_should_redraw(&voice.display, signature))
         return;
 
-    cv_begin(FM_DISPLAY_WIDTH, 135, C_BLACK);
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_text(8, 8, &FONT_B, "FM1 FOUNDATION", C_HI);
 
     cv_text(8, 30, &FONT_XS, "NOTE", C_GRAY);
