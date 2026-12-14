@@ -263,9 +263,25 @@ static void foundation_int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static void foundation_note_name(int32_t note, char *out)
+{
+    static const char *const pitch_name[12] = {
+        "C", "C#", "D", "D#", "E", "F",
+        "F#", "G", "G#", "A", "A#", "B"
+    };
+    const char *name = pitch_name[note % 12];
+    int octave = note / 12;
+
+    while (*name)
+        *out++ = *name++;
+    *out++ = (char)('0' + octave);
+    *out = 0;
+}
+
 static void draw_ui(void)
 {
     char value[16];
+    char note_name[4];
     int32_t note = voice.note;
     uint32_t master = plat_master() * 100u / 4096u;
     static const char *const encoder_name[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
@@ -277,6 +293,8 @@ static void draw_ui(void)
     if (note >= 0) {
         foundation_int_text(note, value);
         cv_text(48, 30, &FONT_B, value, C_HI);
+        foundation_note_name(note, note_name);
+        cv_text(78, 30, &FONT_B, note_name, C_HI);
     } else {
         cv_text(48, 30, &FONT_B, "--", C_DIM);
     }

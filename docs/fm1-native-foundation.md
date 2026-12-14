@@ -15,7 +15,8 @@ build on this layer rather than define it.
 This is a single monophonic band-limited saw oscillator with MIDI note handling, onboard
 FM-1 key sensing, a bounded envelope, and simple held-note fallback. The
 current visible-probe increment adds a small native display showing the
-foundation name, current note, MASTER level, and input readiness. It is a
+foundation name, current MIDI note number and pitch name, MASTER level, and
+input readiness. It is a
 reusable foundation probe, not a finished product implementation. The
 controller layer captures all seven encoder roles as reusable detent state and
 shows their labels and values on the display; product-specific mappings and
