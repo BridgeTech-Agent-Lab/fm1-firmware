@@ -55,6 +55,15 @@ static const FmControlDescriptor nrdlr_controls[NRDLR_CONTROL_COUNT] = {
     {6, "K4", "variation", 0, 127, 0, FM_CONTROL_EDITABLE},
 };
 
+static const char *const field_names[8] = {
+    "ARC", "DESCENT", "ASCENT", "FOLD",
+    "DRIFT", "ORBIT", "CASCADE", "CLOUD",
+};
+
+static const char *const trig_names[4] = {
+    "SINE", "COS", "TAN", "MIX",
+};
+
 static const uint32_t motion_table_q16[17] = {
     3277u, 7107u, 15416u, 33438u, 72528u, 157313u,
     341216u, 740103u, 1605298u, 3481920u, 7552347u,
@@ -470,9 +479,22 @@ static void motion_text(char *out)
     }
 }
 
+static void copy_text(char *out, const char *text)
+{
+    while (*text)
+        *out++ = *text++;
+    *out = 0;
+}
+
 static void display_control_text(uint32_t role, char *out)
 {
     switch (role) {
+    case 0:
+        copy_text(out, field_names[voice.field]);
+        break;
+    case 1:
+        copy_text(out, trig_names[voice.trig]);
+        break;
     case 2:
         int_text((voice.encoder_values[role] * 100) / 64, out);
         break;
@@ -490,6 +512,76 @@ static void display_control_text(uint32_t role, char *out)
         int_text(voice.encoder_values[role], out);
         break;
     }
+}
+
+static void draw_nr_field_graph(void)
+{
+    const int32_t left = 12;
+    const int32_t top = 42;
+    const int32_t width = 216;
+    const int32_t height = 92;
+    const int32_t baseline = 99;
+    uint32_t marker_position = (uint32_t)(voice.position_phase >> 16);
+    int32_t marker_x = left + (int32_t)((marker_position * (uint32_t)(width - 1)) >> 16);
+
+    cv_rect(left, top, width, 1, C_DIM);
+    cv_rect(left, top + height, width, 1, C_DIM);
+    cv_rect(left, top, 1, height + 1, C_DIM);
+    cv_rect(left + width - 1, top, 1, height + 1, C_DIM);
+    cv_rect(left, baseline, width, 1, C_DIM);
+    for (int32_t tick = 1; tick < 4; ++tick) {
+        int32_t x = left + tick * width / 4;
+        cv_rect(x, top + 1, 1, height - 1, C_DIM);
+    }
+
+    cv_rect(marker_x, top + 2, 1, height - 3, C_GRAY);
+    for (uint32_t part = 0; part < voice.parts; ++part) {
+        int32_t previous_y = 0;
+        for (uint32_t sample = 0; sample <= 48u; ++sample) {
+            uint32_t position = (sample * 65535u) / 48u;
+            int32_t ratio = field_ratio(position, (uint32_t)voice.field, part);
+            int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
+                (int32_t)(position * 2u) - 65536));
+            int32_t bend_ratio = qmul(ratio, shape_bend);
+            int32_t x = left + (int32_t)(sample * (uint32_t)(width - 1) / 48u);
+            int32_t y = baseline - (bend_ratio - 65536) / 720;
+
+            if (y < top + 3)
+                y = top + 3;
+            if (y > top + height - 3)
+                y = top + height - 3;
+            if (sample && previous_y != y) {
+                int32_t start = previous_y < y ? previous_y : y;
+                int32_t span = previous_y < y ? y - previous_y + 1 : previous_y - y + 1;
+                cv_rect(x, start, 2, span, part ? C_GRAY : C_HI);
+            } else {
+                cv_rect(x, y, 2, 2, part ? C_GRAY : C_HI);
+            }
+            previous_y = y;
+        }
+    }
+
+    {
+        uint32_t position = marker_position;
+        int32_t ratio = field_ratio(position, (uint32_t)voice.field, 0u);
+        int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
+            (int32_t)(position * 2u) - 65536));
+        int32_t y = baseline - (qmul(ratio, shape_bend) - 65536) / 720;
+        if (y < top + 4)
+            y = top + 4;
+        if (y > top + height - 4)
+            y = top + height - 4;
+        cv_rect(marker_x - 2, y - 2, 5, 5, C_WHITE);
+    }
+}
+
+static void draw_nr_control_card(int32_t x, int32_t y, int32_t width,
+                                 const char *label, const char *value)
+{
+    cv_rect(x, y, width, 39, C_DIM);
+    cv_rect(x + 1, y + 1, width - 2, 37, C_BLACK);
+    cv_text(x + 4, y + 4, &FONT_T, label, C_GRAY);
+    cv_text(x + 4, y + 18, &FONT_XS, value, C_HI);
 }
 
 static void draw_ui(void)
@@ -510,23 +602,40 @@ static void draw_ui(void)
     if (!fm_display_should_redraw(&voice.display, signature))
         return;
 
-    cv_begin(FM_DISPLAY_WIDTH, 135, C_BLACK);
-    cv_text(8, 8, &FONT_B, "NRDLR / THE NERDLER", C_HI);
-    cv_text(8, 29, &FONT_XS, voice.running ? "DRONE LIVE" : "DRONE STOP", 
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_rect(4, 4, 232, 232, C_DIM);
+    cv_rect(6, 6, 228, 228, C_BLACK);
+    cv_text(12, 12, &FONT_B, "NRDLR", C_HI);
+    cv_text(66, 13, &FONT_XS, field_names[voice.field], C_GRAY);
+    cv_text(164, 13, &FONT_XS, voice.running ? "LIVE" : "STOP",
             voice.running ? C_HI : C_GRAY);
-    cv_text(150, 29, &FONT_XS, voice.held ? "HOLD" : "FOLLOW", C_GRAY);
+    cv_text(204, 13, &FONT_XS, voice.held ? "HOLD" : "FOLLOW", C_GRAY);
+    cv_text(12, 28, &FONT_T, "FIELD", C_GRAY);
+    cv_text(44, 28, &FONT_T, field_names[voice.field], C_WHITE);
+    cv_text(114, 28, &FONT_T, "PARTS", C_GRAY);
+    int_text(voice.parts, value);
+    cv_text(148, 28, &FONT_T, value, C_HI);
+    cv_text(178, 28, &FONT_T, voice.held ? "PARAM HOLD" : "PARAM FOLLOW", C_GRAY);
+
+    draw_nr_field_graph();
 
     for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role) {
-        uint32_t column = role < 4u ? role : role - 4u;
-        int32_t x = role < 4u ? 8 + (int32_t)column * 58 : 8 + (int32_t)column * 75;
-        int32_t y = role < 4u ? 52 : 84;
-        cv_text(x, y, &FONT_XS, names[role], C_GRAY);
+        int32_t x;
+        int32_t y;
+        int32_t width;
+
         display_control_text(role, value);
-        cv_text(x, y + 12, &FONT_XS, value, C_HI);
+        if (role < 4u) {
+            x = 10 + (int32_t)role * 55;
+            y = 146;
+            width = 51;
+        } else {
+            x = 10 + (int32_t)(role - 4u) * 73;
+            y = 190;
+            width = 69;
+        }
+        draw_nr_control_card(x, y, width, names[role], value);
     }
-    cv_text(190, 84, &FONT_XS, "PARTS", C_GRAY);
-    int_text(voice.parts, value);
-    cv_text(190, 96, &FONT_XS, value, C_HI);
     cv_blit(0, 0);
 }
 
