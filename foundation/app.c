@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "framework/control.h"
+#include "framework/encoder.h"
 #include "framework/midi.h"
 #include "touch.h"
 
@@ -21,6 +22,7 @@ typedef struct {
     uint32_t play_hold_frames;
     uint8_t play_hold_triggered;
     int32_t encoders[NE];
+    FmEncoderAcceleration encoder_acceleration[NE];
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -208,8 +210,10 @@ static void drain_encoders(void)
 {
     for (uint32_t role = 0; role < NE; ++role) {
         const FmControlDescriptor *control = &foundation_controls[role];
+        int32_t delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[role], plat_enc((int)role));
         voice.encoders[role] = fm_control_clamp(
-            control, voice.encoders[role] + plat_enc((int)role));
+            control, voice.encoders[role] + delta);
     }
 }
 

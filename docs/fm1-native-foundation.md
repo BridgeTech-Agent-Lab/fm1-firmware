@@ -28,7 +28,11 @@ user-facing panic gesture. The Foundation Probe also provides a long-press
 PLAY/STOP panic gesture as a deliberately product-local interface example.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
-assigning BoarO-specific meanings to those controls.
+assigning BoarO-specific meanings to those controls. The shared encoder
+service preserves fine single-detent movement, accelerates sustained turns,
+and resets on reversal or idle. The control service also provides normalized
+soft takeover for future products with absolute knobs; this probe uses the
+relative encoder path because it has no absolute knobs.
 
 ## Gate
 
