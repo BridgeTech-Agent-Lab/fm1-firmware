@@ -1,0 +1,479 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#include "app.h"
+
+#include <stddef.h>
+#include "framework/control.h"
+#include "framework/display.h"
+#include "framework/encoder.h"
+#include "framework/gesture.h"
+#include "framework/led.h"
+#include "framework/midi.h"
+
+enum {
+    NRDLR_SAMPLE_RATE = 44100u,
+    NRDLR_PART_LIMIT = 8u,
+    NRDLR_PLAY_HOLD_FRAMES = 90u,
+    NRDLR_CONTROL_COUNT = 7u,
+};
+
+typedef struct {
+    uint32_t phase[NRDLR_PART_LIMIT];
+    /* One full traversal is 2^32 units. The fractional accumulator keeps
+     * the 0.05 Hz end of the clock range moving at audio sample resolution. */
+    uint64_t position_phase;
+    uint32_t phase_increment[NRDLR_PART_LIMIT];
+    int32_t field;
+    int32_t root;
+    int32_t shape;
+    int32_t trig;
+    int32_t trig_mix;
+    int32_t motion;
+    int32_t spread;
+    uint8_t parts;
+    uint8_t running;
+    uint8_t held;
+    FmGestureRouter gestures;
+    FmEncoderAcceleration acceleration[NRDLR_CONTROL_COUNT];
+    int32_t encoder_values[NRDLR_CONTROL_COUNT];
+    FmDisplayState display;
+    FmLedFrame leds;
+} NrdlrVoice;
+
+static NrdlrVoice voice;
+
+static const FmControlDescriptor nrdlr_controls[NRDLR_CONTROL_COUNT] = {
+    {0, "SELECT", "field", 0, 7, 0, FM_CONTROL_EDITABLE},
+    {1, "ALGO", "motion", 0, 65536, 36045, FM_CONTROL_EDITABLE},
+    {2, "PRESET", "spread", 0, 65536, 22938, FM_CONTROL_EDITABLE},
+    {3, "K1", "root", 80, 8000, 4200, FM_CONTROL_EDITABLE},
+    {4, "K2", "shape", -65536, 65536, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {5, "K3", "trig", 0, 3, 0, FM_CONTROL_EDITABLE},
+    {6, "K4", "variation", 0, 65536, 0, FM_CONTROL_EDITABLE},
+};
+
+static const uint32_t motion_table_q16[17] = {
+    3277u, 7107u, 15416u, 33438u, 72528u, 157313u,
+    341216u, 740103u, 1605298u, 3481920u, 7552347u,
+    16381179u, 35531077u, 77067553u, 167160927u,
+    362575099u, 786432000u,
+};
+
+static int32_t qmul(int32_t a, int32_t b)
+{
+    return (int32_t)(((int64_t)a * b) >> 16);
+}
+
+static int32_t lerp_q16(int32_t a, int32_t b, uint32_t amount)
+{
+    return a + qmul(b - a, (int32_t)amount);
+}
+
+/* A compact parabolic sine approximation. The phase is one full turn in
+ * Q0.32; the result is Q1.15. It is deliberately cheap enough for eight
+ * moving drone parts on the native target. */
+static int32_t sine_q15(uint32_t phase)
+{
+    int32_t x = (int32_t)(phase >> 16);
+    int32_t distance;
+    int64_t value;
+
+    if (x >= 32768)
+        x -= 65536;
+    distance = x < 0 ? -x : x;
+    value = (int64_t)4 * x * (32768 - distance);
+    value /= 32768;
+    if (value > 32767)
+        value = 32767;
+    if (value < -32768)
+        value = -32768;
+    return (int32_t)value;
+}
+
+static int32_t cosine_q15(uint32_t phase)
+{
+    return sine_q15(phase + 0x40000000u);
+}
+
+/* Bounded tan(t) with a smooth tanh-like limiter. This keeps the reference's
+ * aggressive tangent character without allowing a pole to explode the mix. */
+static int32_t bounded_tangent_q15(uint32_t phase)
+{
+    int32_t sine = sine_q15(phase);
+    int32_t cosine = cosine_q15(phase);
+    int64_t x;
+    int64_t x2;
+    int64_t numerator;
+    int64_t denominator;
+
+    if (cosine > -256 && cosine < 256)
+        cosine = cosine < 0 ? -256 : 256;
+    x = ((int64_t)sine * 7209) / cosine;
+    if (x > 131072)
+        x = 131072;
+    if (x < -131072)
+        x = -131072;
+    x2 = (x * x) >> 15;
+    numerator = x * (27 * 32768 + x2);
+    denominator = 27 * 32768 + 9 * x2;
+    return denominator ? (int32_t)(numerator / denominator) : 0;
+}
+
+static int32_t field_sine(uint32_t position, uint32_t turn_offset)
+{
+    return sine_q15((position << 16) + turn_offset);
+}
+
+static int32_t field_ratio(uint32_t position, uint32_t field, uint32_t part)
+{
+    const int32_t one = 65536;
+    int32_t u = (int32_t)position;
+    int32_t u2 = qmul(u, u);
+    int32_t ratio;
+    int32_t wave;
+    uint32_t offset = (uint32_t)((uint64_t)part * 343597383u);
+
+    switch (field) {
+    case 0:
+        ratio = 51118 + qmul(72090, u) - qmul(72090, u2);
+        break;
+    case 1:
+        ratio = 88474 - qmul(49152, u);
+        break;
+    case 2:
+        ratio = 36045 + qmul(55706, u);
+        break;
+    case 3:
+        ratio = 40632 + qmul(95027, qmul(u, one - u));
+        break;
+    case 4:
+        wave = field_sine(position, offset);
+        ratio = one + qmul(14418, wave);
+        break;
+    case 5:
+        wave = field_sine(position, offset);
+        ratio = one + qmul(14418, wave);
+        break;
+    case 6:
+        wave = field_sine(position * 2u, (uint32_t)(((uint64_t)part * 429496730u) / 10u));
+        ratio = 47186 + qmul(32768, u) + qmul(14418, wave);
+        break;
+    default:
+        wave = field_sine(position * 3u, (uint32_t)(((uint64_t)part * 558346280u) / 10u));
+        ratio = one + qmul(13107, wave);
+        ratio += qmul(5243, field_sine(position * 7u, part * 429496729u));
+        break;
+    }
+
+    return ratio;
+}
+
+static int32_t clock_warp(uint32_t position, uint32_t field)
+{
+    const int32_t one = 65536;
+    int32_t u = (int32_t)position;
+    int32_t wave;
+
+    switch (field) {
+    case 0: return 29491 + qmul(288358, qmul(u, one - u));
+    case 1: return 95027 - qmul(52429, u);
+    case 2: return 39322 + qmul(55706, u);
+    case 3:
+        wave = field_sine(position / 2u, 0u);
+        return 32768 + qmul(81920, wave);
+    case 4:
+        wave = field_sine(position, 0u);
+        return one + qmul(29491, wave);
+    case 5:
+        wave = field_sine(position * 2u, 0u);
+        return one + qmul(19661, wave);
+    case 6: return 36045 + qmul(72090, qmul(u, u));
+    default:
+        wave = field_sine(position * 3u, 0u);
+        return 52429 + qmul(14418, wave) + qmul(9830, field_sine(position * 7u, 0u));
+    }
+}
+
+static uint32_t motion_hz_q16(int32_t motion)
+{
+    uint32_t position = (uint32_t)fm_control_clamp(&nrdlr_controls[1], motion);
+    uint32_t index = position >> 12;
+    uint32_t fraction = (position & 4095u) << 4;
+
+    if (index >= 16u)
+        return motion_table_q16[16];
+    return (uint32_t)lerp_q16((int32_t)motion_table_q16[index],
+                              (int32_t)motion_table_q16[index + 1u], fraction);
+}
+
+static int32_t waveform_q15(uint32_t phase, uint32_t mode)
+{
+    if (mode == 0u)
+        return sine_q15(phase);
+    if (mode == 1u)
+        return cosine_q15(phase);
+    return bounded_tangent_q15(phase);
+}
+
+static uint32_t part_mode(uint32_t part)
+{
+    if (voice.trig == 3)
+        return part % 3u;
+    return ((uint32_t)voice.trig +
+            ((part + 1u) * (uint32_t)voice.trig_mix >> 16)) % 3u;
+}
+
+static uint32_t part_frequency(uint32_t position, uint32_t part)
+{
+    int32_t ratio = field_ratio(position, (uint32_t)voice.field, part);
+    int32_t shape_bend = 65536 + qmul(20972, qmul(voice.shape,
+                                                     (int32_t)(position * 2u) - 65536));
+    int32_t spread_ratio = 65536 + (int32_t)(((uint64_t)part *
+                                               (6554 + qmul(24904, voice.spread))));
+    int64_t frequency = voice.root;
+
+    ratio = qmul(ratio, shape_bend);
+    ratio = qmul(ratio, spread_ratio);
+    frequency = (frequency * ratio) >> 16;
+    if (frequency < 20)
+        frequency = 20;
+    if (frequency > 20000)
+        frequency = 20000;
+    return (uint32_t)frequency;
+}
+
+static void reset_parameters(void)
+{
+    voice.field = 0;
+    voice.root = 4200;
+    voice.shape = 0;
+    voice.trig = 0;
+    voice.trig_mix = 0;
+    voice.motion = nrdlr_controls[1].initial;
+    voice.spread = nrdlr_controls[2].initial;
+    voice.parts = 4;
+    voice.position_phase = 0;
+    voice.running = 0;
+    voice.held = 0;
+    for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)
+        voice.encoder_values[role] = nrdlr_controls[role].initial;
+}
+
+static void nrldlr_panic(void)
+{
+    voice.running = 0;
+    voice.position_phase = 0;
+    for (uint32_t part = 0; part < NRDLR_PART_LIMIT; ++part) {
+        voice.phase[part] = 0;
+        voice.phase_increment[part] = 0;
+    }
+}
+
+static void drain_midi(void)
+{
+    uint32_t packet;
+    int port;
+    while (plat_midi_in(&packet, &port)) {
+        FmMidiMessage message;
+        (void)port;
+        if (fm_midi_decode_packet(packet, &message) && fm_midi_is_panic(&message))
+            nrldlr_panic();
+    }
+}
+
+static void drain_buttons(void)
+{
+    FmGestureEvents events = fm_gesture_update(
+        &voice.gestures, plat_buttons(), NRDLR_PLAY_HOLD_FRAMES);
+
+    if (events.long_press & (1u << B_PLAY))
+        nrldlr_panic();
+    if (events.short_press & (1u << B_PLAY))
+        voice.running = !voice.running;
+    if (events.short_press & (1u << B_SAVE))
+        voice.held = !voice.held;
+    if (events.short_press & (1u << B_HOME))
+        reset_parameters();
+    if (events.pressed & (1u << B_OCTDN) && voice.parts > 1u)
+        --voice.parts;
+    if (events.pressed & (1u << B_OCTUP) && voice.parts < NRDLR_PART_LIMIT)
+        ++voice.parts;
+}
+
+static void drain_encoders(void)
+{
+    for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role) {
+        int32_t delta = fm_encoder_accelerated_delta(
+            &voice.acceleration[role], plat_enc((int)role));
+        if (voice.held)
+            continue;
+        voice.encoder_values[role] = fm_control_clamp(
+            &nrdlr_controls[role], voice.encoder_values[role] + delta);
+        switch (role) {
+        case 0: voice.field = voice.encoder_values[role]; break;
+        case 1: voice.motion = voice.encoder_values[role]; break;
+        case 2: voice.spread = voice.encoder_values[role]; break;
+        case 3: voice.root = voice.encoder_values[role]; break;
+        case 4: voice.shape = voice.encoder_values[role]; break;
+        case 5: voice.trig = voice.encoder_values[role]; break;
+        default: voice.trig_mix = voice.encoder_values[role]; break;
+        }
+    }
+}
+
+static void update_lights(void)
+{
+    const uint32_t all_buttons = (1u << NB) - 1u;
+    const uint32_t all_keys = (1u << NKEYS) - 1u;
+    uint32_t wave_position = (uint32_t)(voice.position_phase >> 16);
+    uint32_t triangle = wave_position < 32768u
+        ? wave_position << 1 : (65535u - wave_position) << 1;
+    uint32_t key = ((uint64_t)triangle * NKEYS) >> 16;
+    uint32_t midi_keys = key < NKEYS ? 1u << key : 1u << (NKEYS - 1u);
+
+    fm_led_compose(&voice.leds, all_buttons, all_keys,
+                   voice.gestures.previous, 0u, midi_keys, 1);
+    plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
+                voice.leds.dim_buttons, voice.leds.dim_keys,
+                voice.leds.enabled);
+}
+
+void app_init(void)
+{
+    voice = (NrdlrVoice){0};
+    reset_parameters();
+}
+
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+    uint32_t motion = motion_hz_q16(voice.motion);
+    drain_midi();
+
+    for (uint32_t i = 0; i < n; ++i) {
+        int64_t mixed = 0;
+        uint32_t position = (uint32_t)(voice.position_phase >> 16);
+        uint32_t warp = (uint32_t)clock_warp(position,
+                                             (uint32_t)voice.field);
+        if (voice.running) {
+            for (uint32_t part = 0; part < voice.parts; ++part) {
+                uint32_t frequency = part_frequency(position, part);
+                voice.phase_increment[part] =
+                    (uint32_t)(((uint64_t)frequency << 32) / NRDLR_SAMPLE_RATE);
+                voice.phase[part] += voice.phase_increment[part];
+                mixed += waveform_q15(voice.phase[part], part_mode(part));
+            }
+            if (voice.parts)
+                mixed /= voice.parts;
+            voice.position_phase += ((uint64_t)motion * warp) /
+                                   NRDLR_SAMPLE_RATE;
+            voice.position_phase &= 0xFFFFFFFFu;
+        } else {
+            mixed = 0;
+        }
+        mixed = (mixed * master * 8388607) / (32768 * 4096);
+        lr[2 * i] = (int32_t)mixed;
+        lr[2 * i + 1] = (int32_t)mixed;
+    }
+}
+
+void app_panic(void) { nrldlr_panic(); }
+
+static void int_text(int32_t value, char *out)
+{
+    char digits[16];
+    int count = 0;
+    uint32_t magnitude = (uint32_t)(value < 0 ? -value : value);
+
+    do {
+        digits[count++] = (char)('0' + magnitude % 10u);
+        magnitude /= 10u;
+    } while (magnitude && count < (int)sizeof digits);
+    if (value < 0)
+        *out++ = '-';
+    while (count)
+        *out++ = digits[--count];
+    *out = 0;
+}
+
+static void draw_ui(void)
+{
+    char value[16];
+    uint32_t signature = 2166136261u;
+    static const char *const names[NRDLR_CONTROL_COUNT] = {
+        "FIELD", "MOTION", "SPREAD", "ROOT", "SHAPE", "TRIG", "VAR"
+    };
+
+    signature = fm_display_signature_mix(signature,
+                                         (uint32_t)(voice.position_phase >> 22));
+    signature = fm_display_signature_mix(signature, voice.running);
+    signature = fm_display_signature_mix(signature, voice.parts);
+    for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role)
+        signature = fm_display_signature_mix(signature,
+                                             (uint32_t)voice.encoder_values[role]);
+    if (!fm_display_should_redraw(&voice.display, signature))
+        return;
+
+    cv_begin(FM_DISPLAY_WIDTH, 135, C_BLACK);
+    cv_text(8, 8, &FONT_B, "NRDLR / THE NERDLER", C_HI);
+    cv_text(8, 29, &FONT_XS, voice.running ? "DRONE LIVE" : "DRONE STOP", 
+            voice.running ? C_HI : C_GRAY);
+    cv_text(150, 29, &FONT_XS, voice.held ? "HOLD" : "FOLLOW", C_GRAY);
+
+    for (uint32_t role = 0; role < NRDLR_CONTROL_COUNT; ++role) {
+        uint32_t column = role < 4u ? role : role - 4u;
+        int32_t x = role < 4u ? 8 + (int32_t)column * 58 : 8 + (int32_t)column * 75;
+        int32_t y = role < 4u ? 52 : 84;
+        cv_text(x, y, &FONT_XS, names[role], C_GRAY);
+        int_text(voice.encoder_values[role], value);
+        cv_text(x, y + 12, &FONT_XS, value, C_HI);
+    }
+    cv_text(190, 84, &FONT_XS, "PARTS", C_GRAY);
+    int_text(voice.parts, value);
+    cv_text(190, 96, &FONT_XS, value, C_HI);
+    cv_blit(0, 0);
+}
+
+void app_ui_init(void)
+{
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+}
+
+void app_frame(void)
+{
+    drain_buttons();
+    drain_encoders();
+    update_lights();
+    draw_ui();
+}
+
+void app_input_only(void) {}
+void app_say(const char *a, const char *b) { (void)a; (void)b; }
+
+static int same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+int app_expect(const char *what, int *got)
+{
+    if (same_text(what, "running")) *got = voice.running;
+    else if (same_text(what, "held")) *got = voice.held;
+    else if (same_text(what, "field")) *got = voice.field;
+    else if (same_text(what, "root")) *got = voice.root;
+    else if (same_text(what, "shape")) *got = voice.shape;
+    else if (same_text(what, "trig")) *got = voice.trig;
+    else if (same_text(what, "trig_mix")) *got = voice.trig_mix;
+    else if (same_text(what, "motion")) *got = voice.motion;
+    else if (same_text(what, "spread")) *got = voice.spread;
+    else if (same_text(what, "parts")) *got = voice.parts;
+    else if (same_text(what, "audio_active")) *got = voice.running;
+    else if (same_text(what, "led_keys")) *got = (int)voice.leds.bright_keys;
+    else if (same_text(what, "note")) *got = -1;
+    else if (same_text(what, "app_name")) *got = 5;
+    else return 0;
+    return 1;
+}

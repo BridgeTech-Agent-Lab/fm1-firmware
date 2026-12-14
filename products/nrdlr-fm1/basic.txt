@@ -1,0 +1,66 @@
+wait 200
+expect app_name 5
+expect running 0
+expect field 0
+expect root 4200
+expect parts 4
+expect trig 0
+expect led_keys 1
+
+# The keybed is deliberately not a pitch source for the drone.
+key 0 down 100 0
+wait 100
+expect note -1
+key 0 up
+wait 50
+expect note -1
+
+# PLAY starts the drone and the LED wave follows its moving field position.
+press PLAY
+wait 150
+expect running 1
+expect audio_active 1
+expect led_keys 1
+wav nrdlr-native.wav
+wait 300
+wavstop
+
+# Basic parameter routing.
+turn SELECT 2
+turn K1 3
+turn K2 2
+turn K3 1
+turn K4 4
+turn ALGO 2
+turn PRESET 3
+tap OCT+
+wait 100
+expect field 2
+expect root > 4200
+expect shape > 0
+expect trig 1
+expect trig_mix > 0
+expect motion > 0
+expect spread > 0
+expect parts 5
+
+# Hold freezes parameter application, then HOME restores the defaults.
+press SAVE
+turn K1 4
+wait 100
+expect held 1
+press SAVE
+press HOME
+wait 100
+expect held 0
+expect field 0
+expect root 4200
+expect parts 4
+
+# Long PLAY is the shared panic gesture and must silence the drone.
+press PLAY
+wait 100
+press PLAY
+wait 1600
+expect running 0
+expect audio_active 0
