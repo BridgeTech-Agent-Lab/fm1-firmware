@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "framework/control.h"
 #include "framework/encoder.h"
+#include "framework/gesture.h"
 #include "framework/midi.h"
 #include "touch.h"
 
@@ -18,9 +19,7 @@ typedef struct {
     uint32_t touch_keys;
     int16_t touch_notes[NKEYS];
     int8_t octave;
-    uint32_t buttons;
-    uint32_t play_hold_frames;
-    uint8_t play_hold_triggered;
+    FmGestureRouter gestures;
     int32_t encoders[NE];
     FmEncoderAcceleration encoder_acceleration[NE];
 } FoundationOscillator;
@@ -179,31 +178,19 @@ static void drain_touch(void)
 
 static void drain_buttons(void)
 {
-    uint32_t buttons = plat_buttons();
-    uint32_t pressed = buttons & ~voice.buttons;
+    FmGestureEvents events = fm_gesture_update(
+        &voice.gestures, plat_buttons(), FOUNDATION_PLAY_HOLD_FRAMES);
 
-    if (buttons & (1u << B_PLAY)) {
-        if (voice.play_hold_frames < FOUNDATION_PLAY_HOLD_FRAMES)
-            ++voice.play_hold_frames;
-        if (voice.play_hold_frames >= FOUNDATION_PLAY_HOLD_FRAMES
-            && !voice.play_hold_triggered) {
-            foundation_panic();
-            voice.play_hold_triggered = 1u;
-        }
-    } else {
-        voice.play_hold_frames = 0;
-        voice.play_hold_triggered = 0;
-    }
-
-    if (pressed & (1u << B_OCTDN)) {
+    if (events.long_press & (1u << B_PLAY))
+        foundation_panic();
+    if (events.pressed & (1u << B_OCTDN)) {
         if (voice.octave > -2)
             --voice.octave;
     }
-    if (pressed & (1u << B_OCTUP)) {
+    if (events.pressed & (1u << B_OCTUP)) {
         if (voice.octave < 2)
             ++voice.octave;
     }
-    voice.buttons = buttons;
 }
 
 static void drain_encoders(void)

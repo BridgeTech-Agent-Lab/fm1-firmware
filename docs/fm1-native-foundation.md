@@ -33,6 +33,9 @@ service preserves fine single-detent movement, accelerates sustained turns,
 and resets on reversal or idle. The control service also provides normalized
 soft takeover for future products with absolute knobs; this probe uses the
 relative encoder path because it has no absolute knobs.
+The shared gesture router emits distinct press, release, short-press, and
+one-shot long-press events. The Foundation Probe binds only the long PLAY/STOP
+event to panic and keeps octave-button behavior product-local.
 
 ## Gate
 
