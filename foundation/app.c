@@ -6,6 +6,7 @@
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
+#include "framework/led.h"
 #include "framework/midi.h"
 #include "touch.h"
 
@@ -24,6 +25,7 @@ typedef struct {
     int32_t encoders[NE];
     FmEncoderAcceleration encoder_acceleration[NE];
     FmDisplayState display;
+    FmLedFrame leds;
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -215,6 +217,24 @@ static void drain_encoders(void)
     }
 }
 
+static void update_lights(void)
+{
+    const uint32_t all_buttons = (1u << NB) - 1u;
+    const uint32_t all_keys = (1u << NKEYS) - 1u;
+    const uint32_t buttons = voice.gestures.previous;
+    uint32_t midi_keys = 0u;
+    int base_note = 53 + 12 * voice.octave;
+
+    if (voice.gate && voice.note >= base_note &&
+        voice.note < base_note + NKEYS)
+        midi_keys |= 1u << (voice.note - base_note);
+    fm_led_compose(&voice.leds, all_buttons, all_keys, buttons,
+                   voice.touch_keys, midi_keys, 1);
+    plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
+                voice.leds.dim_buttons, voice.leds.dim_keys,
+                voice.leds.enabled);
+}
+
 void app_init(void)
 {
     voice = (FoundationOscillator){0};
@@ -346,6 +366,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    update_lights();
     draw_ui();
 }
 void app_input_only(void) {}
@@ -368,6 +389,10 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.held_count;
     else if (same_text(what, "octave"))
         *got = voice.octave;
+    else if (same_text(what, "led_buttons"))
+        *got = (int)voice.leds.bright_buttons;
+    else if (same_text(what, "led_keys"))
+        *got = (int)voice.leds.bright_keys;
     else if (same_text(what, "control_count"))
         *got = FOUNDATION_CONTROL_COUNT;
     else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'

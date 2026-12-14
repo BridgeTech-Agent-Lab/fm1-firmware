@@ -44,6 +44,9 @@ The display service provides the native 240×240 canvas contract, safe margin,
 signature-based redraw gating, and explicit invalidation. Products can include
 page, modal, raster, and dynamic-graph state in their signatures without
 coupling those visual choices to the Foundation voice.
+The LED service composes bright and dim button/key masks while retaining
+separate physical-key and MIDI-key masks, allowing each product to choose its
+own glow and selection policy before calling the platform LED driver.
 
 ## Gate
 
