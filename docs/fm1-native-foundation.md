@@ -7,8 +7,9 @@ header, and host scenario with a small foundation probe voice.
 
 The workflow does not use the stock V16 package or legacy application-replacement
 tooling. `fm1-base` emits the complete native `.fwsc`, including its matching loader and
-metadata. Product applications such as NRDLR and future instruments are
-intended to build on this layer rather than define it.
+metadata. External products such as
+[NRDLR](https://github.com/BridgeTech-Agent-Lab/nrdlr) and future instruments
+are intended to build on this layer rather than define it.
 
 Foundation's community identity namespace is `FM-1_7266`. Development
 packages report `FM-1_726600`; release packages append the major, minor, and

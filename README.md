@@ -5,8 +5,6 @@ projects for the M-VAVE FM-1:
 
 - **FM-1 Native Instrument Foundation** — the reusable services and probe
   application used by future instruments.
-- **NRDLR / The Nerdler** — a working native drone-synth prototype built on
-  the Foundation.
 
 BoarO has graduated to its own repository:
 [`BridgeTech-Agent-Lab/boaro`](https://github.com/BridgeTech-Agent-Lab/boaro).
@@ -17,6 +15,11 @@ history needed to understand the earlier development path.
 The projects are built through the native [`fm1-base`](https://github.com/charlesvestal/fm1-base)
 packaging path. They do not transplant an application into the stock V16
 package.
+
+NRDLR / The Nerdler has graduated to its own repository:
+[`BridgeTech-Agent-Lab/nrdlr`](https://github.com/BridgeTech-Agent-Lab/nrdlr).
+Its source, workflow, assets, and release history are maintained there. This
+repository retains the migration record and the shared Foundation services.
 
 ## Current status
 
@@ -54,18 +57,6 @@ USB MIDI note and CC input. The older
 [`foundation-probe-v1.0.1` release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-probe-v1.0.1)
 is retained as historical validation evidence.
 
-### NRDLR — working prototype
-
-NRDLR is a native drone synthesizer driven by a moving mathematical field. The
-keybed is deliberately disconnected as a pitch source; its LEDs form a moving
-visual wave synchronized with the drone. The prototype includes the graphical
-240×240 display, raster splash screen, expressive controls, PLAY/STOP state LED,
-panic handling, and bounded trigonometric voices.
-
-NRDLR has passed native host and hardware-prototype testing, but it is not yet
-a public release. Its source and control map are in
-[`products/nrdlr-fm1/`](products/nrdlr-fm1/).
-
 ## Build and CI
 
 The pinned upstream foundation revision is:
@@ -77,21 +68,17 @@ The pinned upstream foundation revision is:
 The current product workflows are:
 
 - [`foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml)
-- [`nrdlr-native-probe.yml`](.github/workflows/nrdlr-native-probe.yml)
 
-Each workflow checks out the pinned `fm1-base` repository recursively, overlays
-the project application, builds the native `.fwsc`, runs host tests, verifies
-package identity and audio evidence, and creates a handoff candidate containing
-`README.md`, `SHA256SUMS`, and the firmware package at its root.
+The Foundation workflow checks out the pinned `fm1-base` repository recursively,
+overlays the Foundation application, builds the native `.fwsc`, runs host tests,
+verifies package identity and audio evidence, and creates a handoff candidate
+containing `README.md`, `SHA256SUMS`, and the firmware package at its root.
 
 With the repository's CI environment prepared, the target commands are:
 
 ```sh
 .venv/bin/python tools/build.py foundation --no-ble
 .venv/bin/python tools/build.py foundation --host
-
-.venv/bin/python tools/build.py nrdlr --no-ble
-.venv/bin/python tools/build.py nrdlr --host
 ```
 
 The host executable and native package are diagnostic build outputs. A
@@ -119,8 +106,8 @@ compatibility and recovery records belong with the product repository.
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
-| [`products/nrdlr-fm1/`](products/nrdlr-fm1/) | NRDLR drone-synth prototype |
 | [`framework/`](framework/) | Shared control, display, encoder, gesture, LED, and MIDI services |
+| [`docs/migrations/nrdlr-dedicated-repository.md`](docs/migrations/nrdlr-dedicated-repository.md) | NRDLR repository migration record |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Redistribution and licensing checklist |
