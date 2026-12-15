@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "build_id.h"
 #include "framework/control.h"
+#include "framework/arp.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/fx.h"
@@ -20,8 +21,6 @@ typedef struct {
     uint32_t envelope;
     int note;
     int gate;
-    uint8_t held[128];
-    uint32_t held_count;
     uint32_t touch_keys;
     int16_t touch_notes[NKEYS];
     int8_t octave;
@@ -34,21 +33,7 @@ typedef struct {
     uint8_t credits_page;
     uint8_t midi_page;
     uint8_t midi_channel;
-    uint8_t midi_clock_source;
-    uint8_t midi_clock_rate;
-    uint16_t midi_tempo;
-    uint8_t arp_type;
-    uint8_t arp_active;
-    uint8_t arp_clock_running;
-    uint8_t arp_note_valid;
-    uint8_t arp_index;
-    uint8_t arp_ping_direction;
-    uint16_t arp_clock_pulses;
-    uint32_t arp_internal_phase_q16;
-    uint32_t arp_rng;
-    uint8_t arp_last_random;
-    int16_t arp_note;
-    uint32_t arp_steps;
+    FmArpeggiator arp;
     uint8_t cc_seen;
     uint8_t cc_number;
     uint8_t cc_value;
@@ -86,10 +71,6 @@ static const char *const foundation_clock_rate_name[] = {
 static const char *const foundation_arp_type_name[] = {
     "UP", "DOWN", "PING-PONG", "RANDOM"
 };
-static const uint8_t foundation_arp_clock_divisor[] = {
-    24u, 12u, 6u, 3u, 16u, 8u, 4u, 2u
-};
-
 static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
     {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {1, "ALGO", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
@@ -154,207 +135,30 @@ static uint32_t note_phase_increment(int note)
     return semitone_increment[note % 12] << octave;
 }
 
-static void foundation_arp_stop_output(void)
+static void foundation_arp_note(void *context, int note)
 {
-    voice.arp_note_valid = 0u;
-    voice.arp_note = -1;
-    voice.phase_increment = 0u;
-    voice.envelope = 0u;
-    voice.note = -1;
-    voice.gate = 0;
+    FoundationOscillator *instrument = context;
+
+    instrument->note = note;
+    instrument->phase = 0u;
+    instrument->phase_increment = note_phase_increment(note);
+    instrument->envelope = 0u;
+    instrument->gate = 1;
 }
 
-static uint32_t foundation_arp_unique_count(void)
+static void foundation_arp_silence(void *context)
 {
-    uint32_t count = 0u;
+    FoundationOscillator *instrument = context;
 
-    for (uint32_t index = 0; index < voice.held_count; ++index) {
-        uint32_t earlier = 0u;
-        while (earlier < index && voice.held[earlier] != voice.held[index])
-            ++earlier;
-        if (earlier == index)
-            ++count;
-    }
-    return count;
-}
-
-static int foundation_arp_note_at(uint32_t ordinal)
-{
-    for (uint32_t index = 0; index < voice.held_count; ++index) {
-        uint32_t earlier = 0u;
-        uint32_t lower = 0u;
-        while (earlier < index && voice.held[earlier] != voice.held[index])
-            ++earlier;
-        if (earlier != index)
-            continue;
-        for (uint32_t candidate = 0; candidate < voice.held_count;
-             ++candidate) {
-            if (voice.held[candidate] < voice.held[index]) {
-                uint32_t prior = 0u;
-                while (prior < candidate &&
-                       voice.held[prior] != voice.held[candidate])
-                    ++prior;
-                if (prior == candidate)
-                    ++lower;
-            }
-        }
-        if (lower == ordinal)
-            return voice.held[index];
-    }
-    return -1;
-}
-
-static uint32_t foundation_arp_period_q16(void)
-{
-    uint32_t quarter = (60u * 60u * 65536u) / voice.midi_tempo;
-
-    switch (voice.midi_clock_rate) {
-    case 0: return quarter;
-    case 1: return quarter / 2u;
-    case 2: return quarter / 4u;
-    case 3: return quarter / 8u;
-    case 4: return (quarter * 2u) / 3u;
-    case 5: return quarter / 3u;
-    case 6: return quarter / 6u;
-    default: return quarter / 12u;
-    }
-}
-
-static void foundation_arp_reset_sequence(void)
-{
-    uint32_t count = foundation_arp_unique_count();
-
-    voice.arp_ping_direction = 1u;
-    voice.arp_last_random = 0xFFu;
-    voice.arp_rng = 0x13579BDFu;
-    voice.arp_index = voice.arp_type == FOUNDATION_ARP_DOWN && count
-        ? (uint8_t)(count - 1u) : 0u;
-}
-
-static void foundation_arp_trigger(void)
-{
-    uint32_t count = foundation_arp_unique_count();
-    uint32_t ordinal;
-    int note;
-
-    if (!count) {
-        foundation_arp_stop_output();
-        return;
-    }
-    if (voice.arp_type == FOUNDATION_ARP_RANDOM) {
-        voice.arp_rng = voice.arp_rng * 1664525u + 1013904223u;
-        ordinal = voice.arp_rng % count;
-        if (count > 1u && ordinal == voice.arp_last_random)
-            ordinal = (ordinal + 1u) % count;
-        voice.arp_last_random = (uint8_t)ordinal;
-    } else {
-        if (voice.arp_index >= count)
-            voice.arp_index = voice.arp_type == FOUNDATION_ARP_DOWN
-                ? (uint8_t)(count - 1u) : 0u;
-        ordinal = voice.arp_index;
-    }
-    note = foundation_arp_note_at(ordinal);
-    if (note < 0) {
-        foundation_arp_stop_output();
-        return;
-    }
-    voice.note = note;
-    voice.arp_note = (int16_t)note;
-    voice.arp_note_valid = 1u;
-    voice.phase = 0u;
-    voice.phase_increment = note_phase_increment(note);
-    voice.envelope = 0u;
-    voice.gate = 1;
-    if (voice.arp_type == FOUNDATION_ARP_UP) {
-        voice.arp_index = (uint8_t)((voice.arp_index + 1u) % count);
-    } else if (voice.arp_type == FOUNDATION_ARP_DOWN) {
-        voice.arp_index = voice.arp_index ? (uint8_t)(voice.arp_index - 1u)
-            : (uint8_t)(count - 1u);
-    } else if (voice.arp_type == FOUNDATION_ARP_PINGPONG) {
-        if (count > 1u) {
-            if (voice.arp_ping_direction) {
-                if (voice.arp_index + 1u >= count) {
-                    voice.arp_ping_direction = 0u;
-                    --voice.arp_index;
-                } else {
-                    ++voice.arp_index;
-                }
-            } else if (!voice.arp_index) {
-                voice.arp_ping_direction = 1u;
-                ++voice.arp_index;
-            } else {
-                --voice.arp_index;
-            }
-        }
-    }
-    ++voice.arp_steps;
-}
-
-static void foundation_arp_reset_clock(void)
-{
-    voice.arp_clock_pulses = 0u;
-    voice.arp_internal_phase_q16 = 0u;
-    voice.arp_clock_running = voice.midi_clock_source == FOUNDATION_CLOCK_INTERNAL;
-}
-
-static void foundation_arp_start(void)
-{
-    voice.arp_active = 1u;
-    voice.arp_steps = 0u;
-    foundation_arp_reset_clock();
-    foundation_arp_reset_sequence();
-    if (voice.arp_clock_running)
-        foundation_arp_trigger();
-}
-
-static void foundation_arp_stop(void)
-{
-    voice.arp_active = 0u;
-    foundation_arp_reset_clock();
-    foundation_arp_reset_sequence();
-    foundation_arp_stop_output();
-    if (voice.held_count) {
-        voice.note = voice.held[voice.held_count - 1u];
-        voice.phase_increment = note_phase_increment(voice.note);
-        voice.envelope = 0u;
-        voice.gate = 1;
-    }
-}
-
-static void foundation_arp_tick(void)
-{
-    if (!voice.arp_active || !voice.held_count) {
-        if (voice.arp_active)
-            foundation_arp_stop_output();
-        return;
-    }
-    if (voice.midi_clock_source == FOUNDATION_CLOCK_INTERNAL) {
-        uint32_t period = foundation_arp_period_q16();
-        voice.arp_internal_phase_q16 += 65536u;
-        if (voice.arp_internal_phase_q16 >= period) {
-            voice.arp_internal_phase_q16 -= period;
-            foundation_arp_trigger();
-        }
-    } else if (voice.arp_clock_running) {
-        uint32_t divisor = foundation_arp_clock_divisor[voice.midi_clock_rate];
-        while (voice.arp_clock_pulses >= divisor) {
-            voice.arp_clock_pulses -= (uint16_t)divisor;
-            foundation_arp_trigger();
-        }
-    }
+    instrument->phase_increment = 0u;
+    instrument->envelope = 0u;
+    instrument->note = -1;
+    instrument->gate = 0;
 }
 
 static void foundation_panic(void)
 {
-    voice.phase_increment = 0;
-    voice.envelope = 0;
-    voice.note = -1;
-    voice.gate = 0;
-    voice.held_count = 0;
-    voice.arp_active = 0u;
-    foundation_arp_reset_clock();
-    voice.arp_steps = 0u;
-    foundation_arp_stop_output();
+    fm_arp_panic(&voice.arp);
     voice.touch_keys = touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -408,34 +212,20 @@ static void note_event(int on, int note)
         return;
 
     if (on) {
-        for (uint32_t index = 0; index < voice.held_count; ++index) {
-            if (voice.held[index] == (uint8_t)note)
-                return;
-        }
-        if (voice.held_count < sizeof voice.held)
-            voice.held[voice.held_count++] = (uint8_t)note;
-        if (voice.arp_active) {
-            if (!voice.arp_note_valid && voice.arp_clock_running)
-                foundation_arp_trigger();
+        if (!fm_arp_note_on(&voice.arp, note))
             return;
-        }
+        if (voice.arp.active)
+            return;
         voice.note = note;
         voice.phase_increment = note_phase_increment(note);
         voice.gate = 1;
     } else {
-        size_t index = 0;
-        while (index < voice.held_count && voice.held[index] != note)
-            ++index;
-        if (index < voice.held_count) {
-            --voice.held_count;
-            for (; index < voice.held_count; ++index)
-                voice.held[index] = voice.held[index + 1];
-        }
-        if (voice.arp_active) {
-            if (!voice.held_count)
-                foundation_arp_stop_output();
-        } else if (voice.held_count) {
-            voice.note = voice.held[voice.held_count - 1];
+        if (!fm_arp_note_off(&voice.arp, note))
+            return;
+        if (voice.arp.active) {
+            return;
+        } else if (fm_arp_held_count(&voice.arp)) {
+            voice.note = fm_arp_last_held(&voice.arp);
             voice.phase_increment = note_phase_increment(voice.note);
         } else {
             voice.note = -1;
@@ -455,23 +245,7 @@ static void drain_midi(void)
             continue;
         if (fm_midi_is_clock(&message) || fm_midi_is_start(&message)
             || fm_midi_is_continue(&message) || fm_midi_is_stop(&message)) {
-            if (voice.arp_active &&
-                voice.midi_clock_source == FOUNDATION_CLOCK_MIDI) {
-                if (fm_midi_is_clock(&message) && voice.arp_clock_running) {
-                    if (voice.arp_clock_pulses < 0xFFFFu)
-                        ++voice.arp_clock_pulses;
-                } else if (fm_midi_is_start(&message)) {
-                    voice.arp_clock_pulses = 0u;
-                    voice.arp_clock_running = 1u;
-                    foundation_arp_reset_sequence();
-                    foundation_arp_stop_output();
-                } else if (fm_midi_is_continue(&message)) {
-                    voice.arp_clock_running = 1u;
-                } else if (fm_midi_is_stop(&message)) {
-                    voice.arp_clock_running = 0u;
-                    foundation_arp_stop_output();
-                }
-            }
+            fm_arp_realtime(&voice.arp, message.status);
             continue;
         }
         if (fm_midi_is_panic(&message)) {
@@ -556,10 +330,10 @@ static void drain_buttons(void)
         return;
     }
     if (events.short_press & (1u << B_ARP)) {
-        if (voice.arp_active)
-            foundation_arp_stop();
+        if (voice.arp.active)
+            fm_arp_stop(&voice.arp);
         else
-            foundation_arp_start();
+            fm_arp_start(&voice.arp);
         return;
     }
     if (events.long_press & (1u << B_EDIT)) {
@@ -596,35 +370,27 @@ static void drain_encoders(void)
         int32_t arp_type_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K4], plat_enc(EN_K4));
 
-        voice.midi_tempo = (uint16_t)fm_control_clamp(
+        uint16_t tempo = (uint16_t)fm_control_clamp(
             &foundation_tempo_control,
-            (int32_t)voice.midi_tempo + tempo_delta);
+            (int32_t)voice.arp.tempo + tempo_delta);
         voice.midi_channel = (uint8_t)fm_control_clamp(
             &foundation_midi_channel_control,
             (int32_t)voice.midi_channel + channel_delta);
-        uint8_t previous_source = voice.midi_clock_source;
-        voice.midi_clock_source = (uint8_t)fm_control_clamp(
+        uint8_t source = (uint8_t)fm_control_clamp(
             &foundation_clock_source_control,
-            (int32_t)voice.midi_clock_source + source_delta);
-        voice.midi_clock_rate = (uint8_t)fm_control_clamp(
+            (int32_t)voice.arp.clock_source + source_delta);
+        uint8_t rate = (uint8_t)fm_control_clamp(
             &foundation_clock_rate_control,
-            (int32_t)voice.midi_clock_rate + rate_delta);
-        uint8_t previous_type = voice.arp_type;
-        voice.arp_type = (uint8_t)fm_control_clamp(
+            (int32_t)voice.arp.clock_rate + rate_delta);
+        uint8_t type = (uint8_t)fm_control_clamp(
             &foundation_arp_type_control,
-            (int32_t)voice.arp_type + arp_type_delta);
-        if (voice.arp_active && previous_type != voice.arp_type) {
-            foundation_arp_reset_sequence();
-            foundation_arp_trigger();
-        }
-        if (voice.arp_active && previous_source != voice.midi_clock_source) {
-            foundation_arp_reset_clock();
-            foundation_arp_reset_sequence();
-            if (voice.arp_clock_running)
-                foundation_arp_trigger();
-            else
-                foundation_arp_stop_output();
-        }
+            (int32_t)voice.arp.type + arp_type_delta);
+        fm_arp_set_tempo(&voice.arp, tempo);
+        if (source != voice.arp.clock_source)
+            fm_arp_set_clock_source(&voice.arp, source);
+        fm_arp_set_rate(&voice.arp, rate);
+        if (type != voice.arp.type)
+            fm_arp_set_type(&voice.arp, type);
         return;
     }
     for (uint32_t role = 0; role < NE; ++role) {
@@ -664,7 +430,7 @@ static void update_lights(void)
         bright_buttons |= 1u << B_EDIT;
         bright_buttons |= 1u << B_PLAY;
     }
-    if (voice.arp_active)
+    if (voice.arp.active)
         bright_buttons |= 1u << B_ARP;
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
                    voice.touch_keys, midi_keys, 1);
@@ -675,6 +441,10 @@ static void update_lights(void)
 
 void app_init(void)
 {
+    FmArpOutput arp_output = {
+        foundation_arp_note, foundation_arp_silence, &voice
+    };
+
     voice = (FoundationOscillator){0};
     fm_persistence_init(&voice.persistence);
     fm_fx_shell_init(&voice.fx);
@@ -682,11 +452,9 @@ void app_init(void)
                                   sizeof foundation_fx_descriptors[0]; ++index)
         fm_fx_shell_register(&voice.fx, &foundation_fx_descriptors[index]);
     voice.midi_channel = FOUNDATION_MIDI_CHANNEL_OMNI;
-    voice.midi_clock_source = FOUNDATION_CLOCK_INTERNAL;
-    voice.midi_clock_rate = FOUNDATION_DEFAULT_CLOCK_RATE;
-    voice.midi_tempo = FOUNDATION_DEFAULT_TEMPO;
-    voice.arp_type = FOUNDATION_ARP_UP;
-    voice.arp_note = -1;
+    fm_arp_init(&voice.arp, FOUNDATION_DEFAULT_TEMPO,
+                FOUNDATION_CLOCK_INTERNAL, FOUNDATION_DEFAULT_CLOCK_RATE,
+                FOUNDATION_ARP_UP, arp_output);
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -841,7 +609,7 @@ static void draw_midi_page(void)
     cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
     cv_text(176, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
     cv_text(8, 48, &FONT_XS, "TEMPO", C_GRAY);
-    foundation_int_text(voice.midi_tempo, value);
+    foundation_int_text(voice.arp.tempo, value);
     cv_text(8, 64, &FONT_B, value, C_HI);
     cv_text(38, 64, &FONT_XS, "BPM", C_WHITE);
     cv_text(68, 48, &FONT_XS, "CHANNEL", C_GRAY);
@@ -853,13 +621,13 @@ static void draw_midi_page(void)
     }
     cv_text(126, 48, &FONT_XS, "CLOCK", C_GRAY);
     cv_text(126, 64, &FONT_B,
-            foundation_clock_source_name[voice.midi_clock_source], C_HI);
+            foundation_clock_source_name[voice.arp.clock_source], C_HI);
     cv_text(194, 48, &FONT_XS, "RATE", C_GRAY);
     cv_text(194, 64, &FONT_B,
-            foundation_clock_rate_name[voice.midi_clock_rate], C_HI);
+            foundation_clock_rate_name[voice.arp.clock_rate], C_HI);
     cv_text(8, 94, &FONT_XS, "ARP TYPE", C_GRAY);
     cv_text(68, 90, &FONT_B,
-            foundation_arp_type_name[voice.arp_type], C_HI);
+            foundation_arp_type_name[voice.arp.type], C_HI);
 
     cv_text(8, 126, &FONT_XS, "SELECT TEMPO    40-240 BPM", C_GRAY);
     cv_text(8, 146, &FONT_XS, "K1 MIDI CHANNEL OMNI / 1-16", C_GRAY);
@@ -919,14 +687,14 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, voice.credits_page);
     signature = fm_display_signature_mix(signature, voice.midi_page);
     signature = fm_display_signature_mix(signature, voice.midi_channel);
-    signature = fm_display_signature_mix(signature, voice.midi_clock_source);
-    signature = fm_display_signature_mix(signature, voice.midi_clock_rate);
-    signature = fm_display_signature_mix(signature, voice.midi_tempo);
-    signature = fm_display_signature_mix(signature, voice.arp_type);
-    signature = fm_display_signature_mix(signature, voice.arp_active);
-    signature = fm_display_signature_mix(signature, voice.arp_note_valid);
-    signature = fm_display_signature_mix(signature, (uint32_t)(voice.arp_note + 1));
-    signature = fm_display_signature_mix(signature, voice.arp_steps);
+    signature = fm_display_signature_mix(signature, voice.arp.clock_source);
+    signature = fm_display_signature_mix(signature, voice.arp.clock_rate);
+    signature = fm_display_signature_mix(signature, voice.arp.tempo);
+    signature = fm_display_signature_mix(signature, voice.arp.type);
+    signature = fm_display_signature_mix(signature, voice.arp.active);
+    signature = fm_display_signature_mix(signature, voice.arp.note_valid);
+    signature = fm_display_signature_mix(signature, (uint32_t)(voice.arp.note + 1));
+    signature = fm_display_signature_mix(signature, voice.arp.steps);
     signature = fm_display_signature_mix(signature, voice.octave);
     signature = fm_display_signature_mix(signature, master);
     signature = fm_display_signature_mix(signature, voice.cc_seen);
@@ -1020,9 +788,9 @@ static void draw_ui(void)
     cv_text(160, 205, &FONT_XS, "OCT", C_GRAY);
     foundation_int_text(voice.octave, value);
     cv_text(186, 205, &FONT_XS, value, C_HI);
-    cv_text(104, 205, &FONT_XS, "ARP", voice.arp_active ? C_HI : C_GRAY);
-    cv_text(132, 205, &FONT_XS, voice.arp_active ? "UP" : "OFF",
-            voice.arp_active ? C_HI : C_DIM);
+    cv_text(104, 205, &FONT_XS, "ARP", voice.arp.active ? C_HI : C_GRAY);
+    cv_text(132, 205, &FONT_XS, voice.arp.active ? "UP" : "OFF",
+            voice.arp.active ? C_HI : C_DIM);
     cv_blit(0, 0);
 }
 
@@ -1037,7 +805,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
-    foundation_arp_tick();
+    fm_arp_tick(&voice.arp);
     update_lights();
     draw_ui();
 }
@@ -1058,7 +826,7 @@ int app_expect(const char *what, int *got)
     if (same_text(what, "note"))
         *got = voice.note;
     else if (same_text(what, "held"))
-        *got = (int)voice.held_count;
+        *got = (int)fm_arp_held_count(&voice.arp);
     else if (same_text(what, "cc_number"))
         *got = voice.cc_seen ? (int)voice.cc_number : -1;
     else if (same_text(what, "cc_value"))
@@ -1080,19 +848,19 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "midi_channel"))
         *got = voice.midi_channel;
     else if (same_text(what, "midi_clock_source"))
-        *got = voice.midi_clock_source;
+        *got = voice.arp.clock_source;
     else if (same_text(what, "midi_clock_rate"))
-        *got = voice.midi_clock_rate;
+        *got = voice.arp.clock_rate;
     else if (same_text(what, "midi_tempo"))
-        *got = voice.midi_tempo;
+        *got = voice.arp.tempo;
     else if (same_text(what, "arp_type"))
-        *got = voice.arp_type;
+        *got = voice.arp.type;
     else if (same_text(what, "arp_active"))
-        *got = voice.arp_active;
+        *got = voice.arp.active;
     else if (same_text(what, "arp_note"))
-        *got = voice.arp_note_valid ? voice.arp_note : -1;
+        *got = fm_arp_note(&voice.arp);
     else if (same_text(what, "arp_steps"))
-        *got = (int)voice.arp_steps;
+        *got = (int)fm_arp_steps(&voice.arp);
     else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
              && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
              && what[6] == 'a' && what[7] == 'm' && what[8] >= '0'

@@ -112,6 +112,10 @@ jobs:
             project/framework/fx_test.c \
             -o /tmp/foundation-fx-test
           /tmp/foundation-fx-test
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/arp_test.c \
+            -o /tmp/foundation-arp-test
+          /tmp/foundation-arp-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -125,6 +129,7 @@ jobs:
           cp project/foundation/ui/foundation_splash_assets.h fm1-base/foundation/ui/foundation_splash_assets.h
           mkdir -p fm1-base/foundation/framework
           cp project/framework/control.h fm1-base/foundation/framework/control.h
+          cp project/framework/arp.h fm1-base/foundation/framework/arp.h
           cp project/framework/display.h fm1-base/foundation/framework/display.h
           cp project/framework/encoder.h fm1-base/foundation/framework/encoder.h
           cp project/framework/fx.h fm1-base/foundation/framework/fx.h
@@ -208,8 +213,11 @@ jobs:
           grep -Fq 'fm_midi_is_start' foundation/app.c
           grep -Fq 'fm_midi_is_stop' foundation/app.c
           grep -Fq 'B_ARP' foundation/app.c
-          grep -Fq 'foundation_arp_tick' foundation/app.c
-          grep -Fq 'foundation_arp_note_at' foundation/app.c
+          grep -Fq 'fm_arp_tick' foundation/app.c
+          grep -Fq 'fm_arp_realtime' foundation/app.c
+          grep -Fq 'fm_arp_note_on' foundation/app.c
+          grep -Fq 'fm_arp_note_off' foundation/app.c
+          grep -Fq 'FmArpeggiator arp' foundation/app.c
           grep -Fq 'foundation_tempo_control' foundation/app.c
           grep -Fq 'foundation_arp_type_control' foundation/app.c
           grep -Fq 'FOUNDATION_TEMPO_MIN = 40' foundation/app.c
@@ -245,6 +253,7 @@ jobs:
           grep -Fq 'fm1_delay_ms(3000u)' foundation/app.c
           grep -Fq 'foundation_splash_data_size' foundation/ui/foundation_splash_assets.h
           test -s foundation/framework/control.h
+          test -s foundation/framework/arp.h
           test -s foundation/framework/display.h
           test -s foundation/framework/encoder.h
           test -s foundation/framework/fx.h
@@ -261,6 +270,7 @@ jobs:
           grep -Fq 'cv_text(198, 198, &FONT_XS, "PLAY"' foundation/app.c
           grep -Fq 'cv_text(198, 216, &FONT_XS, "EXIT"' foundation/app.c
           test -s foundation/framework/midi.h
+          test -s foundation/framework/arp.h
           grep -Fq 'draw_midi_page' foundation/app.c
           grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c
           grep -Fq 'foundation_clock_source_control' foundation/app.c

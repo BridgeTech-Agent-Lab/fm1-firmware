@@ -30,7 +30,7 @@ The current Foundation includes:
   FX entry, PLAY exit, SEL effect cycling, and K1–K4 parameter routing;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock
   support, straight/triplet divisions, four playback types, and ARP-button
-  activation;
+  activation, implemented through the reusable `framework/arp.h` service;
 - versioned persistence headers and deferred/coalesced save scheduling for
   products that opt into storage;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
@@ -92,7 +92,7 @@ compatibility and recovery records belong with the product repository.
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
-| [`framework/`](framework/) | Shared control, display, encoder, FX-shell, gesture, LED, and MIDI services |
+| [`framework/`](framework/) | Shared control, display, encoder, arpeggiator, FX-shell, gesture, LED, and MIDI services |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |

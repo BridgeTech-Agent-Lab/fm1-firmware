@@ -54,6 +54,11 @@ external MIDI clock, quarter/eighth/sixteenth/thirty-second and triplet
 divisions, and UP, DOWN, PING-PONG, or RANDOM playback. MIDI clock transport
 messages start, continue, and stop the sequence; PLAY/STOP panic clears both
 the arpeggiator output and its held-note state.
+The implementation is isolated in the header-only `framework/arp.h` service:
+the product supplies note and silence callbacks, while the service owns held
+notes, ordering, clock transport, timing, pattern selection, and deterministic
+random playback. Future instruments can reuse that behavior without copying
+Foundation's oscillator or UI code.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
 assigning product-specific meanings to those controls. The shared encoder
