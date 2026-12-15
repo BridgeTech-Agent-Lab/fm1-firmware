@@ -9,7 +9,11 @@ enum {
     FM_MIDI_NOTE_MAX = 127,
     FM_MIDI_CHANNEL_OMNI = 0xFF,
     FM_MIDI_CC_ALL_SOUND_OFF = 120,
-    FM_MIDI_CC_ALL_NOTES_OFF = 123
+    FM_MIDI_CC_ALL_NOTES_OFF = 123,
+    FM_MIDI_REALTIME_CLOCK = 0xF8,
+    FM_MIDI_REALTIME_START = 0xFA,
+    FM_MIDI_REALTIME_CONTINUE = 0xFB,
+    FM_MIDI_REALTIME_STOP = 0xFC
 };
 
 typedef struct {
@@ -30,13 +34,34 @@ static inline int fm_midi_decode_packet(uint32_t packet, FmMidiMessage *message)
 {
     uint8_t status = (uint8_t)((packet >> 8) & 0xFFu);
 
-    if (!message || status < 0x80u || status >= 0xF0u)
+    if (!message || status < 0x80u
+        || (status >= 0xF0u && status < 0xF8u))
         return 0;
-    message->status = status & 0xF0u;
+    message->status = status >= 0xF8u ? status : status & 0xF0u;
     message->channel = status & 0x0Fu;
     message->data1 = (uint8_t)((packet >> 16) & 0x7Fu);
     message->data2 = (uint8_t)((packet >> 24) & 0x7Fu);
     return 1;
+}
+
+static inline int fm_midi_is_clock(const FmMidiMessage *message)
+{
+    return message && message->status == FM_MIDI_REALTIME_CLOCK;
+}
+
+static inline int fm_midi_is_start(const FmMidiMessage *message)
+{
+    return message && message->status == FM_MIDI_REALTIME_START;
+}
+
+static inline int fm_midi_is_continue(const FmMidiMessage *message)
+{
+    return message && message->status == FM_MIDI_REALTIME_CONTINUE;
+}
+
+static inline int fm_midi_is_stop(const FmMidiMessage *message)
+{
+    return message && message->status == FM_MIDI_REALTIME_STOP;
 }
 
 static inline int fm_midi_is_panic(const FmMidiMessage *message)

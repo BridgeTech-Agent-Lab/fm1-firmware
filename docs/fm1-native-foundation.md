@@ -48,6 +48,12 @@ The same service supports selected-channel and Omni policies. Channel values
 are zero-based inside the decoder and can be presented as channels 1–16 by a
 product UI; developer mode bypasses the selected-channel restriction while
 still rejecting invalid channel values.
+The Foundation probe also includes a minimal ascending arpeggiator. ARP
+toggles it for the current held-note set, internal timing runs at 120 BPM,
+and the MIDI management page selects internal or external MIDI clock plus
+quarter, eighth, sixteenth, thirty-second, and triplet divisions. MIDI clock
+transport messages start, continue, and stop the sequence; PLAY/STOP panic
+clears both the arpeggiator output and its held-note state.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
 assigning product-specific meanings to those controls. The shared encoder

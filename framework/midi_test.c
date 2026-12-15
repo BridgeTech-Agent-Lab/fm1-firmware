@@ -6,6 +6,7 @@
 int main(void)
 {
     const FmMidiNoteRange low_range = {36u, 55u};
+    FmMidiMessage message;
 
     CHECK(fm_midi_note_allowed(36u, &low_range, 0));
     CHECK(fm_midi_note_allowed(55u, &low_range, 0));
@@ -19,5 +20,14 @@ int main(void)
     CHECK(fm_midi_channel_allowed(15u, FM_MIDI_CHANNEL_OMNI, 0));
     CHECK(fm_midi_channel_allowed(15u, 3u, 1));
     CHECK(!fm_midi_channel_allowed(16u, FM_MIDI_CHANNEL_OMNI, 1));
+    CHECK(fm_midi_decode_packet((uint32_t)FM_MIDI_REALTIME_CLOCK << 8,
+                                &message));
+    CHECK(fm_midi_is_clock(&message));
+    CHECK(fm_midi_decode_packet((uint32_t)FM_MIDI_REALTIME_START << 8,
+                                &message));
+    CHECK(fm_midi_is_start(&message));
+    CHECK(fm_midi_decode_packet((uint32_t)FM_MIDI_REALTIME_STOP << 8,
+                                &message));
+    CHECK(fm_midi_is_stop(&message));
     return 0;
 }

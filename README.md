@@ -27,7 +27,9 @@ The current Foundation includes:
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,
-  FX-button cycling, SEL entry/exit, and K1–K4 parameter routing;
+  FX entry, PLAY exit, SEL effect cycling, and K1–K4 parameter routing;
+- a clocked ascending arpeggiator with internal 120 BPM timing, MIDI clock
+  support, straight/triplet divisions, and ARP-button activation;
 - versioned persistence headers and deferred/coalesced save scheduling for
   products that opt into storage;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
