@@ -161,6 +161,8 @@ jobs:
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
+          grep -Fq 'FOUNDATION_OCTAVE_MIN = -4' foundation/app.c
+          grep -Fq 'FOUNDATION_OCTAVE_MAX = 4' foundation/app.c
           grep -Fq '#define APP_SPLASH' foundation/app.h
           grep -Fq '#define APP_CANVAS_PX (240u * 240u)' foundation/app.h
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK)' foundation/app.c
@@ -216,6 +218,7 @@ jobs:
               "foundation_control_pickup true\n"
               "foundation_gesture_router true\n"
               "foundation_midi_note_policy true\n"
+              "foundation_keybed_octave_range true\n"
               "foundation_midi_channel_policy true\n"
               "foundation_display_infrastructure true\n"
               "foundation_full_canvas true\n"

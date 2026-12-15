@@ -56,6 +56,8 @@ current baseline includes:
 - the seven-encoder control and acceleration services;
 - gesture routing, soft-takeover support, MIDI channel and note-range policy,
   and MIDI panic handling;
+- a `-4…+4` onboard-keybed transpose range while retaining full `0–127`
+  external-MIDI acceptance;
 - display redraw/signature infrastructure with a full 240×240 canvas;
 - a 240×240 raster Foundation splash screen shown for three seconds at boot;
 - composited button/key LED services;

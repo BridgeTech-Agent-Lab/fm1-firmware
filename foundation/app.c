@@ -34,6 +34,7 @@ static FoundationOscillator voice;
 enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
 enum { FOUNDATION_CONTROL_COUNT = NE };
 enum { FOUNDATION_DEVELOPER_MODE = 1 };
+enum { FOUNDATION_OCTAVE_MIN = -4, FOUNDATION_OCTAVE_MAX = 4 };
 
 static const FmMidiNoteRange foundation_midi_range = {
     FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
@@ -202,11 +203,11 @@ static void drain_buttons(void)
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
     if (events.pressed & (1u << B_OCTDN)) {
-        if (voice.octave > -2)
+        if (voice.octave > FOUNDATION_OCTAVE_MIN)
             --voice.octave;
     }
     if (events.pressed & (1u << B_OCTUP)) {
-        if (voice.octave < 2)
+        if (voice.octave < FOUNDATION_OCTAVE_MAX)
             ++voice.octave;
     }
 }
