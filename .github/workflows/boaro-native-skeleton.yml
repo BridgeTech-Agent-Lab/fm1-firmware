@@ -95,7 +95,7 @@ jobs:
           image = Path(metadata["image"])
           data = image.read_bytes()
           assert len(data) <= 300_000
-          assert data[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+          assert data[:8] == b"\x89PNG\r\n\x1a\n"
           width, height = struct.unpack(">II", data[16:24])
           assert 240 <= width <= 1024 and width == height
           assert image.exists()
