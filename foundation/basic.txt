@@ -37,6 +37,9 @@ expect midi_clock_source 0
 expect midi_clock_rate 1
 tap GLO
 wait 30
+expect midi_page 1
+tap PLAY
+wait 30
 expect midi_page 0
 tap FX
 wait 30

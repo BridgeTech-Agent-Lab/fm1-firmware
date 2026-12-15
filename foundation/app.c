@@ -270,7 +270,9 @@ static void drain_buttons(void)
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
     if (voice.midi_page) {
-        if (events.pressed & (1u << B_GLO))
+        /* GLO is the entry indicator for this modal page. PLAY/STOP is the
+         * universal short-press exit control. */
+        if (events.short_press & (1u << B_PLAY))
             voice.midi_page = 0u;
         return;
     }
@@ -347,8 +349,10 @@ static void update_lights(void)
     uint32_t bright_buttons = buttons;
     if (voice.fx.active)
         bright_buttons |= 1u << B_FX;
-    if (voice.midi_page)
+    if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
+        bright_buttons |= 1u << B_PLAY;
+    }
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
                    voice.touch_keys, midi_keys, 1);
     plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
@@ -519,7 +523,7 @@ static void draw_midi_page(void)
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
-    cv_text(176, 10, &FONT_XS, "GLO RETURN", C_GRAY);
+    cv_text(176, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
     cv_text(8, 52, &FONT_XS, "CHANNEL", C_GRAY);
     if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
         cv_text(8, 68, &FONT_B, "OMNI", C_HI);
