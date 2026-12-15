@@ -10,6 +10,12 @@ The workflow does not use the stock V16 package or `tools/v16_package.py`.
 metadata. Product applications such as BoarO and Killer Bee are intended to
 build on this layer rather than define it.
 
+Foundation's community identity namespace is `FM-1_7266`. Development
+packages report `FM-1_726600`; release packages append the major, minor, and
+patch components as two digits each. Foundation is a reusable probe rather
+than a finished public instrument, but keeping its identity unique prevents
+future products and community listings from inheriting a shared base number.
+
 ## Scope
 
 This is a single monophonic band-limited saw oscillator with MIDI note handling, onboard
