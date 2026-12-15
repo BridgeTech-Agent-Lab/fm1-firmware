@@ -3,6 +3,14 @@ expect app_name 10
 expect control_count 7
 expect control0_min -64
 expect control0_max 63
+midi B0 4A 7F
+wait 30
+expect cc_number 74
+expect cc_value 127
+midi B0 01 12
+wait 30
+expect cc_number 1
+expect cc_value 18
 midi 90 3C 64
 wait 100
 expect note 60

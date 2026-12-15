@@ -198,6 +198,13 @@ jobs:
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
+          grep -Fq 'voice.cc_number = message.data1' foundation/app.c
+          grep -Fq 'voice.cc_value = message.data2' foundation/app.c
+          grep -Fq 'cv_text(8, 205, &FONT_XS, "CC"' foundation/app.c
+          grep -Fq 'expect cc_number 74' foundation/tests/basic.txt
+          grep -Fq 'expect cc_value 127' foundation/tests/basic.txt
+          grep -Fq 'expect cc_number 1' foundation/tests/basic.txt
+          grep -Fq 'expect cc_value 18' foundation/tests/basic.txt
           grep -Fq '#include "framework/persistence.h"' foundation/app.c
           grep -Fq 'FmPersistenceDeferred persistence' foundation/app.c
           grep -Fq 'fm_persistence_init(&voice.persistence)' foundation/app.c

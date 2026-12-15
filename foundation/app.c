@@ -29,6 +29,9 @@ typedef struct {
     FmEncoderAcceleration encoder_acceleration[NE];
     FmDisplayState display;
     FmLedFrame leds;
+    uint8_t cc_seen;
+    uint8_t cc_number;
+    uint8_t cc_value;
     /* The probe carries the reusable persistence scheduler but deliberately
      * does not save its own controls or live performance state. */
     FmPersistenceDeferred persistence;
@@ -173,6 +176,12 @@ static void drain_midi(void)
         if (!fm_midi_channel_allowed(message.channel, foundation_midi_channel,
                                      FOUNDATION_DEVELOPER_MODE))
             continue;
+        if (message.status == 0xB0u) {
+            voice.cc_seen = 1u;
+            voice.cc_number = message.data1;
+            voice.cc_value = message.data2;
+            continue;
+        }
         int note = (int)message.data1;
         int velocity = (int)message.data2;
         if (message.status == 0x90u && velocity)
@@ -417,6 +426,9 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, voice.gate);
     signature = fm_display_signature_mix(signature, voice.octave);
     signature = fm_display_signature_mix(signature, master);
+    signature = fm_display_signature_mix(signature, voice.cc_seen);
+    signature = fm_display_signature_mix(signature, voice.cc_number);
+    signature = fm_display_signature_mix(signature, voice.cc_value);
     for (uint32_t role = 0; role < NE; ++role)
         signature = fm_display_signature_mix(
             signature, (uint32_t)voice.encoders[role]);
@@ -454,7 +466,16 @@ static void draw_ui(void)
     }
 
     draw_foundation_pedalboard();
-    cv_text(8, 205, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
+    cv_text(8, 205, &FONT_XS, "CC", voice.cc_seen ? C_HI : C_GRAY);
+    if (voice.cc_seen) {
+        foundation_int_text(voice.cc_number, value);
+        cv_text(28, 205, &FONT_XS, value, C_HI);
+        cv_text(46, 205, &FONT_XS, ":", C_GRAY);
+        foundation_int_text(voice.cc_value, value);
+        cv_text(58, 205, &FONT_XS, value, C_HI);
+    } else {
+        cv_text(28, 205, &FONT_XS, "--:--", C_DIM);
+    }
     cv_text(160, 205, &FONT_XS, "OCT", C_GRAY);
     foundation_int_text(voice.octave, value);
     cv_text(186, 205, &FONT_XS, value, C_HI);
@@ -493,6 +514,10 @@ int app_expect(const char *what, int *got)
         *got = voice.note;
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
+    else if (same_text(what, "cc_number"))
+        *got = voice.cc_seen ? (int)voice.cc_number : -1;
+    else if (same_text(what, "cc_value"))
+        *got = voice.cc_seen ? (int)voice.cc_value : -1;
     else if (same_text(what, "octave"))
         *got = voice.octave;
     else if (same_text(what, "led_buttons"))

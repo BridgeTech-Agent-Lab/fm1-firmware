@@ -32,6 +32,10 @@ Off panic controllers. The Foundation Probe applies that signal to its own
 active state; a future instrument chooses its own voice topology and
 user-facing panic gesture. The Foundation Probe also provides a long-press
 PLAY/STOP panic gesture as a deliberately product-local interface example.
+In developer mode, the lower-left display readout shows the most recently
+accepted non-panic MIDI CC as `CC number:value`; each newer CC replaces the
+previous readout. Panic controllers remain reserved for panic and are not
+shown as ordinary CC diagnostics.
 The MIDI service also provides a product-configurable note range: normal mode
 can reject notes outside the instrument's declared range, while developer mode
 can expose the complete MIDI range 0–127. Foundation runs in developer mode,
