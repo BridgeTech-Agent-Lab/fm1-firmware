@@ -10,6 +10,10 @@ wave. A single illuminated key travels
 back and forth with the field position, so the light show follows the drone's
 clock rather than a played note.
 
+NRDLR's community identity namespace is `FM-1_7267`. Development packages
+report `FM-1_726700`; release packages append the major, minor, and patch
+components as two digits each.
+
 The PLAY/STOP indicator is green while the drone is idle and red while it is
 running.
 
