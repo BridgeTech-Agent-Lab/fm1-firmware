@@ -25,7 +25,7 @@ static void silence(void *context)
 static int check(int condition, const char *what)
 {
     if (!condition) {
-        printf("FAIL: %s\n", what);
+        fprintf(stderr, "FAIL: %s\n", what);
         return 0;
     }
     return 1;
@@ -101,5 +101,5 @@ int main(void)
 
     fm_arp_panic(&arp);
     return check(fm_arp_held_count(&arp) == 0u && log.silences > 0u,
-                  "panic clears held notes and output");
+                 "panic clears held notes and output") ? 0 : 1;
 }
