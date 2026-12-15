@@ -5,10 +5,10 @@ pinned `fm1-base` repository recursively, keeps its `felucca-bsp` submodule,
 copies the template application, and replaces only the application source,
 header, and host scenario with a small foundation probe voice.
 
-The workflow does not use the stock V16 package or `tools/v16_package.py`.
-`fm1-base` emits the complete native `.fwsc`, including its matching loader and
-metadata. Product applications such as BoarO and Killer Bee are intended to
-build on this layer rather than define it.
+The workflow does not use the stock V16 package or legacy application-replacement
+tooling. `fm1-base` emits the complete native `.fwsc`, including its matching loader and
+metadata. Product applications such as NRDLR and future instruments are
+intended to build on this layer rather than define it.
 
 Foundation's community identity namespace is `FM-1_7266`. Development
 packages report `FM-1_726600`; release packages append the major, minor, and
@@ -45,7 +45,7 @@ product UI; developer mode bypasses the selected-channel restriction while
 still rejecting invalid channel values.
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
-assigning BoarO-specific meanings to those controls. The shared encoder
+assigning product-specific meanings to those controls. The shared encoder
 service preserves fine single-detent movement, accelerates sustained turns,
 and resets on reversal or idle. The control service also provides normalized
 soft takeover for future products with absolute knobs; this probe uses the
