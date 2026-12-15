@@ -1,42 +1,20 @@
-# FM-1 Firmware
+# FM-1 Native Instrument Foundation
 
-This repository contains the native custom-firmware foundation and development
-projects for the M-VAVE FM-1:
-
-- **FM-1 Native Instrument Foundation** — the reusable services and probe
-  application used by future instruments.
-
-BoarO has graduated to its own repository:
-[`BridgeTech-Agent-Lab/boaro`](https://github.com/BridgeTech-Agent-Lab/boaro).
-Its releases, source, installer, documentation, and Firmware Hub metadata are
-maintained there. This repository retains only the migration record and Git
-history needed to understand the earlier development path.
-
-The projects are built through the native [`fm1-base`](https://github.com/charlesvestal/fm1-base)
-packaging path. They do not transplant an application into the stock V16
-package.
-
-NRDLR / The Nerdler has graduated to its own repository:
-[`BridgeTech-Agent-Lab/nrdlr`](https://github.com/BridgeTech-Agent-Lab/nrdlr).
-Its source, workflow, assets, and release history are maintained there. This
-repository retains the migration record and the shared Foundation services.
-
-## Current status
-
-### BoarO — maintained in its dedicated repository
-
-BoarO is a released retro low-register bass instrument. Its canonical source,
-release assets, browser installer, user manual, and Firmware Hub listing now
-live in the [dedicated BoarO repository](https://github.com/BridgeTech-Agent-Lab/boaro).
-The migration is documented in
-[`docs/migrations/boaro-dedicated-repository.md`](docs/migrations/boaro-dedicated-repository.md).
-
-### Foundation — current development baseline
+This repository contains the reusable native instrument foundation for the
+M-VAVE FM-1. It provides shared control, display, encoder, gesture, LED, MIDI,
+and persistence services, along with a small Foundation probe application used
+to validate those services on host and FM-1 hardware.
 
 ![Foundation splash screen](foundation-splash.png)
 
-The Foundation is the reusable native layer for future FM-1 instruments. The
-current baseline includes:
+The Foundation is built through the native
+[`fm1-base`](https://github.com/charlesvestal/fm1-base) packaging path. It
+produces a complete native `.fwsc` package and does not transplant an
+application into the stock V16 package.
+
+## Current Foundation baseline
+
+The current Foundation includes:
 
 - native package generation from the pinned `fm1-base` revision;
 - the seven-encoder control and acceleration services;
@@ -53,7 +31,8 @@ current baseline includes:
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
 
 The Foundation remains a reusable development baseline rather than a finished
-public synthesizer. The current [`foundation-v1.0.2` validation release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-v1.0.2)
+public synthesizer. The current
+[`foundation-v1.0.2` validation release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-v1.0.2)
 includes the live MIDI CC diagnostic and has been tested on FM-1 hardware with
 USB MIDI note and CC input. The older
 [`foundation-probe-v1.0.1` release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-probe-v1.0.1)
@@ -67,7 +46,7 @@ The pinned upstream foundation revision is:
 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
 ```
 
-The current product workflows are:
+The current workflow is:
 
 - [`foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml)
 
@@ -109,10 +88,24 @@ compatibility and recovery records belong with the product repository.
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
 | [`framework/`](framework/) | Shared control, display, encoder, gesture, LED, and MIDI services |
-| [`docs/migrations/nrdlr-dedicated-repository.md`](docs/migrations/nrdlr-dedicated-repository.md) | NRDLR repository migration record |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
+| [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Redistribution and licensing checklist |
+
+## Related projects and migration history
+
+BoarO is a released retro low-register bass instrument maintained in its
+[dedicated repository](https://github.com/BridgeTech-Agent-Lab/boaro), which
+contains its canonical source, release assets, browser installer, user manual,
+and Firmware Hub metadata. Its migration record is in
+[`docs/migrations/boaro-dedicated-repository.md`](docs/migrations/boaro-dedicated-repository.md).
+
+NRDLR / The Nerdler is a native drone-synth prototype maintained in its
+[dedicated repository](https://github.com/BridgeTech-Agent-Lab/nrdlr). Its
+source, workflow, assets, and release history are no longer duplicated here.
+Its migration is recorded in
+[`docs/migrations/nrdlr-dedicated-repository.md`](docs/migrations/nrdlr-dedicated-repository.md).
 
 ## Licensing
 
