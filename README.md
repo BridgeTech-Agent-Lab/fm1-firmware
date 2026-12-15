@@ -57,6 +57,7 @@ current baseline includes:
 - gesture routing, soft-takeover support, MIDI channel and note-range policy,
   and MIDI panic handling;
 - display redraw/signature infrastructure with a full 240×240 canvas;
+- a 240×240 raster Foundation splash screen shown for three seconds at boot;
 - composited button/key LED services;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
 

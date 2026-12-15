@@ -9,6 +9,7 @@
 #include "framework/led.h"
 #include "framework/midi.h"
 #include "touch.h"
+#include "ui/foundation_splash_assets.h"
 
 typedef struct {
     uint32_t phase;
@@ -302,6 +303,83 @@ static void foundation_note_name(int32_t note, char *out)
         *out++ = *name++;
     *out++ = (char)('0' + octave);
     *out = 0;
+}
+
+static void draw_foundation_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0;
+    while (x < foundation_splash_width) {
+        uint32_t color_index = (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+        while (x < foundation_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                foundation_splash_colors[color_index]);
+    }
+}
+
+static void draw_foundation_splash(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[120];
+    uint32_t input = 0;
+    uint32_t output = 0;
+    uint32_t window_position = 0;
+    uint32_t row_bytes = 0;
+    uint8_t control = 0;
+    uint8_t control_bits = 0;
+
+    cv_begin(foundation_splash_width, foundation_splash_height,
+             foundation_splash_colors[0]);
+    while (output < foundation_splash_width * foundation_splash_height
+           && input < foundation_splash_data_size) {
+        if (!control_bits) {
+            control = foundation_splash_data[input++];
+            control_bits = 8;
+        }
+        if (control & 1u) {
+            uint8_t value = foundation_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == 120u) {
+                draw_foundation_splash_row(row, (output / 120u) - 1u);
+                row_bytes = 0;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)foundation_splash_data[input] << 4)
+                | ((uint32_t)foundation_splash_data[input + 1u] >> 4);
+            uint32_t length = (foundation_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0; i < length
+                         && output < foundation_splash_width * foundation_splash_height;
+                 ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == 120u) {
+                    draw_foundation_splash_row(row, (output / 120u) - 1u);
+                    row_bytes = 0;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_blit(0, 0);
+}
+
+void app_splash(void)
+{
+    draw_foundation_splash();
+#ifndef PLAT_HOST
+    fm1_delay_ms(3000u);
+#endif
 }
 
 static void draw_ui(void)

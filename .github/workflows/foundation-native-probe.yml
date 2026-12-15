@@ -7,6 +7,8 @@ on:
     paths:
       - "foundation/**"
       - "framework/**"
+      - "docs/ui/foundation/**"
+      - "tools/generate_foundation_splash_assets.py"
       - "docs/fm1-native-foundation.md"
       - ".github/workflows/foundation-native-probe.yml"
   workflow_dispatch:
@@ -54,6 +56,12 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
+      - name: Regenerate Foundation splash asset
+        run: |
+          set -euo pipefail
+          fm1-base/.venv/bin/python project/tools/generate_foundation_splash_assets.py
+          git -C project diff --exit-code -- foundation/ui/foundation_splash_assets.h
+
       - name: Test shared control helpers
         run: |
           set -euo pipefail
@@ -85,6 +93,8 @@ jobs:
           cp -a fm1-base/template fm1-base/foundation
           cp project/foundation/app.c fm1-base/foundation/app.c
           cp project/foundation/app.h fm1-base/foundation/app.h
+          mkdir -p fm1-base/foundation/ui
+          cp project/foundation/ui/foundation_splash_assets.h fm1-base/foundation/ui/foundation_splash_assets.h
           mkdir -p fm1-base/foundation/framework
           cp project/framework/control.h fm1-base/foundation/framework/control.h
           cp project/framework/display.h fm1-base/foundation/framework/display.h
@@ -151,8 +161,13 @@ jobs:
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
+          grep -Fq '#define APP_SPLASH' foundation/app.h
           grep -Fq '#define APP_CANVAS_PX (240u * 240u)' foundation/app.h
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK)' foundation/app.c
+          grep -Fq '#include "ui/foundation_splash_assets.h"' foundation/app.c
+          grep -Fq 'draw_foundation_splash' foundation/app.c
+          grep -Fq 'fm1_delay_ms(3000u)' foundation/app.c
+          grep -Fq 'foundation_splash_data_size' foundation/ui/foundation_splash_assets.h
           test -s foundation/framework/control.h
           test -s foundation/framework/display.h
           test -s foundation/framework/encoder.h
@@ -205,6 +220,8 @@ jobs:
               "foundation_display_infrastructure true\n"
               "foundation_full_canvas true\n"
               "foundation_canvas_height_display true\n"
+              "foundation_splash_screen true\n"
+              "foundation_splash_three_seconds true\n"
               "foundation_led_infrastructure true\n"
               "foundation_midi_panic true\n"
               "foundation_play_hold_panic true\n"
@@ -270,6 +287,7 @@ jobs:
           - Native target build passed.
           - Host audio and behavior checks passed.
           - Control-descriptor and pitch-display checks passed.
+          - Full-canvas and three-second splash checks passed.
           - Package identity and checksum validation passed.
           - Hardware flashing remains a separate explicit authorization.
           """

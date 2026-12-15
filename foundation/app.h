@@ -5,7 +5,8 @@
 #include "plat.h"
 
 #define APP_NAME "FOUNDATION"
-#define APP_SPLASH_RGB RGB(90, 160, 220)
+#define APP_SPLASH_RGB RGB(14, 13, 13)
+#define APP_SPLASH
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_BLOCK 256u
 #define APP_HOST_EXPECT
