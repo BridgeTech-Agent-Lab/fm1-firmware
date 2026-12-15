@@ -3,6 +3,18 @@ expect app_name 10
 expect control_count 7
 expect control0_min -64
 expect control0_max 63
+press EDIT
+wait 1600
+expect credits_page 1
+release EDIT
+wait 30
+expect credits_page 1
+tap EDIT
+wait 30
+expect credits_page 1
+tap PLAY
+wait 30
+expect credits_page 0
 tap GLO
 wait 30
 expect midi_page 1

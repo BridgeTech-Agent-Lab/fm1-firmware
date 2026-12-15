@@ -243,6 +243,10 @@ jobs:
           test -s foundation/framework/persistence.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
+          grep -Fq 'draw_credits_page' foundation/app.c
+          grep -Fq 'INDEPENDENT PROJECT' foundation/app.c
+          grep -Fq 'expect credits_page 1' foundation/tests/basic.txt
+          grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
           test -s foundation/framework/midi.h
           grep -Fq 'draw_midi_page' foundation/app.c
           grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c

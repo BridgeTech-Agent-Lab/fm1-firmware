@@ -31,6 +31,7 @@ typedef struct {
     FmDisplayState display;
     FmLedFrame leds;
     FmFxShell fx;
+    uint8_t credits_page;
     uint8_t midi_page;
     uint8_t midi_channel;
     uint8_t midi_clock_source;
@@ -269,6 +270,13 @@ static void drain_buttons(void)
 
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
+    if (voice.credits_page) {
+        /* EDIT is the entry indicator for this modal page. PLAY/STOP is the
+         * universal short-press exit control. */
+        if (events.short_press & (1u << B_PLAY))
+            voice.credits_page = 0u;
+        return;
+    }
     if (voice.midi_page) {
         /* GLO is the entry indicator for this modal page. PLAY/STOP is the
          * universal short-press exit control. */
@@ -289,6 +297,10 @@ static void drain_buttons(void)
             fm_fx_shell_cycle(&voice.fx);
         return;
     }
+    if (events.long_press & (1u << B_EDIT)) {
+        voice.credits_page = 1u;
+        return;
+    }
     if (events.pressed & (1u << B_FX)) {
         fm_fx_shell_enter(&voice.fx);
         return;
@@ -305,6 +317,8 @@ static void drain_buttons(void)
 
 static void drain_encoders(void)
 {
+    if (voice.credits_page)
+        return;
     if (voice.midi_page) {
         int32_t channel_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
@@ -355,6 +369,10 @@ static void update_lights(void)
     }
     if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
+        bright_buttons |= 1u << B_PLAY;
+    }
+    if (voice.credits_page) {
+        bright_buttons |= 1u << B_EDIT;
         bright_buttons |= 1u << B_PLAY;
     }
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
@@ -549,6 +567,26 @@ static void draw_midi_page(void)
     cv_blit(0, 0);
 }
 
+static void draw_credits_page(void)
+{
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_rect(6, 6, 228, 228, C_DIM);
+    cv_rect(8, 8, 224, 224, C_BLACK);
+    cv_text(16, 16, &FONT_B, "FM1 FOUNDATION", C_HI);
+    cv_text(164, 16, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
+    cv_rect(16, 42, 208, 1, C_DIM);
+    cv_text(16, 58, &FONT_XS, "FM-1 NATIVE INSTRUMENT BASE", C_GRAY);
+    cv_text(16, 78, &FONT_B, "BUILT ON FM1-BASE", C_WHITE);
+    cv_text(16, 108, &FONT_XS, "UPSTREAM AUTHOR", C_GRAY);
+    cv_text(16, 124, &FONT_B, "CHARLES VESTAL", C_WHITE);
+    cv_text(16, 154, &FONT_XS, "PROJECT", C_GRAY);
+    cv_text(16, 170, &FONT_B, "BRIDGETECH AGENT LAB", C_WHITE);
+    cv_text(16, 198, &FONT_XS, "MPL-2.0 / INDEPENDENT PROJECT", C_GRAY);
+    cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);
+    cv_text(174, 216, &FONT_XS, "PLAY EXIT", C_GRAY);
+    cv_blit(0, 0);
+}
+
 void app_splash(void)
 {
     draw_foundation_splash();
@@ -574,6 +612,7 @@ static void draw_ui(void)
         signature = fm_display_signature_mix(
             signature, (uint32_t)fm_fx_shell_value(&voice.fx, parameter));
     signature = fm_display_signature_mix(signature, voice.gate);
+    signature = fm_display_signature_mix(signature, voice.credits_page);
     signature = fm_display_signature_mix(signature, voice.midi_page);
     signature = fm_display_signature_mix(signature, voice.midi_channel);
     signature = fm_display_signature_mix(signature, voice.midi_clock_source);
@@ -590,6 +629,10 @@ static void draw_ui(void)
         return;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    if (voice.credits_page) {
+        draw_credits_page();
+        return;
+    }
     if (voice.midi_page) {
         draw_midi_page();
         return;
@@ -718,6 +761,8 @@ int app_expect(const char *what, int *got)
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
     else if (same_text(what, "midi_page"))
         *got = voice.midi_page;
+    else if (same_text(what, "credits_page"))
+        *got = voice.credits_page;
     else if (same_text(what, "midi_channel"))
         *got = voice.midi_channel;
     else if (same_text(what, "midi_clock_source"))
