@@ -237,13 +237,13 @@ static void drain_buttons(void)
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
     if (voice.fx.active) {
-        if (events.pressed & (1u << B_SEL))
-            fm_fx_shell_exit(&voice.fx);
         if (events.pressed & (1u << B_FX))
+            fm_fx_shell_exit(&voice.fx);
+        if (events.pressed & (1u << B_SEL))
             fm_fx_shell_cycle(&voice.fx);
         return;
     }
-    if (events.pressed & (1u << B_SEL)) {
+    if (events.pressed & (1u << B_FX)) {
         fm_fx_shell_enter(&voice.fx);
         return;
     }
@@ -488,13 +488,13 @@ static void draw_ui(void)
         const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
         static const int32_t parameter_x[] = {8, 68, 128, 188};
         cv_text(8, 10, &FONT_B, "FX MANAGEMENT", C_HI);
-        cv_text(184, 10, &FONT_XS, "SEL EXIT", C_GRAY);
+        cv_text(184, 10, &FONT_XS, "FX EXIT", C_GRAY);
         if (effect)
             cv_text(8, 42, &FONT_M, effect->name, C_HI);
         cv_text(8, 72, &FONT_XS, "FX", C_GRAY);
         foundation_int_text((int32_t)voice.fx.selected + 1, value);
         cv_text(28, 72, &FONT_B, value, C_HI);
-        cv_text(8, 96, &FONT_XS, "PRESS FX TO CYCLE", C_GRAY);
+        cv_text(8, 96, &FONT_XS, "PRESS SEL TO CYCLE", C_GRAY);
         for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
              ++parameter) {
             int32_t x = parameter_x[parameter];

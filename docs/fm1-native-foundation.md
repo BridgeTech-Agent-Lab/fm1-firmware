@@ -74,7 +74,7 @@ not persist its own encoder, octave, note, or live-performance state.
 
 The FX management shell provides an audio-neutral multi-effect UI contract.
 Products can register up to eight named effect descriptors, each with up to
-four clamped parameter slots. `SEL` enters or exits the shell, `FX` cycles the
+four clamped parameter slots. `FX` enters or exits the shell, `SEL` cycles the
 selected effect, and K1–K4 route to its four parameter values. The shell does
 not process audio, choose effect algorithms, or persist values; those remain
 product decisions.
