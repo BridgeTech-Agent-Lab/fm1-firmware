@@ -25,7 +25,7 @@ static void silence(void *context)
 static int check(int condition, const char *what)
 {
     if (!condition) {
-        fprintf(stderr, "FAIL: %s\n", what);
+        printf("FAIL: %s\n", what);
         return 0;
     }
     return 1;

@@ -120,10 +120,13 @@ jobs:
             -o /tmp/foundation-fx-test
           /tmp/foundation-fx-test
           echo 'arp_test'
+          echo 'arp_test_compile'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/arp_test.c \
             -o /tmp/foundation-arp-test
+          echo 'arp_test_run'
           /tmp/foundation-arp-test
+          echo 'arp_test_passed'
 
       - name: Overlay only the minimal foundation application
         shell: bash
