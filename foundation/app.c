@@ -307,6 +307,21 @@ static void foundation_note_name(int32_t note, char *out)
     *out = 0;
 }
 
+static void draw_foundation_pedalboard(void)
+{
+    static const char *const key_name[12] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+    int active = voice.note >= 0 ? voice.note % 12 : -1;
+
+    cv_text(8, 154, &FONT_XS, "PEDALS", C_GRAY);
+    for (uint32_t key = 0; key < 12u; ++key) {
+        int32_t x = 8 + (int32_t)key * 19;
+        int color = (int)key == active ? C_HI : C_DIM;
+        cv_text(x, 166, &FONT_XS, key_name[key], color);
+    }
+}
+
 static void draw_foundation_splash_row(const uint8_t *row, uint32_t y)
 {
     uint32_t x = 0;
@@ -427,12 +442,13 @@ static void draw_ui(void)
         int32_t x = role < 3u
             ? 8 + display_role * 77
             : 8 + display_role * 58;
-        int32_t y = role < 3u ? 90 : 140;
+        int32_t y = role < 3u ? 78 : 112;
         cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
         foundation_int_text(voice.encoders[role], value);
         cv_text(x, y + 12, &FONT_XS, value, C_HI);
     }
 
+    draw_foundation_pedalboard();
     cv_text(8, 205, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
     cv_text(160, 205, &FONT_XS, "OCT", C_GRAY);
     foundation_int_text(voice.octave, value);
