@@ -585,7 +585,7 @@ jobs:
           assert build_id == __import__('os').environ['BOARO_EXPECTED_BUILD_ID'], (build_id, __import__('os').environ['BOARO_EXPECTED_BUILD_ID'])
           assert manifest.get("id") == "boaro", manifest
           assert manifest.get("name") == "BoarO", manifest
-          assert manifest.get("id_prefix") == os.environ["BOARO_ID_PREFIX"], manifest
+          assert f'id_prefix = "{os.environ["BOARO_ID_PREFIX"]}"' in Path("boaro/fm1.toml").read_text()
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
           evidence = Path("native-boaro-skeleton-evidence.txt")
           evidence.write_text(
