@@ -47,6 +47,13 @@ Release resources:
 - [`docs/boaro-manual.html`](docs/boaro-manual.html)
 - [`downloads/boaro-usb.fwsc`](downloads/boaro-usb.fwsc)
 
+BoarO is being prepared for submission to The Firmware Hub. The repository
+now contains the Hub metadata in [`fmhub.json`](fmhub.json), but the published
+v1.0.2 package still uses its original `FM-1_1200` identity. The next BoarO
+release must be rebuilt with the reserved `FM-1_7265` namespace and must be
+accompanied by the controlled stock-V15 and alternate-firmware hardware runs
+listed in [`docs/firmware-hub-readiness.md`](docs/firmware-hub-readiness.md).
+
 ### Foundation — current development baseline
 
 The Foundation is the reusable native layer for future FM-1 instruments. The

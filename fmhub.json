@@ -1,0 +1,9 @@
+{
+  "what": "A retro low-register bass synthesizer for the M-VAVE FM-1. Shape two oscillators through a resonant filter, play four presets, and explore live graphical performance, envelope, and VCF displays.",
+  "displayname": "BoarO",
+  "author": "Haze Anderson",
+  "kinds": ["synth"],
+  "cheat": "https://www.hazeanderson.com/boaro/boaro-manual.html",
+  "image": "products/boaro-fm1/ui/screen-1-performance-240.png",
+  "color": "#C86B1B"
+}

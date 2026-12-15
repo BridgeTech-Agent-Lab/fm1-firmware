@@ -12,6 +12,10 @@ on:
       - "tools/generate_boaro_geddy_foot_asset.py"
       - "install.html"
       - "web/**"
+      - "LICENSE"
+      - "fmhub.json"
+      - "fmhub.md"
+      - "docs/firmware-hub-readiness.md"
       - "THIRD_PARTY_NOTICES.md"
       - ".github/workflows/boaro-native-skeleton.yml"
   workflow_dispatch:
@@ -66,6 +70,9 @@ jobs:
         run: |
           set -euo pipefail
           test -s install.html
+          test -s LICENSE
+          test -s fmhub.json
+          test -s fmhub.md
           test -s web/boaro-installer.js
           test -s web/vendor/fm1-base/fm1ota.js
           test -s web/vendor/fm1-base/fm1pkg.js
@@ -75,6 +82,25 @@ jobs:
           node --check web/vendor/fm1-base/fm1pkg.js
           node --check web/vendor/fm1-base/fm1ports.js
           test -s downloads/boaro-usb.fwsc
+          python3 - <<'PY'
+          import json
+          import struct
+          from pathlib import Path
+
+          metadata = json.loads(Path("fmhub.json").read_text())
+          assert len(metadata["what"]) <= 300
+          assert metadata["displayname"] == "BoarO"
+          assert metadata["author"] == "Haze Anderson"
+          assert metadata["kinds"] == ["synth"]
+          image = Path(metadata["image"])
+          data = image.read_bytes()
+          assert len(data) <= 300_000
+          assert data[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+          width, height = struct.unpack(">II", data[16:24])
+          assert 240 <= width <= 1024 and width == height
+          assert image.exists()
+          assert "sounds" not in metadata
+          PY
           test "$(wc -c < downloads/boaro-usb.fwsc | tr -d ' ')" = 616816
           test "$(sha256sum downloads/boaro-usb.fwsc | awk '{print $1}')" = 6ff640a0b940f01e4ae07aa030b0fed51e453df2393817992b54b00650622a1f
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' web/boaro-installer.js
