@@ -47,10 +47,12 @@ current baseline includes:
   products that opt into storage;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
 
-The Foundation is a development baseline, not a public product release. The
-historical [`foundation-probe-v1.0.1` release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-probe-v1.0.1)
-records an earlier validation point; the source in [`foundation/`](foundation/)
-is newer than that tag.
+The Foundation remains a reusable development baseline rather than a finished
+public synthesizer. The current [`foundation-v1.0.2` validation release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-v1.0.2)
+includes the live MIDI CC diagnostic and has been tested on FM-1 hardware with
+USB MIDI note and CC input. The older
+[`foundation-probe-v1.0.1` release](https://github.com/BridgeTech-Agent-Lab/fm1-firmware/releases/tag/foundation-probe-v1.0.1)
+is retained as historical validation evidence.
 
 ### NRDLR — working prototype
 
