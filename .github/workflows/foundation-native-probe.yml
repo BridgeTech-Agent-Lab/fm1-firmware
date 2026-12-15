@@ -104,6 +104,10 @@ jobs:
             project/framework/led_test.c \
             -o /tmp/foundation-led-test
           /tmp/foundation-led-test
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/persistence_test.c \
+            -o /tmp/foundation-persistence-test
+          /tmp/foundation-persistence-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -122,6 +126,7 @@ jobs:
           cp project/framework/gesture.h fm1-base/foundation/framework/gesture.h
           cp project/framework/led.h fm1-base/foundation/framework/led.h
           cp project/framework/midi.h fm1-base/foundation/framework/midi.h
+          cp project/framework/persistence.h fm1-base/foundation/framework/persistence.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -192,6 +197,9 @@ jobs:
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
+          grep -Fq '#include "framework/persistence.h"' foundation/app.c
+          grep -Fq 'FmPersistenceDeferred persistence' foundation/app.c
+          grep -Fq 'fm_persistence_init(&voice.persistence)' foundation/app.c
           grep -Fq '#include "build_id.h"' foundation/app.c
           grep -Fq 'FOUNDATION_BUILD_LABEL' foundation/app.c
           grep -Fq '#define FOUNDATION_BUILD_ID "g' foundation/build_id.h
@@ -213,6 +221,7 @@ jobs:
           test -s foundation/framework/encoder.h
           test -s foundation/framework/gesture.h
           test -s foundation/framework/led.h
+          test -s foundation/framework/persistence.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
           test -s foundation/framework/midi.h
@@ -287,6 +296,8 @@ jobs:
               "foundation_led_infrastructure true\n"
               "foundation_midi_panic true\n"
               "foundation_play_hold_panic true\n"
+              "foundation_persistence_service true\n"
+              "foundation_probe_persistence_disabled true\n"
               "raw_encoder_host_test true\n"
               "visible_encoder_ui true\n"
               "visible_note_number_and_pitch true\n"

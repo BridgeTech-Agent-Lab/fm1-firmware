@@ -62,6 +62,17 @@ three-second boot splash sourced from `docs/ui/foundation/foundation-splash.png`
 The LED service composes bright and dim button/key masks while retaining
 separate physical-key and MIDI-key masks, allowing each product to choose its
 own glow and selection policy before calling the platform LED driver.
+The persistence service provides versioned record headers and a deferred,
+coalesced save scheduler for products that opt into `plat_store_load()` and
+`plat_store_save()`. The Foundation probe initializes this service but does
+not persist its own encoder, octave, note, or live-performance state.
+
+Products should give each settings record a product-owned magic, schema
+version, and byte count; reject records that do not match; request a deferred
+save after an intentional persistence boundary; and call
+`fm_persistence_tick()` from the foreground loop before performing the actual
+`plat_store_save()`. Rapid encoder movement should replace the countdown,
+leaving one physical write after the gesture settles.
 
 ## Gate
 

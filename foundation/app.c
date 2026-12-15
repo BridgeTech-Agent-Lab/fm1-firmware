@@ -9,6 +9,7 @@
 #include "framework/gesture.h"
 #include "framework/led.h"
 #include "framework/midi.h"
+#include "framework/persistence.h"
 #include "touch.h"
 #include "ui/foundation_splash_assets.h"
 
@@ -28,6 +29,9 @@ typedef struct {
     FmEncoderAcceleration encoder_acceleration[NE];
     FmDisplayState display;
     FmLedFrame leds;
+    /* The probe carries the reusable persistence scheduler but deliberately
+     * does not save its own controls or live performance state. */
+    FmPersistenceDeferred persistence;
 } FoundationOscillator;
 
 static FoundationOscillator voice;
@@ -245,6 +249,7 @@ static void update_lights(void)
 void app_init(void)
 {
     voice = (FoundationOscillator){0};
+    fm_persistence_init(&voice.persistence);
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;

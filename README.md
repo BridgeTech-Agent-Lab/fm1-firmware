@@ -42,6 +42,8 @@ current baseline includes:
 - display redraw/signature infrastructure with a full 240×240 canvas;
 - a 240×240 raster Foundation splash screen shown for three seconds at boot;
 - composited button/key LED services;
+- versioned persistence headers and deferred/coalesced save scheduling for
+  products that opt into storage;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
 
 The Foundation is a development baseline, not a public product release. The
