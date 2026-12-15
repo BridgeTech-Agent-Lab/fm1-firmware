@@ -247,6 +247,9 @@ jobs:
           grep -Fq 'INDEPENDENT PROJECT' foundation/app.c
           grep -Fq 'expect credits_page 1' foundation/tests/basic.txt
           grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
+          grep -Fq 'cv_text(156, 16, &FONT_XS, FOUNDATION_BUILD_LABEL' foundation/app.c
+          grep -Fq 'cv_text(198, 198, &FONT_XS, "PLAY"' foundation/app.c
+          grep -Fq 'cv_text(198, 216, &FONT_XS, "EXIT"' foundation/app.c
           test -s foundation/framework/midi.h
           grep -Fq 'draw_midi_page' foundation/app.c
           grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c

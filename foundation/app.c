@@ -573,7 +573,7 @@ static void draw_credits_page(void)
     cv_rect(6, 6, 228, 228, C_DIM);
     cv_rect(8, 8, 224, 224, C_BLACK);
     cv_text(16, 16, &FONT_B, "FM1 FOUNDATION", C_HI);
-    cv_text(164, 16, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
+    cv_text(156, 16, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
     cv_rect(16, 42, 208, 1, C_DIM);
     cv_text(16, 58, &FONT_XS, "FM-1 NATIVE INSTRUMENT BASE", C_GRAY);
     cv_text(16, 78, &FONT_B, "BUILT ON FM1-BASE", C_WHITE);
@@ -583,7 +583,8 @@ static void draw_credits_page(void)
     cv_text(16, 170, &FONT_B, "BRIDGETECH AGENT LAB", C_WHITE);
     cv_text(16, 198, &FONT_XS, "MPL-2.0 / INDEPENDENT PROJECT", C_GRAY);
     cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);
-    cv_text(174, 216, &FONT_XS, "PLAY EXIT", C_GRAY);
+    cv_text(198, 198, &FONT_XS, "PLAY", C_GRAY);
+    cv_text(198, 216, &FONT_XS, "EXIT", C_GRAY);
     cv_blit(0, 0);
 }
 
