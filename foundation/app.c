@@ -281,7 +281,9 @@ static void drain_buttons(void)
         return;
     }
     if (voice.fx.active) {
-        if (events.pressed & (1u << B_FX))
+        /* FX is the entry indicator for this modal page. PLAY/STOP is the
+         * universal short-press exit control; SEL still changes effects. */
+        if (events.short_press & (1u << B_PLAY))
             fm_fx_shell_exit(&voice.fx);
         if (events.pressed & (1u << B_SEL))
             fm_fx_shell_cycle(&voice.fx);
@@ -347,8 +349,10 @@ static void update_lights(void)
         voice.note < base_note + NKEYS)
         midi_keys |= 1u << (voice.note - base_note);
     uint32_t bright_buttons = buttons;
-    if (voice.fx.active)
+    if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
+        bright_buttons |= 1u << B_PLAY;
+    }
     if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
         bright_buttons |= 1u << B_PLAY;
@@ -594,7 +598,7 @@ static void draw_ui(void)
         const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
         static const int32_t parameter_x[] = {8, 68, 128, 188};
         cv_text(8, 10, &FONT_B, "FX MANAGEMENT", C_HI);
-        cv_text(184, 10, &FONT_XS, "FX EXIT", C_GRAY);
+        cv_text(184, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
         if (effect)
             cv_text(8, 42, &FONT_M, effect->name, C_HI);
         cv_text(8, 72, &FONT_XS, "FX", C_GRAY);

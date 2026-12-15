@@ -255,6 +255,8 @@ jobs:
           grep -Fq 'events.short_press & (1u << B_PLAY)' foundation/app.c
           grep -Fq 'bright_buttons |= 1u << B_PLAY' foundation/app.c
           grep -Fq 'cv_text(176, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
+          grep -Fq 'cv_text(184, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
+          grep -Fq 'expect fx_page 1' foundation/tests/basic.txt
           for package in "${packages[0]}"; do
             test -s "$package"
             sha256sum "$package"

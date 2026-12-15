@@ -53,6 +53,9 @@ wait 30
 expect fx_selected 1
 tap FX
 wait 30
+expect fx_page 1
+tap PLAY
+wait 30
 expect fx_page 0
 midi B0 4A 7F
 wait 30
