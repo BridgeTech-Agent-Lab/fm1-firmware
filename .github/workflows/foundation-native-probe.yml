@@ -143,6 +143,7 @@ jobs:
               "site": 'site = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
               "tagline": 'tagline = "FM-1 native instrument foundation"',
               "description": 'description = "Reusable FM-1 native instrument foundation probe."',
+              "licence": 'licence = "MPL-2.0"',
           }
           for key, replacement in updates.items():
               text, count = re.subn(rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
@@ -209,6 +210,7 @@ jobs:
           grep -Fq 'int active = voice.note >= 0 ? voice.note % 12 : -1' foundation/app.c
           grep -Fq 'FOUNDATION_OCTAVE_MIN = -4' foundation/app.c
           grep -Fq 'FOUNDATION_OCTAVE_MAX = 4' foundation/app.c
+          grep -Fq 'licence = "MPL-2.0"' foundation/fm1.toml
           grep -Fq '#define APP_SPLASH' foundation/app.h
           grep -Fq '#define APP_CANVAS_PX (240u * 240u)' foundation/app.h
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK)' foundation/app.c
@@ -257,6 +259,7 @@ jobs:
           assert f'#define FOUNDATION_BUILD_ID "{expected_build_id}"' in build_id, build_id
           assert manifest.get("id") == "foundation", manifest
           assert manifest.get("name") == "FM1 Foundation", manifest
+          assert manifest.get("license") == "MPL-2.0", manifest
           assert f'id_prefix = "{os.environ["FOUNDATION_ID_PREFIX"]}"' in Path("foundation/fm1.toml").read_text()
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
           wav = Path("foundation/build/host/foundation-native.wav")
@@ -274,6 +277,7 @@ jobs:
               f"manifest_name {manifest.get('name')}\n"
               f"foundation_identity_prefix {os.environ['FOUNDATION_ID_PREFIX']}\n"
               f"foundation_package_identity {product}\n"
+              f"foundation_license {manifest.get('license')}\n"
               f"foundation_build_id {expected_build_id}\n"
               f"host_wav_bytes {wav.stat().st_size}\n"
               f"host_pcm_bytes {len(frames)}\n"
@@ -350,6 +354,7 @@ jobs:
           assert f'#define FOUNDATION_BUILD_ID "{expected_build_id}"' in Path("foundation/build_id.h").read_text()
           assert manifest.get("id") == "foundation", manifest
           assert manifest.get("name") == "FM1 Foundation", manifest
+          assert manifest.get("license") == "MPL-2.0", manifest
           assert package.stat().st_size > 0
           assert package_hash == Path(candidate / "SHA256SUMS").read_text().split()[0]
           (candidate / "README.md").write_text(
@@ -369,6 +374,7 @@ jobs:
           - Foundation revision: `{os.environ['FM1_BASE_REF']}`
           - Package: `foundation-usb.fwsc`
           - Manifest ID/name: `{manifest['id']}` / `{manifest['name']}`
+          - License: `{manifest['license']}`
           - Package identity: `{product}`
           - DEV ID: `{expected_build_id}`
           - Workflow run: `{os.environ['RUN_URL']}`
