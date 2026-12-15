@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 60
     env:
       FM1_BASE_REF: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+      BOARO_ID_PREFIX: FM-1_7265
 
     steps:
       - name: Check out project
@@ -151,7 +152,7 @@ jobs:
           text = path.read_text()
           updates = {
               "name": 'name = "BOARO"',
-              "id_prefix": 'id_prefix = "FM-1_12"',
+              "id_prefix": 'id_prefix = "FM-1_7265"',
               "usb_manufacturer": 'usb_manufacturer = "BoarO"',
               "usb_product": 'usb_product = "BoarO FM-1"',
               "repo": 'repo = "https://github.com/BridgeTech-Agent-Lab/fm1-firmware"',
@@ -170,7 +171,18 @@ jobs:
 
       - name: Build complete native BoarO skeleton package
         working-directory: fm1-base
-        run: .venv/bin/python tools/build.py boaro --no-ble
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/boaro-v* ]]; then
+            release="${GITHUB_REF_NAME#boaro-v}"
+            test -n "$release"
+            printf 'BOARO_RELEASE_VERSION=%s\n' "$release" >> "$GITHUB_ENV"
+            .venv/bin/python tools/build.py boaro --no-ble --release "$release"
+          else
+            printf 'BOARO_RELEASE_VERSION=DEV\n' >> "$GITHUB_ENV"
+            .venv/bin/python tools/build.py boaro --no-ble
+          fi
 
       - name: Run BoarO skeleton host smoke
         working-directory: fm1-base
@@ -543,13 +555,29 @@ jobs:
           python3 - <<'PY'
           import hashlib
           import json
+          import os
           import re
           from pathlib import Path
 
           package = next(Path("boaro/build").glob("*.fwsc"))
           manifest = json.loads(Path("boaro/build/firmware.json").read_text())
+          raw = package.read_bytes()
+          product = "".join(
+              chr((raw[index * 0x30 + 0x2F] - index - 1) & 0xFF)
+              for index in range(20)
+              if raw[index * 0x30 + 0x2F] != 0x7D
+          )
+          release = os.environ["BOARO_RELEASE_VERSION"]
+          expected_product = os.environ["BOARO_ID_PREFIX"] + "00"
+          if release != "DEV":
+              parts = release.split("-", 1)[0].split(".")
+              expected_product = os.environ["BOARO_ID_PREFIX"] + "".join(
+                  f"{int(part):02d}" for part in (parts + ["0", "0"])[:3]
+              )
+          assert product == expected_product, (product, expected_product)
           build_id = re.search(r'#define BOARO_BUILD_ID "([^"]+)"', Path("boaro/build_id.h").read_text()).group(1)
           print(f"package={package.name} bytes={package.stat().st_size}")
+          print(f"package_identity={product}")
           print(f"build_id={build_id}")
           print(f"expected_build_id={__import__('os').environ.get('BOARO_EXPECTED_BUILD_ID')}")
           print(f"manifest_id={manifest.get('id')} name={manifest.get('name')} source={manifest.get('source')}")
@@ -557,6 +585,7 @@ jobs:
           assert build_id == __import__('os').environ['BOARO_EXPECTED_BUILD_ID'], (build_id, __import__('os').environ['BOARO_EXPECTED_BUILD_ID'])
           assert manifest.get("id") == "boaro", manifest
           assert manifest.get("name") == "BoarO", manifest
+          assert manifest.get("id_prefix") == os.environ["BOARO_ID_PREFIX"], manifest
           assert "BridgeTech-Agent-Lab/fm1-firmware" in manifest.get("source", ""), manifest
           evidence = Path("native-boaro-skeleton-evidence.txt")
           evidence.write_text(
@@ -566,6 +595,8 @@ jobs:
               f"package_sha256 {hashlib.sha256(package.read_bytes()).hexdigest()}\n"
               f"manifest_id {manifest.get('id')}\n"
               f"manifest_name {manifest.get('name')}\n"
+              f"boaro_identity_prefix {os.environ['BOARO_ID_PREFIX']}\n"
+              f"boaro_package_identity {product}\n"
               f"boaro_build_id {build_id}\n"
               "native_fm1_base_packaging true\n"
               "foundation_behavior_snapshot true\n"

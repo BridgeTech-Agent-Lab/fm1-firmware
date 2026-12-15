@@ -28,6 +28,11 @@ persisted.
 The canonical release version is defined in `version.h` as `1.0.2`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
+BoarO's community identity namespace is `FM-1_7265`: development packages
+report `FM-1_726500`, and release packages append the three two-digit version
+components. For example, the next package built as version `1.0.3` will report
+`FM-1_7265010003`. The already-published v1.0.2 package retains its original
+`FM-1_1200` identity until it is replaced by a deliberately rebuilt release.
 The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
 generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
