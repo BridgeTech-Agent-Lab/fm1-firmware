@@ -210,6 +210,10 @@ jobs:
           grep -Fq 'B_ARP' foundation/app.c
           grep -Fq 'foundation_arp_tick' foundation/app.c
           grep -Fq 'foundation_arp_note_at' foundation/app.c
+          grep -Fq 'foundation_tempo_control' foundation/app.c
+          grep -Fq 'foundation_arp_type_control' foundation/app.c
+          grep -Fq 'FOUNDATION_TEMPO_MIN = 40' foundation/app.c
+          grep -Fq 'foundation_arp_type_name' foundation/app.c
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
           grep -Fq 'fm_midi_is_panic' foundation/app.c
@@ -267,6 +271,8 @@ jobs:
           grep -Fq 'expect midi_clock_source 1' foundation/tests/basic.txt
           grep -Fq 'expect arp_active 1' foundation/tests/basic.txt
           grep -Fq 'expect arp_note 64' foundation/tests/basic.txt
+          grep -Fq 'expect midi_tempo 140' foundation/tests/basic.txt
+          grep -Fq 'expect arp_type 2' foundation/tests/basic.txt
           grep -Fq 'midi F8 00 00' foundation/tests/basic.txt
           grep -Fq 'midi FC 00 00' foundation/tests/basic.txt
           grep -Fq 'events.short_press & (1u << B_PLAY)' foundation/app.c

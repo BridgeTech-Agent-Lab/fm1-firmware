@@ -36,12 +36,17 @@ typedef struct {
     uint8_t midi_channel;
     uint8_t midi_clock_source;
     uint8_t midi_clock_rate;
+    uint16_t midi_tempo;
+    uint8_t arp_type;
     uint8_t arp_active;
     uint8_t arp_clock_running;
     uint8_t arp_note_valid;
     uint8_t arp_index;
+    uint8_t arp_ping_direction;
     uint16_t arp_clock_pulses;
     uint32_t arp_internal_phase_q16;
+    uint32_t arp_rng;
+    uint8_t arp_last_random;
     int16_t arp_note;
     uint32_t arp_steps;
     uint8_t cc_seen;
@@ -63,6 +68,10 @@ enum { FOUNDATION_MIDI_CHANNEL_OMNI = 0, FOUNDATION_MIDI_CHANNEL_MIN = 1,
 enum { FOUNDATION_CLOCK_INTERNAL = 0, FOUNDATION_CLOCK_MIDI = 1 };
 enum { FOUNDATION_CLOCK_RATE_MIN = 0, FOUNDATION_CLOCK_RATE_MAX = 7,
        FOUNDATION_DEFAULT_CLOCK_RATE = 1 };
+enum { FOUNDATION_TEMPO_MIN = 40, FOUNDATION_TEMPO_MAX = 240,
+       FOUNDATION_DEFAULT_TEMPO = 120 };
+enum { FOUNDATION_ARP_UP = 0, FOUNDATION_ARP_DOWN = 1,
+       FOUNDATION_ARP_PINGPONG = 2, FOUNDATION_ARP_RANDOM = 3 };
 
 static const FmMidiNoteRange foundation_midi_range = {
     FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
@@ -74,10 +83,8 @@ static const char *const foundation_clock_rate_name[] = {
     "1/4", "1/8", "1/16", "1/32",
     "1/4T", "1/8T", "1/16T", "1/32T"
 };
-static const uint32_t foundation_arp_period_q16[] = {
-    /* Internal clock: 120 BPM at the 60 Hz foreground frame rate. */
-    30u << 16, 15u << 16, 15u << 15, 15u << 14,
-    20u << 16, 10u << 16, 5u << 16, 5u << 15
+static const char *const foundation_arp_type_name[] = {
+    "UP", "DOWN", "PING-PONG", "RANDOM"
 };
 static const uint8_t foundation_arp_clock_divisor[] = {
     24u, 12u, 6u, 3u, 16u, 8u, 4u, 2u
@@ -106,6 +113,14 @@ static const FmControlDescriptor foundation_clock_rate_control = {
     502u, "RATE", "division", FOUNDATION_CLOCK_RATE_MIN,
     FOUNDATION_CLOCK_RATE_MAX, FOUNDATION_DEFAULT_CLOCK_RATE,
     FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_tempo_control = {
+    503u, "TEMPO", "bpm", FOUNDATION_TEMPO_MIN, FOUNDATION_TEMPO_MAX,
+    FOUNDATION_DEFAULT_TEMPO, FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_arp_type_control = {
+    504u, "ARP TYPE", "pattern", FOUNDATION_ARP_UP, FOUNDATION_ARP_RANDOM,
+    FOUNDATION_ARP_UP, FM_CONTROL_EDITABLE
 };
 
 /* Foundation demonstrates the reusable shell with two deliberately inert
@@ -189,18 +204,56 @@ static int foundation_arp_note_at(uint32_t ordinal)
     return -1;
 }
 
+static uint32_t foundation_arp_period_q16(void)
+{
+    uint32_t quarter = (60u * 60u * 65536u) / voice.midi_tempo;
+
+    switch (voice.midi_clock_rate) {
+    case 0: return quarter;
+    case 1: return quarter / 2u;
+    case 2: return quarter / 4u;
+    case 3: return quarter / 8u;
+    case 4: return (quarter * 2u) / 3u;
+    case 5: return quarter / 3u;
+    case 6: return quarter / 6u;
+    default: return quarter / 12u;
+    }
+}
+
+static void foundation_arp_reset_sequence(void)
+{
+    uint32_t count = foundation_arp_unique_count();
+
+    voice.arp_ping_direction = 1u;
+    voice.arp_last_random = 0xFFu;
+    voice.arp_rng = 0x13579BDFu;
+    voice.arp_index = voice.arp_type == FOUNDATION_ARP_DOWN && count
+        ? (uint8_t)(count - 1u) : 0u;
+}
+
 static void foundation_arp_trigger(void)
 {
     uint32_t count = foundation_arp_unique_count();
+    uint32_t ordinal;
     int note;
 
     if (!count) {
         foundation_arp_stop_output();
         return;
     }
-    if (voice.arp_index >= count)
-        voice.arp_index = 0u;
-    note = foundation_arp_note_at(voice.arp_index);
+    if (voice.arp_type == FOUNDATION_ARP_RANDOM) {
+        voice.arp_rng = voice.arp_rng * 1664525u + 1013904223u;
+        ordinal = voice.arp_rng % count;
+        if (count > 1u && ordinal == voice.arp_last_random)
+            ordinal = (ordinal + 1u) % count;
+        voice.arp_last_random = (uint8_t)ordinal;
+    } else {
+        if (voice.arp_index >= count)
+            voice.arp_index = voice.arp_type == FOUNDATION_ARP_DOWN
+                ? (uint8_t)(count - 1u) : 0u;
+        ordinal = voice.arp_index;
+    }
+    note = foundation_arp_note_at(ordinal);
     if (note < 0) {
         foundation_arp_stop_output();
         return;
@@ -212,13 +265,33 @@ static void foundation_arp_trigger(void)
     voice.phase_increment = note_phase_increment(note);
     voice.envelope = 0u;
     voice.gate = 1;
-    voice.arp_index = (uint8_t)((voice.arp_index + 1u) % count);
+    if (voice.arp_type == FOUNDATION_ARP_UP) {
+        voice.arp_index = (uint8_t)((voice.arp_index + 1u) % count);
+    } else if (voice.arp_type == FOUNDATION_ARP_DOWN) {
+        voice.arp_index = voice.arp_index ? (uint8_t)(voice.arp_index - 1u)
+            : (uint8_t)(count - 1u);
+    } else if (voice.arp_type == FOUNDATION_ARP_PINGPONG) {
+        if (count > 1u) {
+            if (voice.arp_ping_direction) {
+                if (voice.arp_index + 1u >= count) {
+                    voice.arp_ping_direction = 0u;
+                    --voice.arp_index;
+                } else {
+                    ++voice.arp_index;
+                }
+            } else if (!voice.arp_index) {
+                voice.arp_ping_direction = 1u;
+                ++voice.arp_index;
+            } else {
+                --voice.arp_index;
+            }
+        }
+    }
     ++voice.arp_steps;
 }
 
 static void foundation_arp_reset_clock(void)
 {
-    voice.arp_index = 0u;
     voice.arp_clock_pulses = 0u;
     voice.arp_internal_phase_q16 = 0u;
     voice.arp_clock_running = voice.midi_clock_source == FOUNDATION_CLOCK_INTERNAL;
@@ -229,6 +302,7 @@ static void foundation_arp_start(void)
     voice.arp_active = 1u;
     voice.arp_steps = 0u;
     foundation_arp_reset_clock();
+    foundation_arp_reset_sequence();
     if (voice.arp_clock_running)
         foundation_arp_trigger();
 }
@@ -237,6 +311,7 @@ static void foundation_arp_stop(void)
 {
     voice.arp_active = 0u;
     foundation_arp_reset_clock();
+    foundation_arp_reset_sequence();
     foundation_arp_stop_output();
     if (voice.held_count) {
         voice.note = voice.held[voice.held_count - 1u];
@@ -254,7 +329,7 @@ static void foundation_arp_tick(void)
         return;
     }
     if (voice.midi_clock_source == FOUNDATION_CLOCK_INTERNAL) {
-        uint32_t period = foundation_arp_period_q16[voice.midi_clock_rate];
+        uint32_t period = foundation_arp_period_q16();
         voice.arp_internal_phase_q16 += 65536u;
         if (voice.arp_internal_phase_q16 >= period) {
             voice.arp_internal_phase_q16 -= period;
@@ -386,9 +461,9 @@ static void drain_midi(void)
                     if (voice.arp_clock_pulses < 0xFFFFu)
                         ++voice.arp_clock_pulses;
                 } else if (fm_midi_is_start(&message)) {
-                    voice.arp_index = 0u;
                     voice.arp_clock_pulses = 0u;
                     voice.arp_clock_running = 1u;
+                    foundation_arp_reset_sequence();
                     foundation_arp_stop_output();
                 } else if (fm_midi_is_continue(&message)) {
                     voice.arp_clock_running = 1u;
@@ -510,13 +585,20 @@ static void drain_encoders(void)
     if (voice.credits_page)
         return;
     if (voice.midi_page) {
+        int32_t tempo_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
         int32_t channel_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
         int32_t source_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K2], plat_enc(EN_K2));
         int32_t rate_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K3], plat_enc(EN_K3));
+        int32_t arp_type_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K4], plat_enc(EN_K4));
 
+        voice.midi_tempo = (uint16_t)fm_control_clamp(
+            &foundation_tempo_control,
+            (int32_t)voice.midi_tempo + tempo_delta);
         voice.midi_channel = (uint8_t)fm_control_clamp(
             &foundation_midi_channel_control,
             (int32_t)voice.midi_channel + channel_delta);
@@ -527,8 +609,17 @@ static void drain_encoders(void)
         voice.midi_clock_rate = (uint8_t)fm_control_clamp(
             &foundation_clock_rate_control,
             (int32_t)voice.midi_clock_rate + rate_delta);
+        uint8_t previous_type = voice.arp_type;
+        voice.arp_type = (uint8_t)fm_control_clamp(
+            &foundation_arp_type_control,
+            (int32_t)voice.arp_type + arp_type_delta);
+        if (voice.arp_active && previous_type != voice.arp_type) {
+            foundation_arp_reset_sequence();
+            foundation_arp_trigger();
+        }
         if (voice.arp_active && previous_source != voice.midi_clock_source) {
             foundation_arp_reset_clock();
+            foundation_arp_reset_sequence();
             if (voice.arp_clock_running)
                 foundation_arp_trigger();
             else
@@ -593,6 +684,9 @@ void app_init(void)
     voice.midi_channel = FOUNDATION_MIDI_CHANNEL_OMNI;
     voice.midi_clock_source = FOUNDATION_CLOCK_INTERNAL;
     voice.midi_clock_rate = FOUNDATION_DEFAULT_CLOCK_RATE;
+    voice.midi_tempo = FOUNDATION_DEFAULT_TEMPO;
+    voice.arp_type = FOUNDATION_ARP_UP;
+    voice.arp_note = -1;
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -746,24 +840,33 @@ static void draw_midi_page(void)
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
     cv_text(176, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
-    cv_text(8, 52, &FONT_XS, "CHANNEL", C_GRAY);
+    cv_text(8, 48, &FONT_XS, "TEMPO", C_GRAY);
+    foundation_int_text(voice.midi_tempo, value);
+    cv_text(8, 64, &FONT_B, value, C_HI);
+    cv_text(38, 64, &FONT_XS, "BPM", C_WHITE);
+    cv_text(68, 48, &FONT_XS, "CHANNEL", C_GRAY);
     if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
-        cv_text(8, 68, &FONT_B, "OMNI", C_HI);
+        cv_text(68, 64, &FONT_B, "OMNI", C_HI);
     else {
         foundation_int_text(voice.midi_channel, value);
-        cv_text(8, 68, &FONT_B, value, C_HI);
+        cv_text(68, 64, &FONT_B, value, C_HI);
     }
-    cv_text(88, 52, &FONT_XS, "CLOCK", C_GRAY);
-    cv_text(88, 68, &FONT_B,
+    cv_text(126, 48, &FONT_XS, "CLOCK", C_GRAY);
+    cv_text(126, 64, &FONT_B,
             foundation_clock_source_name[voice.midi_clock_source], C_HI);
-    cv_text(168, 52, &FONT_XS, "RATE", C_GRAY);
-    cv_text(168, 68, &FONT_B,
+    cv_text(194, 48, &FONT_XS, "RATE", C_GRAY);
+    cv_text(194, 64, &FONT_B,
             foundation_clock_rate_name[voice.midi_clock_rate], C_HI);
+    cv_text(8, 94, &FONT_XS, "ARP TYPE", C_GRAY);
+    cv_text(68, 90, &FONT_B,
+            foundation_arp_type_name[voice.arp_type], C_HI);
 
-    cv_text(8, 124, &FONT_XS, "K1 MIDI CHANNEL  OMNI / 1-16", C_GRAY);
-    cv_text(8, 144, &FONT_XS, "K2 CLOCK SOURCE  INTERNAL / MIDI", C_GRAY);
-    cv_text(8, 164, &FONT_XS, "K3 CLOCK RATE    1/4 - 1/32T", C_GRAY);
-    cv_text(8, 212, &FONT_XS, "K4 RESERVED / ARP BUTTON: UP", C_DIM);
+    cv_text(8, 126, &FONT_XS, "SELECT TEMPO    40-240 BPM", C_GRAY);
+    cv_text(8, 146, &FONT_XS, "K1 MIDI CHANNEL OMNI / 1-16", C_GRAY);
+    cv_text(8, 166, &FONT_XS, "K2 CLOCK SOURCE INTERNAL / MIDI", C_GRAY);
+    cv_text(8, 186, &FONT_XS, "K3 CLOCK RATE   1/4 - 1/32T", C_GRAY);
+    cv_text(8, 206, &FONT_XS, "K4 ARP TYPE     UP DOWN P-P RANDOM", C_GRAY);
+    cv_text(8, 226, &FONT_XS, "ARP BUTTON: ON / OFF", C_DIM);
     cv_blit(0, 0);
 }
 
@@ -818,6 +921,8 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, voice.midi_channel);
     signature = fm_display_signature_mix(signature, voice.midi_clock_source);
     signature = fm_display_signature_mix(signature, voice.midi_clock_rate);
+    signature = fm_display_signature_mix(signature, voice.midi_tempo);
+    signature = fm_display_signature_mix(signature, voice.arp_type);
     signature = fm_display_signature_mix(signature, voice.arp_active);
     signature = fm_display_signature_mix(signature, voice.arp_note_valid);
     signature = fm_display_signature_mix(signature, (uint32_t)(voice.arp_note + 1));
@@ -978,6 +1083,10 @@ int app_expect(const char *what, int *got)
         *got = voice.midi_clock_source;
     else if (same_text(what, "midi_clock_rate"))
         *got = voice.midi_clock_rate;
+    else if (same_text(what, "midi_tempo"))
+        *got = voice.midi_tempo;
+    else if (same_text(what, "arp_type"))
+        *got = voice.arp_type;
     else if (same_text(what, "arp_active"))
         *got = voice.arp_active;
     else if (same_text(what, "arp_note"))

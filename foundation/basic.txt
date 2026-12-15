@@ -21,6 +21,18 @@ expect midi_page 1
 expect midi_channel 0
 expect midi_clock_source 0
 expect midi_clock_rate 1
+expect midi_tempo 120
+expect arp_type 0
+turn SELECT 20
+turn K4 2
+wait 30
+expect midi_tempo 140
+expect arp_type 2
+turn SELECT -20
+turn K4 -2
+wait 30
+expect midi_tempo 120
+expect arp_type 0
 turn K1 3
 turn K2 1
 turn K3 1
