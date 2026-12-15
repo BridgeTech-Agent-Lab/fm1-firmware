@@ -33,6 +33,21 @@ The Foundation supplies the FM-1 application lifecycle, audio callback,
 keybed/touch path, MIDI plumbing, display primitives, encoder detents, host
 simulator contract, and native package path.
 
+## FX management shell
+
+`framework/fx.h` provides an audio-neutral `FmFxShell`. A product registers
+static `FmFxDescriptor` records containing an effect name and up to four
+`FmControlDescriptor` parameter slots. The shell owns selected-effect state,
+parameter defaults, clamping, and K1–K4 adjustment routing; the product owns
+the actual DSP and decides when to apply the values.
+
+The Foundation probe exposes the reference interaction: `SEL` enters and
+exits the FX page, `FX` cycles registered effects, and K1–K4 edit the four
+parameter slots. Its two displayed slots are intentionally inert placeholders
+so the reusable UI/control contract can be tested without claiming that
+Foundation contains an effect. A product should register named effects and
+connect the returned values to its own audio graph.
+
 ## Build and review rules
 
 1. Keep the foundation revision and recursive submodule pinned.

@@ -108,6 +108,10 @@ jobs:
             project/framework/persistence_test.c \
             -o /tmp/foundation-persistence-test
           /tmp/foundation-persistence-test
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/fx_test.c \
+            -o /tmp/foundation-fx-test
+          /tmp/foundation-fx-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -123,6 +127,7 @@ jobs:
           cp project/framework/control.h fm1-base/foundation/framework/control.h
           cp project/framework/display.h fm1-base/foundation/framework/display.h
           cp project/framework/encoder.h fm1-base/foundation/framework/encoder.h
+          cp project/framework/fx.h fm1-base/foundation/framework/fx.h
           cp project/framework/gesture.h fm1-base/foundation/framework/gesture.h
           cp project/framework/led.h fm1-base/foundation/framework/led.h
           cp project/framework/midi.h fm1-base/foundation/framework/midi.h
@@ -192,6 +197,10 @@ jobs:
           grep -Fq 'foundation_note_name' foundation/app.c
           grep -Fq 'fm_control_clamp' foundation/app.c
           grep -Fq 'fm_encoder_accelerated_delta' foundation/app.c
+          grep -Fq 'fm_fx_shell_register' foundation/app.c
+          grep -Fq 'fm_fx_shell_cycle' foundation/app.c
+          grep -Fq 'fm_fx_shell_adjust' foundation/app.c
+          grep -Fq 'K1-K4 EDIT PARAMETERS' foundation/app.c
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/app.c
           grep -Fq 'fm_midi_channel_allowed' foundation/app.c
@@ -228,6 +237,7 @@ jobs:
           test -s foundation/framework/control.h
           test -s foundation/framework/display.h
           test -s foundation/framework/encoder.h
+          test -s foundation/framework/fx.h
           test -s foundation/framework/gesture.h
           test -s foundation/framework/led.h
           test -s foundation/framework/persistence.h

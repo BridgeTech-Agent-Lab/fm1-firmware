@@ -3,6 +3,19 @@ expect app_name 10
 expect control_count 7
 expect control0_min -64
 expect control0_max 63
+tap SEL
+wait 30
+expect fx_page 1
+expect fx_selected 0
+turn K1 3
+wait 30
+expect fx_param0 3
+tap FX
+wait 30
+expect fx_selected 1
+tap SEL
+wait 30
+expect fx_page 0
 midi B0 4A 7F
 wait 30
 expect cc_number 74

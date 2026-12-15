@@ -72,6 +72,13 @@ coalesced save scheduler for products that opt into `plat_store_load()` and
 `plat_store_save()`. The Foundation probe initializes this service but does
 not persist its own encoder, octave, note, or live-performance state.
 
+The FX management shell provides an audio-neutral multi-effect UI contract.
+Products can register up to eight named effect descriptors, each with up to
+four clamped parameter slots. `SEL` enters or exits the shell, `FX` cycles the
+selected effect, and K1–K4 route to its four parameter values. The shell does
+not process audio, choose effect algorithms, or persist values; those remain
+product decisions.
+
 Products should give each settings record a product-owned magic, schema
 version, and byte count; reject records that do not match; request a deferred
 save after an intentional persistence boundary; and call

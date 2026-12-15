@@ -6,6 +6,7 @@
 #include "framework/control.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
+#include "framework/fx.h"
 #include "framework/gesture.h"
 #include "framework/led.h"
 #include "framework/midi.h"
@@ -29,6 +30,7 @@ typedef struct {
     FmEncoderAcceleration encoder_acceleration[NE];
     FmDisplayState display;
     FmLedFrame leds;
+    FmFxShell fx;
     uint8_t cc_seen;
     uint8_t cc_number;
     uint8_t cc_value;
@@ -57,6 +59,24 @@ static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] =
     {4, "K2", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {5, "K3", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {6, "K4", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED}
+};
+
+/* Foundation demonstrates the reusable shell with two deliberately inert
+ * slots. Products register their real effect descriptors and connect the
+ * resulting values to their own DSP. */
+static const FmControlDescriptor foundation_fx_parameters[] = {
+    {100u, "PARAM 1", "value", -64, 63, 0,
+     FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {101u, "PARAM 2", "value", -64, 63, 0,
+     FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {102u, "PARAM 3", "value", -64, 63, 0,
+     FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {103u, "PARAM 4", "value", -64, 63, 0,
+     FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED}
+};
+static const FmFxDescriptor foundation_fx_descriptors[] = {
+    {200u, "FX SLOT 1", 4u, foundation_fx_parameters},
+    {201u, "FX SLOT 2", 4u, foundation_fx_parameters}
 };
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
@@ -216,6 +236,17 @@ static void drain_buttons(void)
 
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
+    if (voice.fx.active) {
+        if (events.pressed & (1u << B_SEL))
+            fm_fx_shell_exit(&voice.fx);
+        if (events.pressed & (1u << B_FX))
+            fm_fx_shell_cycle(&voice.fx);
+        return;
+    }
+    if (events.pressed & (1u << B_SEL)) {
+        fm_fx_shell_enter(&voice.fx);
+        return;
+    }
     if (events.pressed & (1u << B_OCTDN)) {
         if (voice.octave > FOUNDATION_OCTAVE_MIN)
             --voice.octave;
@@ -229,9 +260,13 @@ static void drain_buttons(void)
 static void drain_encoders(void)
 {
     for (uint32_t role = 0; role < NE; ++role) {
-        const FmControlDescriptor *control = &foundation_controls[role];
         int32_t delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[role], plat_enc((int)role));
+        if (voice.fx.active && role >= EN_K1 && role <= EN_K4) {
+            fm_fx_shell_adjust(&voice.fx, role - EN_K1, delta);
+            continue;
+        }
+        const FmControlDescriptor *control = &foundation_controls[role];
         voice.encoders[role] = fm_control_clamp(
             control, voice.encoders[role] + delta);
     }
@@ -248,7 +283,10 @@ static void update_lights(void)
     if (voice.gate && voice.note >= base_note &&
         voice.note < base_note + NKEYS)
         midi_keys |= 1u << (voice.note - base_note);
-    fm_led_compose(&voice.leds, all_buttons, all_keys, buttons,
+    uint32_t bright_buttons = buttons;
+    if (voice.fx.active)
+        bright_buttons |= 1u << B_FX;
+    fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
                    voice.touch_keys, midi_keys, 1);
     plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
                 voice.leds.dim_buttons, voice.leds.dim_keys,
@@ -259,6 +297,10 @@ void app_init(void)
 {
     voice = (FoundationOscillator){0};
     fm_persistence_init(&voice.persistence);
+    fm_fx_shell_init(&voice.fx);
+    for (uint32_t index = 0; index < sizeof foundation_fx_descriptors /
+                                  sizeof foundation_fx_descriptors[0]; ++index)
+        fm_fx_shell_register(&voice.fx, &foundation_fx_descriptors[index]);
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -423,6 +465,12 @@ static void draw_ui(void)
     uint32_t signature = 2166136261u;
 
     signature = fm_display_signature_mix(signature, (uint32_t)(note + 1));
+    signature = fm_display_signature_mix(signature, voice.fx.active);
+    signature = fm_display_signature_mix(signature, voice.fx.selected);
+    for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+         ++parameter)
+        signature = fm_display_signature_mix(
+            signature, (uint32_t)fm_fx_shell_value(&voice.fx, parameter));
     signature = fm_display_signature_mix(signature, voice.gate);
     signature = fm_display_signature_mix(signature, voice.octave);
     signature = fm_display_signature_mix(signature, master);
@@ -436,6 +484,36 @@ static void draw_ui(void)
         return;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    if (voice.fx.active) {
+        const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
+        static const int32_t parameter_x[] = {8, 68, 128, 188};
+        cv_text(8, 10, &FONT_B, "FX MANAGEMENT", C_HI);
+        cv_text(184, 10, &FONT_XS, "SEL EXIT", C_GRAY);
+        if (effect)
+            cv_text(8, 42, &FONT_M, effect->name, C_HI);
+        cv_text(8, 72, &FONT_XS, "FX", C_GRAY);
+        foundation_int_text((int32_t)voice.fx.selected + 1, value);
+        cv_text(28, 72, &FONT_B, value, C_HI);
+        cv_text(8, 96, &FONT_XS, "PRESS FX TO CYCLE", C_GRAY);
+        for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+             ++parameter) {
+            int32_t x = parameter_x[parameter];
+            const char *name = effect &&
+                    parameter < effect->parameter_count
+                ? effect->parameters[parameter].name : "--";
+            int32_t bar_width = (fm_fx_shell_value(&voice.fx, parameter) +
+                                 64) * 40 / 127;
+            cv_text(x, 142, &FONT_XS, name, C_GRAY);
+            foundation_int_text(fm_fx_shell_value(&voice.fx, parameter),
+                                value);
+            cv_text(x, 158, &FONT_B, value, C_HI);
+            cv_rect(x, 188, 40, 3, C_DIM);
+            cv_rect(x, 188, bar_width, 3, C_HI);
+        }
+        cv_text(8, 222, &FONT_XS, "K1-K4 EDIT PARAMETERS", C_GRAY);
+        cv_blit(0, 0);
+        return;
+    }
     cv_text(8, 10, &FONT_B, "FM1 FOUNDATION", C_HI);
     cv_text(160, 10, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
 
@@ -524,6 +602,15 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.leds.bright_buttons;
     else if (same_text(what, "led_keys"))
         *got = (int)voice.leds.bright_keys;
+    else if (same_text(what, "fx_page"))
+        *got = voice.fx.active;
+    else if (same_text(what, "fx_selected"))
+        *got = voice.fx.active ? (int)voice.fx.selected : -1;
+    else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
+             && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
+             && what[6] == 'a' && what[7] == 'm' && what[8] >= '0'
+             && what[8] <= '3' && what[9] == 0)
+        *got = fm_fx_shell_value(&voice.fx, what[8] - '0');
     else if (same_text(what, "control_count"))
         *got = FOUNDATION_CONTROL_COUNT;
     else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'
