@@ -195,7 +195,7 @@ jobs:
           grep -Fq '#include "build_id.h"' foundation/app.c
           grep -Fq 'FOUNDATION_BUILD_LABEL' foundation/app.c
           grep -Fq '#define FOUNDATION_BUILD_ID "g' foundation/build_id.h
-          grep -Fq 'cv_text(8, 72, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI)' foundation/app.c
+          grep -Fq 'cv_text(160, 10, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI)' foundation/app.c
           grep -Fq 'FOUNDATION_OCTAVE_MIN = -4' foundation/app.c
           grep -Fq 'FOUNDATION_OCTAVE_MAX = 4' foundation/app.c
           grep -Fq '#define APP_SPLASH' foundation/app.h
