@@ -248,6 +248,8 @@ jobs:
           grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c
           grep -Fq 'foundation_clock_source_control' foundation/app.c
           grep -Fq 'foundation_clock_rate_control' foundation/app.c
+          grep -Fq 'FOUNDATION_CLOCK_RATE_MAX = 7' foundation/app.c
+          grep -Fq '"1/32T"' foundation/app.c
           grep -Fq 'expect midi_page 1' foundation/tests/basic.txt
           grep -Fq 'expect midi_clock_source 1' foundation/tests/basic.txt
           for package in "${packages[0]}"; do

@@ -52,7 +52,7 @@ enum { FOUNDATION_OCTAVE_MIN = -4, FOUNDATION_OCTAVE_MAX = 4 };
 enum { FOUNDATION_MIDI_CHANNEL_OMNI = 0, FOUNDATION_MIDI_CHANNEL_MIN = 1,
        FOUNDATION_MIDI_CHANNEL_MAX = 16 };
 enum { FOUNDATION_CLOCK_INTERNAL = 0, FOUNDATION_CLOCK_MIDI = 1 };
-enum { FOUNDATION_CLOCK_RATE_MIN = 0, FOUNDATION_CLOCK_RATE_MAX = 3,
+enum { FOUNDATION_CLOCK_RATE_MIN = 0, FOUNDATION_CLOCK_RATE_MAX = 7,
        FOUNDATION_DEFAULT_CLOCK_RATE = 1 };
 
 static const FmMidiNoteRange foundation_midi_range = {
@@ -62,7 +62,8 @@ static const char *const foundation_clock_source_name[] = {
     "INTERNAL", "MIDI"
 };
 static const char *const foundation_clock_rate_name[] = {
-    "1/4", "1/8", "1/16", "1/32"
+    "1/4", "1/8", "1/16", "1/32",
+    "1/4T", "1/8T", "1/16T", "1/32T"
 };
 
 static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
@@ -535,7 +536,7 @@ static void draw_midi_page(void)
 
     cv_text(8, 124, &FONT_XS, "K1 MIDI CHANNEL  OMNI / 1-16", C_GRAY);
     cv_text(8, 144, &FONT_XS, "K2 CLOCK SOURCE  INTERNAL / MIDI", C_GRAY);
-    cv_text(8, 164, &FONT_XS, "K3 CLOCK RATE    1/4 - 1/32", C_GRAY);
+    cv_text(8, 164, &FONT_XS, "K3 CLOCK RATE    1/4 - 1/32T", C_GRAY);
     cv_text(8, 212, &FONT_XS, "K4 RESERVED FOR ARPEGGIATOR", C_DIM);
     cv_blit(0, 0);
 }
