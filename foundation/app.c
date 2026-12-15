@@ -224,8 +224,9 @@ static void drain_midi(void)
             continue;
         uint8_t selected_channel = voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI
             ? FM_MIDI_CHANNEL_OMNI : (uint8_t)(voice.midi_channel - 1u);
-        if (!fm_midi_channel_allowed(message.channel, selected_channel,
-                                     FOUNDATION_DEVELOPER_MODE))
+        /* Foundation keeps its full 0..127 developer note range, but the
+         * user-selected MIDI channel must still be enforced. */
+        if (!fm_midi_channel_allowed(message.channel, selected_channel, 0))
             continue;
         if (message.status == 0xB0u) {
             voice.cc_seen = 1u;

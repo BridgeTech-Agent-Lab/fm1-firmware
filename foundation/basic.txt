@@ -16,6 +16,15 @@ wait 30
 expect midi_channel 3
 expect midi_clock_source 1
 expect midi_clock_rate 2
+midi 90 3C 64
+wait 30
+expect note -1
+midi 92 3C 64
+wait 30
+expect note 60
+midi 82 3C 00
+wait 30
+expect note -1
 turn K1 -3
 turn K2 -1
 turn K3 -1
