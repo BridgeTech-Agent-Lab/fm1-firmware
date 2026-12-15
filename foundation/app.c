@@ -31,6 +31,10 @@ typedef struct {
     FmDisplayState display;
     FmLedFrame leds;
     FmFxShell fx;
+    uint8_t midi_page;
+    uint8_t midi_channel;
+    uint8_t midi_clock_source;
+    uint8_t midi_clock_rate;
     uint8_t cc_seen;
     uint8_t cc_number;
     uint8_t cc_value;
@@ -45,11 +49,21 @@ enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
 enum { FOUNDATION_CONTROL_COUNT = NE };
 enum { FOUNDATION_DEVELOPER_MODE = 1 };
 enum { FOUNDATION_OCTAVE_MIN = -4, FOUNDATION_OCTAVE_MAX = 4 };
+enum { FOUNDATION_MIDI_CHANNEL_OMNI = 0, FOUNDATION_MIDI_CHANNEL_MIN = 1,
+       FOUNDATION_MIDI_CHANNEL_MAX = 16 };
+enum { FOUNDATION_CLOCK_INTERNAL = 0, FOUNDATION_CLOCK_MIDI = 1 };
+enum { FOUNDATION_CLOCK_RATE_MIN = 0, FOUNDATION_CLOCK_RATE_MAX = 3,
+       FOUNDATION_DEFAULT_CLOCK_RATE = 1 };
 
 static const FmMidiNoteRange foundation_midi_range = {
     FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
 };
-static const uint8_t foundation_midi_channel = FM_MIDI_CHANNEL_OMNI;
+static const char *const foundation_clock_source_name[] = {
+    "INTERNAL", "MIDI"
+};
+static const char *const foundation_clock_rate_name[] = {
+    "1/4", "1/8", "1/16", "1/32"
+};
 
 static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
     {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
@@ -59,6 +73,21 @@ static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] =
     {4, "K2", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {5, "K3", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
     {6, "K4", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED}
+};
+
+static const FmControlDescriptor foundation_midi_channel_control = {
+    500u, "MIDI CH", "channel", FOUNDATION_MIDI_CHANNEL_OMNI,
+    FOUNDATION_MIDI_CHANNEL_MAX, FOUNDATION_MIDI_CHANNEL_OMNI,
+    FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_clock_source_control = {
+    501u, "CLOCK", "source", FOUNDATION_CLOCK_INTERNAL,
+    FOUNDATION_CLOCK_MIDI, FOUNDATION_CLOCK_INTERNAL, FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_clock_rate_control = {
+    502u, "RATE", "division", FOUNDATION_CLOCK_RATE_MIN,
+    FOUNDATION_CLOCK_RATE_MAX, FOUNDATION_DEFAULT_CLOCK_RATE,
+    FM_CONTROL_EDITABLE
 };
 
 /* Foundation demonstrates the reusable shell with two deliberately inert
@@ -193,7 +222,9 @@ static void drain_midi(void)
             !fm_midi_note_allowed(message.data1, &foundation_midi_range,
                                   FOUNDATION_DEVELOPER_MODE))
             continue;
-        if (!fm_midi_channel_allowed(message.channel, foundation_midi_channel,
+        uint8_t selected_channel = voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI
+            ? FM_MIDI_CHANNEL_OMNI : (uint8_t)(voice.midi_channel - 1u);
+        if (!fm_midi_channel_allowed(message.channel, selected_channel,
                                      FOUNDATION_DEVELOPER_MODE))
             continue;
         if (message.status == 0xB0u) {
@@ -236,6 +267,15 @@ static void drain_buttons(void)
 
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
+    if (voice.midi_page) {
+        if (events.pressed & (1u << B_GLO))
+            voice.midi_page = 0u;
+        return;
+    }
+    if (events.pressed & (1u << B_GLO)) {
+        voice.midi_page = 1u;
+        return;
+    }
     if (voice.fx.active) {
         if (events.pressed & (1u << B_FX))
             fm_fx_shell_exit(&voice.fx);
@@ -259,6 +299,25 @@ static void drain_buttons(void)
 
 static void drain_encoders(void)
 {
+    if (voice.midi_page) {
+        int32_t channel_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
+        int32_t source_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K2], plat_enc(EN_K2));
+        int32_t rate_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K3], plat_enc(EN_K3));
+
+        voice.midi_channel = (uint8_t)fm_control_clamp(
+            &foundation_midi_channel_control,
+            (int32_t)voice.midi_channel + channel_delta);
+        voice.midi_clock_source = (uint8_t)fm_control_clamp(
+            &foundation_clock_source_control,
+            (int32_t)voice.midi_clock_source + source_delta);
+        voice.midi_clock_rate = (uint8_t)fm_control_clamp(
+            &foundation_clock_rate_control,
+            (int32_t)voice.midi_clock_rate + rate_delta);
+        return;
+    }
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[role], plat_enc((int)role));
@@ -286,6 +345,8 @@ static void update_lights(void)
     uint32_t bright_buttons = buttons;
     if (voice.fx.active)
         bright_buttons |= 1u << B_FX;
+    if (voice.midi_page)
+        bright_buttons |= 1u << B_GLO;
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
                    voice.touch_keys, midi_keys, 1);
     plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
@@ -301,6 +362,9 @@ void app_init(void)
     for (uint32_t index = 0; index < sizeof foundation_fx_descriptors /
                                   sizeof foundation_fx_descriptors[0]; ++index)
         fm_fx_shell_register(&voice.fx, &foundation_fx_descriptors[index]);
+    voice.midi_channel = FOUNDATION_MIDI_CHANNEL_OMNI;
+    voice.midi_clock_source = FOUNDATION_CLOCK_INTERNAL;
+    voice.midi_clock_rate = FOUNDATION_DEFAULT_CLOCK_RATE;
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -447,6 +511,34 @@ static void draw_foundation_splash(void)
     cv_blit(0, 0);
 }
 
+static void draw_midi_page(void)
+{
+    char value[16];
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
+    cv_text(176, 10, &FONT_XS, "GLO RETURN", C_GRAY);
+    cv_text(8, 52, &FONT_XS, "CHANNEL", C_GRAY);
+    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
+        cv_text(8, 68, &FONT_B, "OMNI", C_HI);
+    else {
+        foundation_int_text(voice.midi_channel, value);
+        cv_text(8, 68, &FONT_B, value, C_HI);
+    }
+    cv_text(88, 52, &FONT_XS, "CLOCK", C_GRAY);
+    cv_text(88, 68, &FONT_B,
+            foundation_clock_source_name[voice.midi_clock_source], C_HI);
+    cv_text(168, 52, &FONT_XS, "RATE", C_GRAY);
+    cv_text(168, 68, &FONT_B,
+            foundation_clock_rate_name[voice.midi_clock_rate], C_HI);
+
+    cv_text(8, 124, &FONT_XS, "K1 MIDI CHANNEL  OMNI / 1-16", C_GRAY);
+    cv_text(8, 144, &FONT_XS, "K2 CLOCK SOURCE  INTERNAL / MIDI", C_GRAY);
+    cv_text(8, 164, &FONT_XS, "K3 CLOCK RATE    1/4 - 1/32", C_GRAY);
+    cv_text(8, 212, &FONT_XS, "K4 RESERVED FOR ARPEGGIATOR", C_DIM);
+    cv_blit(0, 0);
+}
+
 void app_splash(void)
 {
     draw_foundation_splash();
@@ -472,6 +564,10 @@ static void draw_ui(void)
         signature = fm_display_signature_mix(
             signature, (uint32_t)fm_fx_shell_value(&voice.fx, parameter));
     signature = fm_display_signature_mix(signature, voice.gate);
+    signature = fm_display_signature_mix(signature, voice.midi_page);
+    signature = fm_display_signature_mix(signature, voice.midi_channel);
+    signature = fm_display_signature_mix(signature, voice.midi_clock_source);
+    signature = fm_display_signature_mix(signature, voice.midi_clock_rate);
     signature = fm_display_signature_mix(signature, voice.octave);
     signature = fm_display_signature_mix(signature, master);
     signature = fm_display_signature_mix(signature, voice.cc_seen);
@@ -484,6 +580,10 @@ static void draw_ui(void)
         return;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    if (voice.midi_page) {
+        draw_midi_page();
+        return;
+    }
     if (voice.fx.active) {
         const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
         static const int32_t parameter_x[] = {8, 68, 128, 188};
@@ -606,6 +706,14 @@ int app_expect(const char *what, int *got)
         *got = voice.fx.active;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
+    else if (same_text(what, "midi_page"))
+        *got = voice.midi_page;
+    else if (same_text(what, "midi_channel"))
+        *got = voice.midi_channel;
+    else if (same_text(what, "midi_clock_source"))
+        *got = voice.midi_clock_source;
+    else if (same_text(what, "midi_clock_rate"))
+        *got = voice.midi_clock_rate;
     else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
              && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
              && what[6] == 'a' && what[7] == 'm' && what[8] >= '0'

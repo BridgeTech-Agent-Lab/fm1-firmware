@@ -244,6 +244,12 @@ jobs:
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
           test -s foundation/framework/midi.h
+          grep -Fq 'draw_midi_page' foundation/app.c
+          grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c
+          grep -Fq 'foundation_clock_source_control' foundation/app.c
+          grep -Fq 'foundation_clock_rate_control' foundation/app.c
+          grep -Fq 'expect midi_page 1' foundation/tests/basic.txt
+          grep -Fq 'expect midi_clock_source 1' foundation/tests/basic.txt
           for package in "${packages[0]}"; do
             test -s "$package"
             sha256sum "$package"
