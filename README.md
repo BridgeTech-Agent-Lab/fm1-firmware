@@ -33,6 +33,8 @@ The migration is documented in
 
 ### Foundation — current development baseline
 
+![Foundation splash screen](foundation-splash.png)
+
 The Foundation is the reusable native layer for future FM-1 instruments. The
 current baseline includes:
 
