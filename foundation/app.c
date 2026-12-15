@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "build_id.h"
 #include "framework/control.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
@@ -404,6 +405,7 @@ static void draw_ui(void)
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_text(8, 10, &FONT_B, "FM1 FOUNDATION", C_HI);
+    cv_text(8, 72, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
 
     cv_text(8, 48, &FONT_XS, "NOTE", C_GRAY);
     if (note >= 0) {
