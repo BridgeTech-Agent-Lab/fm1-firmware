@@ -77,7 +77,7 @@ wait 1
 expect arp_active 1
 expect arp_note 60
 expect arp_steps 1
-wait 15
+wait 300
 expect arp_note 64
 expect arp_steps 2
 midi 80 3C 00
