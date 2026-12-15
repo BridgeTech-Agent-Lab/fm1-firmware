@@ -210,7 +210,20 @@ static inline void fm_arp_init(FmArpeggiator *arp, uint16_t tempo,
                                uint8_t clock_source, uint8_t clock_rate,
                                uint8_t type, FmArpOutput output)
 {
-    *arp = (FmArpeggiator){0};
+    for (uint32_t index = 0; index < FM_ARP_NOTE_COUNT; ++index)
+        arp->held[index] = 0u;
+    arp->held_count = 0u;
+    arp->active = 0u;
+    arp->clock_running = 0u;
+    arp->note_valid = 0u;
+    arp->index = 0u;
+    arp->ping_direction = 0u;
+    arp->clock_pulses = 0u;
+    arp->internal_phase_q16 = 0u;
+    arp->rng = 0u;
+    arp->steps = 0u;
+    arp->last_random = 0u;
+    arp->note = -1;
     arp->tempo = tempo < FM_ARP_TEMPO_MIN ? FM_ARP_TEMPO_MIN
         : tempo > FM_ARP_TEMPO_MAX ? FM_ARP_TEMPO_MAX : tempo;
     arp->clock_source = clock_source > FM_ARP_CLOCK_MIDI

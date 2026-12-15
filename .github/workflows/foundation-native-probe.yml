@@ -84,34 +84,42 @@ jobs:
       - name: Test shared control helpers
         run: |
           set -euo pipefail
+          echo 'control_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/control_test.c \
             -o /tmp/foundation-control-test
           /tmp/foundation-control-test
+          echo 'gesture_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/gesture_test.c \
             -o /tmp/foundation-gesture-test
           /tmp/foundation-gesture-test
+          echo 'midi_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/midi_test.c \
             -o /tmp/foundation-midi-test
           /tmp/foundation-midi-test
+          echo 'display_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/display_test.c \
             -o /tmp/foundation-display-test
           /tmp/foundation-display-test
+          echo 'led_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/led_test.c \
             -o /tmp/foundation-led-test
           /tmp/foundation-led-test
+          echo 'persistence_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/persistence_test.c \
             -o /tmp/foundation-persistence-test
           /tmp/foundation-persistence-test
+          echo 'fx_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/fx_test.c \
             -o /tmp/foundation-fx-test
           /tmp/foundation-fx-test
+          echo 'arp_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/arp_test.c \
             -o /tmp/foundation-arp-test
