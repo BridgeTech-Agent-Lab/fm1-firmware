@@ -216,6 +216,10 @@ jobs:
           grep -Fq 'fm_fx_shell_register' foundation/app.c
           grep -Fq 'fm_fx_shell_cycle' foundation/app.c
           grep -Fq 'fm_fx_shell_adjust' foundation/app.c
+          grep -Fq 'fm_fx_shell_enabled' foundation/app.c
+          grep -Fq 'fm_fx_shell_set_enabled' foundation/app.c
+          grep -Fq 'fm_fx_shell_enabled' foundation/framework/fx.h
+          grep -Fq 'fm_fx_shell_set_enabled' foundation/framework/fx.h
           grep -Fq 'K1-K4 EDIT PARAMETERS' foundation/app.c
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/app.c
@@ -301,6 +305,8 @@ jobs:
           grep -Fq 'cv_text(176, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
           grep -Fq 'cv_text(184, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
           grep -Fq 'expect fx_page 1' foundation/tests/basic.txt
+          grep -Fq 'expect fx_enabled 0' foundation/tests/basic.txt
+          grep -Fq 'expect fx_enabled 1' foundation/tests/basic.txt
           for package in "${packages[0]}"; do
             test -s "$package"
             sha256sum "$package"

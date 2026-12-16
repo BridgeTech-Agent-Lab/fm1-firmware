@@ -393,13 +393,21 @@ static void drain_encoders(void)
             fm_arp_set_type(&voice.arp, type);
         return;
     }
+    if (voice.fx.active) {
+        int32_t select_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
+        if (select_delta)
+            fm_fx_shell_set_enabled(&voice.fx, select_delta > 0);
+        for (uint32_t role = EN_K1; role <= EN_K4; ++role) {
+            int32_t delta = fm_encoder_accelerated_delta(
+                &voice.encoder_acceleration[role], plat_enc((int)role));
+            fm_fx_shell_adjust(&voice.fx, role - EN_K1, delta);
+        }
+        return;
+    }
     for (uint32_t role = 0; role < NE; ++role) {
         int32_t delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[role], plat_enc((int)role));
-        if (voice.fx.active && role >= EN_K1 && role <= EN_K4) {
-            fm_fx_shell_adjust(&voice.fx, role - EN_K1, delta);
-            continue;
-        }
         const FmControlDescriptor *control = &foundation_controls[role];
         voice.encoders[role] = fm_control_clamp(
             control, voice.encoders[role] + delta);
@@ -679,6 +687,8 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, (uint32_t)(note + 1));
     signature = fm_display_signature_mix(signature, voice.fx.active);
     signature = fm_display_signature_mix(signature, voice.fx.selected);
+    signature = fm_display_signature_mix(signature,
+                                         fm_fx_shell_enabled(&voice.fx));
     for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
          ++parameter)
         signature = fm_display_signature_mix(
@@ -725,6 +735,10 @@ static void draw_ui(void)
         cv_text(8, 72, &FONT_XS, "FX", C_GRAY);
         foundation_int_text((int32_t)voice.fx.selected + 1, value);
         cv_text(28, 72, &FONT_B, value, C_HI);
+        cv_text(52, 72, &FONT_XS,
+                fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
+                fm_fx_shell_enabled(&voice.fx) ? C_HI : C_DIM);
+        cv_text(82, 72, &FONT_XS, "SELECT ON/OFF", C_GRAY);
         cv_text(8, 96, &FONT_XS, "PRESS SEL TO CYCLE", C_GRAY);
         for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
              ++parameter) {
@@ -841,6 +855,8 @@ int app_expect(const char *what, int *got)
         *got = voice.fx.active;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
+    else if (same_text(what, "fx_enabled"))
+        *got = fm_fx_shell_enabled(&voice.fx);
     else if (same_text(what, "midi_page"))
         *got = voice.midi_page;
     else if (same_text(what, "credits_page"))
