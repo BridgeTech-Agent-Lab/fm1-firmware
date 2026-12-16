@@ -1,0 +1,70 @@
+# Foundation TODO
+
+This is the reusable-work backlog for future FM-1 instruments. These items
+are intentionally separate from product-specific sound design and UI.
+
+## Bootstrap contract
+
+- [ ] Provide a documented product starter template, or a checked helper, that
+  enables `APP_TOUCH` in `app.h`, calls `touch_on(1)` during UI initialization,
+  calls `touch_poll()` once per foreground frame, and exposes `touch_keys()`.
+  A product that includes `touch.h` without the `APP_TOUCH` declaration can
+  compile successfully and still fail at the native link stage.
+- [ ] Add a bootstrap CI check that fails early with a clear message when a
+  product uses touch input without enabling the touch service.
+- [ ] Provide a small product workflow skeleton covering source overlay,
+  generated assets, pinned Foundation revision, package identity, host smoke,
+  checksums, and candidate handoff artifacts.
+- [ ] Add a machine-readable compatibility checklist for the pinned
+  `fm1-base` revision, including required app feature defines and lifecycle
+  hooks.
+
+## Reusable performance input
+
+- [ ] Extract a product-neutral note-event service for physical keys and MIDI:
+  selected-channel filtering, note-on, note-off, velocity-zero note-on,
+  duplicate-note counting, full `0–127` policy, and panic clearing.
+- [ ] Add a reusable gate-source tracker that can combine physical keys and
+  MIDI notes without coupling note numbers to pitch generation. Products
+  should be able to choose held-key gating, mute gating, or pitch mapping.
+- [ ] Document the transport/gate contract, including what happens when a
+  source is already held while PLAY starts or stops.
+- [ ] Add shared host fixtures for overlapping sources, repeated notes,
+  release ordering, channel changes, and panic recovery.
+
+## Reusable page and control contracts
+
+- [ ] Provide a modal-page input helper with explicit entry and exit controls,
+  LED indication, and a product-declared list of performance controls that
+  remain active on short-press pages.
+- [ ] Make the OCT−/OCT+ behavior a declared product policy so short-press
+  MIDI/FX pages can preserve it while long-press informational pages can
+  remain intentionally limited.
+- [ ] Provide a standard Credits-page helper showing product name, version,
+  generated package identity, Foundation attribution, and the universal
+  PLAY/STOP exit convention.
+- [ ] Provide a standard MIDI-management page model for channel selection,
+  clock/tempo controls, CC monitoring, and future CC-to-parameter routing.
+
+## Assets, identity, and release readiness
+
+- [ ] Standardize the raster asset pipeline: source image location, generator,
+  checked-in generated header, deterministic regeneration check, and target
+  memory budget.
+- [ ] Generate a reusable identity display path so development and release
+  package identities can be shown on-device without product-specific string
+  handling.
+- [ ] Add a release preflight that verifies identity prefix, version-derived
+  package identity, manifest license, source URL, artifact root structure, and
+  SHA-256 handoff files.
+- [ ] Keep a Foundation compatibility matrix for `fm1-base` revisions,
+  feature defines, flash IDs, and hardware validation status.
+
+## Lessons from NRDLR
+
+NRDLR demonstrated that these concerns are reusable Foundation boundaries, not
+drone-specific features: touch-service activation, source-independent gate
+tracking, short-page performance controls, Credits identity display, generated
+raster assets, and release-oriented CI checks. The next product should be able
+to opt into each through a documented helper or template rather than copying
+and rediscovering the integration rules.
