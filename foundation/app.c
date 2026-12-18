@@ -18,6 +18,7 @@
 #include "framework/persistence.h"
 #include "framework/touch.h"
 #include "identity.h"
+#include "ui/bricks_assets.h"
 #include "ui/foundation_splash_assets.h"
 
 typedef struct {
@@ -765,6 +766,69 @@ static void draw_foundation_splash(void)
     cv_blit(0, 0);
 }
 
+static void draw_foundation_bricks(int32_t origin_x, int32_t origin_y)
+{
+    static uint8_t window[4096];
+    static uint8_t row[(56u + 1u) / 2u];
+    uint32_t input = 0;
+    uint32_t output = 0;
+    uint32_t window_position = 0;
+    uint32_t row_bytes = 0;
+    uint8_t control = 0;
+    uint8_t control_bits = 0;
+
+    while (output < bricks_width * bricks_height
+           && input < bricks_data_size) {
+        if (!control_bits) {
+            control = bricks_data[input++];
+            control_bits = 8;
+        }
+        if (control & 1u) {
+            uint8_t value = bricks_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == (bricks_width + 1u) / 2u) {
+                for (uint32_t x = 0; x < bricks_width; ++x) {
+                    uint32_t color_index =
+                        (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+                    cv_rect(origin_x + (int32_t)x, origin_y,
+                            1, 1, bricks_colors[color_index]);
+                }
+                ++origin_y;
+                row_bytes = 0;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)bricks_data[input] << 4)
+                | ((uint32_t)bricks_data[input + 1u] >> 4);
+            uint32_t length = (bricks_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0; i < length
+                         && output < bricks_width * bricks_height;
+                 ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == (bricks_width + 1u) / 2u) {
+                    for (uint32_t x = 0; x < bricks_width; ++x) {
+                        uint32_t color_index =
+                            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+                        cv_rect(origin_x + (int32_t)x, origin_y,
+                                1, 1, bricks_colors[color_index]);
+                    }
+                    ++origin_y;
+                    row_bytes = 0;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+}
+
 static void draw_midi_page(void)
 {
     char value[16];
@@ -888,6 +952,7 @@ static void draw_credits_page(void)
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(6, 6, 228, 228, C_DIM);
     cv_rect(8, 8, 224, 224, C_BLACK);
+    draw_foundation_bricks(168, 91);
     cv_text(16, 16, &FONT_B, foundation_credits.product_name, C_HI);
     cv_text(156, 16, &FONT_XS, foundation_credits.version_label, C_HI);
     cv_text(126, 30, &FONT_XS, foundation_credits.package_identity, C_GRAY);

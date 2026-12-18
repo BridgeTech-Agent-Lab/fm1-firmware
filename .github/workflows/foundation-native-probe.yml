@@ -231,6 +231,7 @@ jobs:
           cp "$RUNNER_TEMP/foundation_identity.h" fm1-base/foundation/identity.h
           mkdir -p fm1-base/foundation/ui
           cp project/foundation/ui/foundation_splash_assets.h fm1-base/foundation/ui/foundation_splash_assets.h
+          cp project/foundation/ui/bricks_assets.h fm1-base/foundation/ui/bricks_assets.h
           mkdir -p fm1-base/foundation/framework
           cp project/framework/control.h fm1-base/foundation/framework/control.h
           cp project/framework/arp.h fm1-base/foundation/framework/arp.h
@@ -374,9 +375,12 @@ jobs:
           grep -Fq '#define APP_CANVAS_PX (240u * 240u)' foundation/app.h
           grep -Fq 'cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK)' foundation/app.c
           grep -Fq '#include "ui/foundation_splash_assets.h"' foundation/app.c
+          grep -Fq '#include "ui/bricks_assets.h"' foundation/app.c
           grep -Fq 'draw_foundation_splash' foundation/app.c
+          grep -Fq 'draw_foundation_bricks' foundation/app.c
           grep -Fq 'fm1_delay_ms(3000u)' foundation/app.c
           grep -Fq 'foundation_splash_data_size' foundation/ui/foundation_splash_assets.h
+          grep -Fq 'bricks_data_size' foundation/ui/bricks_assets.h
           test -s foundation/framework/control.h
           test -s foundation/framework/arp.h
           test -s foundation/framework/display.h
