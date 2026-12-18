@@ -1,0 +1,25 @@
+# FM-1 native product starter
+
+This directory is a small, copyable starting point for a new native FM-1
+instrument. It is deliberately a product skeleton, not a finished voice.
+
+Use `tools/create_native_product.py` from the Foundation repository to create
+a new product repository with this starter, the shared framework headers and
+tests, the touch-contract checker, and a configured native CI workflow.
+
+The generated product owns:
+
+- `__PRODUCT_DIR__/app.c` and `__PRODUCT_DIR__/app.h`;
+- `__PRODUCT_DIR__/tests/basic.txt`;
+- product metadata and any generated raster assets;
+- the copied `framework/` services and tests;
+- the native workflow under `.github/workflows/`.
+
+The starter app intentionally enables touch input and calls the Foundation
+touch wrappers in the required lifecycle hooks. Replace its silent audio and
+minimal host expectations with the product's voice and controls only after
+the first native package builds.
+
+The generated workflow builds without Bluetooth (`--no-ble`). Bluetooth is an
+explicit later platform choice, not an accidental dependency of a new
+instrument.

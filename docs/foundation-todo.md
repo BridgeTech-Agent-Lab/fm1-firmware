@@ -12,9 +12,10 @@ are intentionally separate from product-specific sound design and UI.
   compile successfully and still fail at the native link stage.
 - [x] Add a bootstrap CI check that fails early with a clear message when a
   product uses touch input without enabling the touch service.
-- [ ] Provide a small product workflow skeleton covering source overlay,
+- [x] Provide a small product workflow skeleton covering source overlay,
   generated assets, pinned Foundation revision, package identity, host smoke,
-  checksums, and candidate handoff artifacts.
+  checksums, and candidate handoff artifacts. `tools/create_native_product.py`
+  generates it from `templates/native-product/`.
 - [ ] Add a machine-readable compatibility checklist for the pinned
   `fm1-base` revision, including required app feature defines and lifecycle
   hooks.

@@ -64,6 +64,26 @@ copy the application overlay, framework headers, generated assets, host
 scenario, and native workflow together, then change only the product-owned
 voice, controls, UI, metadata, and tests.
 
+For a new repository, generate that structure from the checked starter:
+
+```sh
+python3 tools/create_native_product.py \
+  --slug killerbee \
+  --display-name "Killer Bee" \
+  --id-prefix FM-1_7270 \
+  --repository https://github.com/BridgeTech-Agent-Lab/killerbee \
+  --output ../killerbee
+```
+
+The generator copies the reusable framework headers and unit tests, creates a
+touch-enabled silent application, installs the early touch-contract checker,
+and writes a product-specific workflow. The generated workflow pins the
+Foundation base revision, creates development/release identities, runs every
+shared framework test and the product host scenario, verifies the package and
+identity, and uploads a root-level `README.md`, `SHA256SUMS`, and `.fwsc`
+candidate. It builds with Bluetooth disabled unless the product later opts in
+explicitly.
+
 ## FX management shell
 
 `framework/fx.h` provides an audio-neutral `FmFxShell`. A product registers

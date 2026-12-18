@@ -12,6 +12,8 @@ on:
       - "docs/ui/foundation/**"
       - "tools/generate_foundation_splash_assets.py"
       - "tools/check_touch_contract.py"
+      - "tools/create_native_product.py"
+      - "templates/native-product/**"
       - "docs/extending-foundation.md"
       - "docs/foundation-todo.md"
       - "docs/fm1-native-foundation.md"
@@ -58,6 +60,26 @@ jobs:
           python3 tools/check_touch_contract.py \
             --header foundation/app.h \
             --source foundation/app.c
+
+      - name: Validate reusable product starter
+        working-directory: project
+        run: |
+          set -euo pipefail
+          starter="$(mktemp -d)"
+          python3 tools/create_native_product.py \
+            --slug starter-check \
+            --display-name "Starter Check" \
+            --id-prefix FM-1_7270 \
+            --repository https://github.com/example/starter-check \
+            --output "$starter"
+          test -s "$starter/starter-check/app.c"
+          grep -Fq '#define APP_NAME "STARTER-CHECK"' \
+            "$starter/starter-check/app.h"
+          test -s "$starter/.github/workflows/starter-check-native-probe.yml"
+          test -s "$starter/framework/touch.h"
+          test -s "$starter/tools/check_touch_contract.py"
+          ! grep -R -Fq '__PRODUCT_' "$starter/.github"
+          python3 -m py_compile tools/create_native_product.py
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
