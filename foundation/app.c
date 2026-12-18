@@ -67,18 +67,20 @@ enum { FOUNDATION_PAGE_MIDI_MANAGEMENT = 1,
        FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_MIDI_INPUT = 3,
        FOUNDATION_PAGE_FX = 4, FOUNDATION_PAGE_FX_2 = 5 };
 enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2 };
+enum { FOUNDATION_SHORT_PERFORMANCE_BUTTONS =
+       (1u << B_OCTDN) | (1u << B_OCTUP) | (1u << B_ARP) };
 
 static const FmPageDescriptor foundation_pages[] = {
     {FOUNDATION_PAGE_MIDI_MANAGEMENT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
-     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+     B_HOME, FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
     {FOUNDATION_PAGE_MIDI_MONITOR, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
-     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+     B_HOME, FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
     {FOUNDATION_PAGE_MIDI_INPUT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
-     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+     B_HOME, FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
     {FOUNDATION_PAGE_FX, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
-     FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
     {FOUNDATION_PAGE_FX_2, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
-     FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)}
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS}
 };
 
 enum { FOUNDATION_PAGE_COUNT = sizeof foundation_pages /
@@ -390,9 +392,6 @@ static void drain_buttons(void)
         }
         return;
     }
-    if (voice.pages.active_id == FOUNDATION_PAGE_FX ||
-        voice.pages.active_id == FOUNDATION_PAGE_FX_2)
-        return;
     if (voice.pages.active_id != FM_PAGE_NONE) {
         if (events.pressed & performance_buttons) {
             if (events.pressed & (1u << B_OCTDN) &&
@@ -402,6 +401,16 @@ static void drain_buttons(void)
                 voice.octave < FOUNDATION_OCTAVE_MAX)
                 ++voice.octave;
         }
+        if ((performance_buttons & (1u << B_ARP)) &&
+            (events.short_press & (1u << B_ARP))) {
+            if (voice.arp.active)
+                fm_arp_stop(&voice.arp);
+            else
+                fm_arp_start(&voice.arp);
+        }
+        if (voice.pages.active_id == FOUNDATION_PAGE_FX ||
+            voice.pages.active_id == FOUNDATION_PAGE_FX_2)
+            return;
         return;
     }
     if (events.short_press & (1u << B_ARP)) {

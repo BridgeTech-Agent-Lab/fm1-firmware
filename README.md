@@ -34,7 +34,8 @@ The current Foundation includes:
   routing;
 - a descriptor-based short-page router: GLO cycles the three Foundation MIDI
   pages, FX opens its page, the active entry button remains lit, HOME exits,
-  and declared octave controls remain available on short pages;
+  and declared octave/ARP performance controls remain available on short
+  pages;
 - a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;
   Bluetooth remains intentionally deferred to a future Foundation generation;
 - a reusable Credits content descriptor showing the generated development or

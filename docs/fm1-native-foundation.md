@@ -99,8 +99,8 @@ decisions.
 The reusable page router in `framework/page.h` gives short pages explicit
 entry/exit buttons, LED roles, and a declared performance-button mask. The
 Foundation probe uses it for the two-page GLO MIDI family and preserves OCT−/
-OCT+ on all short pages. HOME is the universal short-page exit; long-press
-Credits remains isolated and also exits with HOME.
+OCT+ and ARP on all short pages. HOME is the universal short-page exit;
+long-press Credits remains isolated and also exits with HOME.
 
 Products should give each settings record a product-owned magic, schema
 version, and byte count; reject records that do not match; request a deferred
