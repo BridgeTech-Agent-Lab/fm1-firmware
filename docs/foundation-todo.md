@@ -16,9 +16,9 @@ are intentionally separate from product-specific sound design and UI.
   generated assets, pinned Foundation revision, package identity, host smoke,
   checksums, and candidate handoff artifacts. `tools/create_native_product.py`
   generates it from `templates/native-product/`.
-- [ ] Add a machine-readable compatibility checklist for the pinned
-  `fm1-base` revision, including required app feature defines and lifecycle
-  hooks.
+- [x] Add a machine-readable compatibility checklist for the pinned
+  `fm1-base` revision, including required app feature defines, lifecycle hooks,
+  display assumptions, and known flash variants.
 
 ## Reusable performance input
 
@@ -64,7 +64,7 @@ are intentionally separate from product-specific sound design and UI.
 - [ ] Add a release preflight that verifies identity prefix, version-derived
   package identity, manifest license, source URL, artifact root structure, and
   SHA-256 handoff files.
-- [ ] Keep a Foundation compatibility matrix for `fm1-base` revisions,
+- [x] Keep a Foundation compatibility matrix for `fm1-base` revisions,
   feature defines, flash IDs, and hardware validation status.
 
 ## Lessons from NRDLR

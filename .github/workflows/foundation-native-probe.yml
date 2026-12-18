@@ -13,7 +13,10 @@ on:
       - "tools/generate_foundation_splash_assets.py"
       - "tools/check_touch_contract.py"
       - "tools/create_native_product.py"
+      - "tools/check_foundation_compatibility.py"
       - "templates/native-product/**"
+      - "docs/foundation-compatibility.json"
+      - "docs/foundation-compatibility.md"
       - "docs/extending-foundation.md"
       - "docs/foundation-todo.md"
       - "docs/fm1-native-foundation.md"
@@ -60,6 +63,16 @@ jobs:
           python3 tools/check_touch_contract.py \
             --header foundation/app.h \
             --source foundation/app.c
+
+      - name: Validate Foundation compatibility matrix
+        working-directory: project
+        run: |
+          set -euo pipefail
+          python3 tools/check_foundation_compatibility.py \
+            --matrix docs/foundation-compatibility.json \
+            --header foundation/app.h \
+            --source foundation/app.c \
+            --workflow .github/workflows/foundation-native-probe.yml
 
       - name: Validate reusable product starter
         working-directory: project
@@ -462,6 +475,7 @@ jobs:
               "foundation_gesture_router true\n"
               "foundation_midi_note_policy true\n"
               "foundation_midi_input_source_policy true\n"
+              "foundation_compatibility_matrix true\n"
               "foundation_keybed_octave_range true\n"
               "foundation_midi_channel_policy true\n"
               "foundation_display_infrastructure true\n"

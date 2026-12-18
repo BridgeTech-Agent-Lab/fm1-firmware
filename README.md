@@ -107,6 +107,8 @@ compatibility and recovery records belong with the product repository.
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |
+| [`docs/foundation-compatibility.md`](docs/foundation-compatibility.md) | Compatibility contract and validation boundary |
+| [`docs/foundation-compatibility.json`](docs/foundation-compatibility.json) | Machine-readable compatibility matrix |
 | [`templates/native-product/`](templates/native-product/) | Copyable product app and CI starter |
 | [`tools/create_native_product.py`](tools/create_native_product.py) | Generate a configured starter repository |
 | [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |

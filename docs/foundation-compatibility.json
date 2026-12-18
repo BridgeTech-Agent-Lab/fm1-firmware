@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "foundation": {
+    "name": "FM-1 Native Instrument Foundation",
+    "fm1_base_repository": "https://github.com/charlesvestal/fm1-base",
+    "fm1_base_revision": "4860f8cd8ae671a8f69cccf279fbc1c2dc475680",
+    "workflow": ".github/workflows/foundation-native-probe.yml"
+  },
+  "build": {
+    "native_command": ".venv/bin/python tools/build.py foundation --no-ble",
+    "host_command": ".venv/bin/python tools/build.py foundation --host",
+    "bluetooth": false,
+    "application_update_only": true
+  },
+  "application_contract": {
+    "header": "foundation/app.h",
+    "source": "foundation/app.c",
+    "required_defines": {
+      "APP_TOUCH": true,
+      "APP_CANVAS_PX": "(240u * 240u)",
+      "APP_BLOCK": "256u",
+      "APP_HOST_EXPECT": true,
+      "APP_SPLASH": true
+    },
+    "required_lifecycle": {
+      "app_init": true,
+      "app_render": true,
+      "app_panic": true,
+      "app_ui_init": "fm_touch_enable();",
+      "app_frame": ["fm_touch_poll();"],
+      "app_input_only": true,
+      "app_say": true,
+      "app_expect": true
+    },
+    "required_source_tokens": ["fm_touch_keys()"],
+    "required_framework_headers": [
+      "control.h",
+      "arp.h",
+      "credits.h",
+      "display.h",
+      "encoder.h",
+      "fx.h",
+      "gesture.h",
+      "led.h",
+      "midi.h",
+      "note.h",
+      "page.h",
+      "persistence.h",
+      "touch.h"
+    ]
+  },
+  "hardware": {
+    "display": {
+      "width": 240,
+      "height": 240
+    },
+    "flash_devices": [
+      {
+        "jedec_id": "0x856014",
+        "name": "Puya P25Q80",
+        "status": "validated",
+        "notes": "Foundation hardware testing completed on this variant."
+      },
+      {
+        "jedec_id": "0xB36014",
+        "name": "UC25HQ80",
+        "status": "known-unvalidated",
+        "notes": "Same-size flash variant; requires separate Foundation hardware validation."
+      }
+    ]
+  },
+  "validation": {
+    "host": {
+      "status": "required-and-ci-validated",
+      "scenario": "foundation/basic.txt",
+      "audio_outputs": ["foundation-native.wav", "high-note.wav"]
+    },
+    "hardware": {
+      "validated_flash_ids": ["0x856014"],
+      "pending_flash_ids": ["0xB36014"],
+      "last_scope": "Foundation MIDI source selection, page routing, and Credits display"
+    }
+  }
+}
