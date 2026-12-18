@@ -261,7 +261,7 @@ jobs:
           else
             candidate_package_name="${PRODUCT_SLUG}-${PRODUCT_RELEASE_VERSION}.fwsc"
           fi
-          python3 project/tools/release_preflight.py \
+          python3 ../project/tools/release_preflight.py \
             --candidate "$CANDIDATE_DIR" \
             --manifest "${PRODUCT_DIR}/build/firmware.json" \
             --package-name "$candidate_package_name" \
