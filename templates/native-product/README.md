@@ -14,7 +14,7 @@ The generated product owns:
 - `__PRODUCT_DIR__/tests/basic.txt`;
 - product metadata and any generated raster assets;
 - `tools/generate_assets.py` and the shared deterministic raster generator;
-- the copied `framework/` services and tests;
+- the copied `framework/` services, runtime sources, and tests;
 - the native workflow under `.github/workflows/`.
 
 The starter app intentionally enables touch input and calls the Foundation
@@ -25,6 +25,11 @@ the first native package builds.
 The generated workflow builds without Bluetooth (`--no-ble`). Bluetooth is an
 explicit later platform choice, not an accidental dependency of a new
 instrument.
+
+The starter includes the optional timed block-render contract from
+`framework/instrument.h`. Its implementation is overlaid and included in the
+FM-1 unity build, so a product can use `FmInstrument` and `fm_render_block()`
+without adding a second linker-specific source path.
 
 The generated `version.h` is replaced during every CI build. Development
 builds expose `PRODUCT_VERSION_LABEL` as `VERSION: DEV`; a tag such as

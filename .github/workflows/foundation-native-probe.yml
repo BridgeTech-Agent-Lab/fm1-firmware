@@ -93,6 +93,9 @@ jobs:
             "$starter/starter-check/app.h"
           test -s "$starter/.github/workflows/starter-check-native-probe.yml"
           test -s "$starter/framework/touch.h"
+          test -s "$starter/framework/instrument.c"
+          grep -Fq '#include "framework/instrument.c"' \
+            "$starter/starter-check/app.c"
           test -s "$starter/starter-check/version.h"
           grep -Fq '#define PRODUCT_VERSION "DEV"' \
             "$starter/starter-check/version.h"

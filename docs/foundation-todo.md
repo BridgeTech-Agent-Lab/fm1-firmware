@@ -22,6 +22,8 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Generate a shared product version header from the same tag used for
   package identity, exposing `PRODUCT_VERSION_LABEL` as `VERSION: DEV` on
   development builds and the release version on tagged builds.
+- [x] Overlay and integrate runtime framework sources, including
+  `framework/instrument.c`, instead of copying only framework headers.
 
 ## Reusable performance input
 

@@ -64,6 +64,12 @@ copy the application overlay, framework headers, generated assets, host
 scenario, and native workflow together, then change only the product-owned
 voice, controls, UI, metadata, and tests.
 
+The starter overlays the runtime implementation in `framework/instrument.c`
+and includes it in the FM-1 unity build. Products using the timed
+`FmInstrument` block-render contract therefore receive both its header and
+implementation; products that render directly from `app_render()` can leave
+that contract unused.
+
 For a new repository, generate that structure from the checked starter:
 
 ```sh

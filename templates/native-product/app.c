@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include "version.h"
+#include "framework/instrument.c"
 #include "framework/touch.h"
 
 static int product_note = -1;

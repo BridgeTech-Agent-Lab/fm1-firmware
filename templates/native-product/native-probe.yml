@@ -129,6 +129,8 @@ jobs:
               -o "/tmp/${test_name}"
             "/tmp/${test_name}"
           done
+          cc -std=c99 -Wall -Wextra -Werror -I. -c framework/instrument.c \
+            -o /tmp/framework-instrument.o
 
       - name: Overlay product application and framework
         run: |
@@ -138,6 +140,7 @@ jobs:
           cp "project/${PRODUCT_DIR}/app.h" "fm1-base/${PRODUCT_DIR}/app.h"
           mkdir -p "fm1-base/${PRODUCT_DIR}/framework"
           cp project/framework/*.h "fm1-base/${PRODUCT_DIR}/framework/"
+          cp project/framework/*.c "fm1-base/${PRODUCT_DIR}/framework/"
           cp "$RUNNER_TEMP/product_build_id.h" \
             "fm1-base/${PRODUCT_DIR}/build_id.h"
           cp "$RUNNER_TEMP/product_version.h" \
