@@ -70,6 +70,12 @@ and includes it in the FM-1 unity build. Products using the timed
 implementation; products that render directly from `app_render()` can leave
 that contract unused.
 
+Generated repositories also include the project `LICENSE` and a
+`THIRD_PARTY_NOTICES.md` file with the pinned `fm1-base` revision, recursive
+board-support notice, and optional-component licensing checklist. Update that
+notice before enabling Bluetooth, Ableton Link, Wi-Fi, fonts, storage, or
+other optional components.
+
 For a new repository, generate that structure from the checked starter:
 
 ```sh

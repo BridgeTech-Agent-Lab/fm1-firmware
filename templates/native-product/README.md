@@ -3,6 +3,10 @@
 This directory is a small, copyable starting point for a new native FM-1
 instrument. It is deliberately a product skeleton, not a finished voice.
 
+The generated repository includes an MPL-2.0 `LICENSE` and a
+`THIRD_PARTY_NOTICES.md` file documenting the pinned `fm1-base` platform,
+recursive board support, and optional component obligations.
+
 Use `tools/create_native_product.py` from the Foundation repository to create
 a new product repository with this starter, the shared framework headers and
 tests, the touch-contract checker, and a configured native CI workflow.

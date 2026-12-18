@@ -24,6 +24,9 @@ are intentionally separate from product-specific sound design and UI.
   development builds and the release version on tagged builds.
 - [x] Overlay and integrate runtime framework sources, including
   `framework/instrument.c`, instead of copying only framework headers.
+- [x] Include project `LICENSE` and `THIRD_PARTY_NOTICES.md` files in the
+  generated starter, with the pinned Foundation revision and optional-feature
+  licensing guidance.
 
 ## Reusable performance input
 

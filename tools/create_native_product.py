@@ -87,6 +87,13 @@ def main() -> None:
                        f"# {args.display_name} native product")
     )
 
+    copy_if_missing(template / "LICENSE", output / "LICENSE", args.force)
+    notices = replace_tokens(
+        (template / "THIRD_PARTY_NOTICES.md").read_text(), values)
+    copy_if_missing(template / "THIRD_PARTY_NOTICES.md",
+                    output / "THIRD_PARTY_NOTICES.md", args.force)
+    (output / "THIRD_PARTY_NOTICES.md").write_text(notices)
+
     framework_destination = output / "framework"
     framework_destination.mkdir(parents=True, exist_ok=True)
     for source in (root / "framework").iterdir():
