@@ -84,6 +84,13 @@ identity, and uploads a root-level `README.md`, `SHA256SUMS`, and `.fwsc`
 candidate. It builds with Bluetooth disabled unless the product later opts in
 explicitly.
 
+Generated product starters include `tools/generate_assets.py` and the shared
+`tools/generate_raster_assets.py` implementation. Add a product-owned
+`docs/ui/raster-assets.json` manifest and source images under
+`docs/ui/<product>/`; run the wrapper locally to create the checked-in
+headers. The starter workflow invokes the wrapper after installing Pillow and
+reruns when any `docs/ui/**` file changes.
+
 The starter also provides `version.h`. CI replaces its `DEV` fallback with
 the version from a `product-vMAJOR.MINOR.PATCH` tag. Use
 `PRODUCT_VERSION_LABEL` for splash and Credits displays so development and

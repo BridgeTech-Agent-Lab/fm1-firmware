@@ -13,6 +13,7 @@ The generated product owns:
 - `__PRODUCT_DIR__/version.h`, with a CI-generated `DEV` or release version;
 - `__PRODUCT_DIR__/tests/basic.txt`;
 - product metadata and any generated raster assets;
+- `tools/generate_assets.py` and the shared deterministic raster generator;
 - the copied `framework/` services and tests;
 - the native workflow under `.github/workflows/`.
 
@@ -29,3 +30,8 @@ The generated `version.h` is replaced during every CI build. Development
 builds expose `PRODUCT_VERSION_LABEL` as `VERSION: DEV`; a tag such as
 `__PRODUCT_SLUG__-v1.0.0` exposes `VERSION: 1.0.0`. Use that label anywhere
 the product displays its version.
+
+To add raster assets, create `docs/ui/raster-assets.json` and place source
+images under `docs/ui/<product>/`. Run `tools/generate_assets.py` locally and
+commit the generated headers. CI reruns the generator and fails if the
+checked-in headers are stale or exceed their declared byte budgets.

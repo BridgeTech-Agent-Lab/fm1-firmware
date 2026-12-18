@@ -60,7 +60,9 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Standardize the raster asset pipeline: source images live under
   `docs/ui/<product>/`, `docs/ui/raster-assets.json` declares each asset, and
   `tools/generate_raster_assets.py` produces checked-in headers with a
-  deterministic `--check` mode and per-asset compressed-byte budget.
+  deterministic `--check` mode and per-asset compressed-byte budget. The
+  generated product starter now includes the generator, wrapper, and asset
+  workflow trigger.
 - [x] Generate a reusable identity display path so development and release
   package identities can be shown on-device without product-specific string
   handling. The Foundation workflow generates identity.h from the package

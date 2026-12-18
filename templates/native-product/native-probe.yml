@@ -9,6 +9,7 @@ on:
     paths:
       - '__PRODUCT_DIR__/**'
       - 'framework/**'
+      - 'docs/ui/**'
       - 'tools/**'
       - '.github/workflows/__PRODUCT_SLUG__-native-probe.yml'
   workflow_dispatch:
@@ -66,17 +67,15 @@ jobs:
         working-directory: fm1-base
         run: uv sync --frozen --group extras
 
-      - name: Install pinned target dependencies
-        working-directory: fm1-base
-        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
-
       - name: Regenerate product assets when declared
         run: |
           set -euo pipefail
-          if [[ -f "project/tools/generate_assets.py" ]]; then
-            python3 project/tools/generate_assets.py
-            git -C project diff --exit-code
-          fi
+          fm1-base/.venv/bin/python project/tools/generate_assets.py
+          git -C project diff --exit-code
+
+      - name: Install pinned target dependencies
+        working-directory: fm1-base
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
       - name: Generate product identity
         shell: bash

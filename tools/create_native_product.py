@@ -96,6 +96,10 @@ def main() -> None:
     tools_destination = output / "tools"
     copy_if_missing(root / "tools" / "check_touch_contract.py",
                     tools_destination / "check_touch_contract.py", args.force)
+    copy_if_missing(root / "tools" / "generate_assets.py",
+                    tools_destination / "generate_assets.py", args.force)
+    copy_if_missing(root / "tools" / "generate_raster_assets.py",
+                    tools_destination / "generate_raster_assets.py", args.force)
     copy_if_missing(root / "tools" / "release_preflight.py",
                     tools_destination / "release_preflight.py", args.force)
     print(f"created {output}")
