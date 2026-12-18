@@ -27,6 +27,8 @@ The current Foundation includes:
   external-MIDI acceptance;
 - display redraw/signature infrastructure with a full 240×240 canvas;
 - a 240×240 raster Foundation splash screen shown for three seconds at boot;
+- a manifest-driven raster asset pipeline with deterministic generated headers
+  and compressed-byte budgets;
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "name": "foundation-splash",
+      "source": "docs/ui/foundation/foundation-splash.png",
+      "output": "foundation/ui/foundation_splash_assets.h",
+      "symbol": "foundation_splash",
+      "width": 240,
+      "height": 240,
+      "budget_bytes": 16384,
+      "palette": [
+        [14, 13, 13],
+        [28, 29, 30],
+        [45, 44, 44],
+        [64, 59, 57],
+        [79, 71, 67],
+        [93, 83, 78],
+        [120, 102, 93],
+        [151, 76, 49],
+        [185, 84, 44],
+        [217, 104, 50],
+        [189, 126, 93],
+        [185, 155, 138],
+        [220, 210, 195],
+        [245, 240, 230],
+        [255, 96, 0],
+        [255, 255, 255]
+      ]
+    }
+  ]
+}

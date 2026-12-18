@@ -10,6 +10,8 @@ on:
       - "foundation/**"
       - "framework/**"
       - "docs/ui/foundation/**"
+      - "docs/ui/raster-assets.json"
+      - "tools/generate_raster_assets.py"
       - "tools/generate_foundation_splash_assets.py"
       - "tools/check_touch_contract.py"
       - "tools/create_native_product.py"
@@ -105,11 +107,11 @@ jobs:
         working-directory: fm1-base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
-      - name: Regenerate Foundation splash asset
+      - name: Verify deterministic raster assets
         run: |
           set -euo pipefail
-          fm1-base/.venv/bin/python project/tools/generate_foundation_splash_assets.py
-          git -C project diff --exit-code -- foundation/ui/foundation_splash_assets.h
+          fm1-base/.venv/bin/python project/tools/generate_raster_assets.py \
+            --manifest docs/ui/raster-assets.json --check
 
       - name: Generate Foundation build identity
         shell: bash
