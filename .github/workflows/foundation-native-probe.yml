@@ -295,7 +295,7 @@ jobs:
           grep -Fq 'fm_control_clamp' foundation/app.c
           grep -Fq 'fm_encoder_accelerated_delta' foundation/app.c
           grep -Fq 'fm_fx_shell_register' foundation/app.c
-          grep -Fq 'fm_fx_shell_cycle' foundation/app.c
+          grep -Fq 'fm_fx_shell_select' foundation/app.c
           grep -Fq 'fm_fx_shell_adjust' foundation/app.c
           grep -Fq 'fm_fx_shell_enabled' foundation/app.c
           grep -Fq 'fm_fx_shell_set_enabled' foundation/app.c
