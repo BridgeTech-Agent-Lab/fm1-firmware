@@ -223,6 +223,8 @@ press PLAY
 wait 1600
 expect note -1
 expect held 0
+release PLAY
+wait 30
 midi 80 3C 00
 wait 150
 expect note -1
