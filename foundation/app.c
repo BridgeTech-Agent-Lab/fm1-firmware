@@ -794,10 +794,14 @@ static void draw_midi_input_page(void)
         cv_text(88, 64, &FONT_B, value, C_HI);
     }
     cv_text(8, 104, &FONT_XS, "SELECT SOURCE", C_GRAY);
-    cv_text(8, 122, &FONT_B, "ALL", C_WHITE);
-    cv_text(48, 122, &FONT_XS, "OFF", C_GRAY);
-    cv_text(82, 122, &FONT_XS, "USB", C_GRAY);
-    cv_text(118, 122, &FONT_XS, "MIDI", C_GRAY);
+    cv_text(8, 122, &FONT_XS, "ALL",
+            voice.midi_input_mode == FM_MIDI_INPUT_ALL ? C_HI : C_GRAY);
+    cv_text(48, 122, &FONT_XS, "OFF",
+            voice.midi_input_mode == FM_MIDI_INPUT_OFF ? C_HI : C_GRAY);
+    cv_text(82, 122, &FONT_XS, "USB",
+            voice.midi_input_mode == FM_MIDI_INPUT_USB ? C_HI : C_GRAY);
+    cv_text(118, 122, &FONT_XS, "MIDI",
+            voice.midi_input_mode == FM_MIDI_INPUT_TRS ? C_HI : C_GRAY);
     cv_text(8, 158, &FONT_XS, "ALL: USB + TRS INPUT", C_GRAY);
     cv_text(8, 178, &FONT_XS, "OFF: IGNORE EXTERNAL MIDI", C_GRAY);
     cv_text(8, 198, &FONT_XS, "OCTAVE CONTROLS REMAIN ACTIVE", C_DIM);
