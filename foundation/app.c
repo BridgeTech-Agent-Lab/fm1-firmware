@@ -531,9 +531,15 @@ static void update_lights(void)
         bright_buttons |= 1u << B_ARP;
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
                    voice.touch_keys, midi_keys, 1);
+    fm_led_range_indicate(
+        &voice.leds, voice.credits_page ? 0 : voice.octave,
+        voice.credits_page ? 0 : FOUNDATION_OCTAVE_MIN,
+        voice.credits_page ? 0 : FOUNDATION_OCTAVE_MAX,
+        1u << B_OCTDN, 1u << B_OCTUP);
     plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
                 voice.leds.dim_buttons, voice.leds.dim_keys,
                 voice.leds.enabled);
+    plat_lights_mid(voice.leds.mid_buttons, voice.leds.mid_keys);
 }
 
 void app_init(void)
@@ -1031,6 +1037,8 @@ int app_expect(const char *what, int *got)
         *got = voice.octave;
     else if (same_text(what, "led_buttons"))
         *got = (int)voice.leds.bright_buttons;
+    else if (same_text(what, "led_mid_buttons"))
+        *got = (int)voice.leds.mid_buttons;
     else if (same_text(what, "led_keys"))
         *got = (int)voice.leds.bright_keys;
     else if (same_text(what, "fx_page"))

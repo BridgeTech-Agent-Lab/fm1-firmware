@@ -101,6 +101,9 @@ entry/exit buttons, LED roles, and a declared performance-button mask. The
 Foundation probe uses it for the two-page GLO MIDI family and preserves OCT−/
 OCT+ and ARP on all short pages. HOME is the universal short-page exit;
 long-press Credits remains isolated and also exits with HOME.
+`fm_led_range_indicate()` expresses remaining travel in the active range using
+off, dim, mid, and bright states; the same helper can represent a product's
+non-octave range such as NRDLR parts.
 
 Products should give each settings record a product-owned magic, schema
 version, and byte count; reject records that do not match; request a deferred

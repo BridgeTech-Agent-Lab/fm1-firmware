@@ -264,6 +264,7 @@ tap OCT-
 tap OCT-
 wait 30
 expect octave -4
+expect led_buttons 8192
 key 0 down 100 0
 wait 100
 expect note 5
@@ -279,6 +280,7 @@ tap OCT+
 tap OCT+
 wait 30
 expect octave 4
+expect led_buttons 4096
 key 26 down 100 0
 wait 100
 expect note 127
@@ -286,6 +288,16 @@ key 26 up
 wait 100
 tap OCT-
 tap OCT-
+tap OCT-
+tap OCT-
+wait 30
+expect octave 0
+expect led_buttons 12288
+tap OCT+
+tap OCT+
+wait 30
+expect octave 2
+expect led_mid_buttons 8192
 tap OCT-
 tap OCT-
 wait 30

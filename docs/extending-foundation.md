@@ -99,6 +99,11 @@ UI/control contract can be tested without claiming that Foundation contains an
 effect. A product should register named effects and connect the returned values
 to its own audio graph.
 
+For bounded directional controls, `framework/led.h` provides
+`fm_led_range_indicate()`. It is value-agnostic: a product may use it for
+octave travel, waveform parts, register selection, or opt out and retain its
+own LED policy.
+
 ## Short-page router
 
 `framework/page.h` provides a fixed-size, descriptor-driven router for short
