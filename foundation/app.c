@@ -375,16 +375,15 @@ static void drain_buttons(void)
             return;
         }
     }
-    if (events.pressed & (1u << B_GLO)) {
+    uint8_t entry_button = fm_page_router_pressed_entry(
+        foundation_pages, FOUNDATION_PAGE_COUNT, events.pressed);
+    if (entry_button < 32u) {
         fm_fx_shell_exit(&voice.fx);
-        fm_page_router_select(&voice.pages, foundation_pages,
-                              FOUNDATION_PAGE_COUNT, B_GLO);
-        return;
-    }
-    if (events.pressed & (1u << B_FX)) {
-        fm_page_router_select(&voice.pages, foundation_pages,
-                              FOUNDATION_PAGE_COUNT, B_FX);
-        fm_fx_shell_enter(&voice.fx);
+        uint8_t page = fm_page_router_select(
+            &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT,
+            entry_button);
+        if (page == FOUNDATION_PAGE_FX)
+            fm_fx_shell_enter(&voice.fx);
         return;
     }
     if (voice.pages.active_id == FOUNDATION_PAGE_FX) {

@@ -100,6 +100,26 @@ static inline uint8_t fm_page_router_entry_button(
     return page ? page->entry_button : 0xFFu;
 }
 
+/* Return the registered short-page entry button represented by a button
+ * press.  Products should use this for page dispatch instead of writing one
+ * handler per button: every declared short-page family then remains
+ * reachable while another short page is active.  PLAY/STOP remains outside
+ * the contract unless a product explicitly registers it as an entry button;
+ * the normal product policy reserves it for transport and panic. */
+static inline uint8_t fm_page_router_pressed_entry(
+    const FmPageDescriptor *pages, uint32_t count, uint32_t pressed)
+{
+    if (!pages || count > FM_PAGE_MAX)
+        return 0xFFu;
+    for (uint32_t index = 0; index < count; ++index) {
+        const FmPageDescriptor *page = &pages[index];
+        if ((page->flags & FM_PAGE_SHORT) && page->entry_button < 32u &&
+            (pressed & (1u << page->entry_button)))
+            return page->entry_button;
+    }
+    return 0xFFu;
+}
+
 static inline uint8_t fm_page_router_exit_button(
     const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
 {

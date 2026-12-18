@@ -22,6 +22,11 @@ int main(void)
     CHECK(fm_page_router_select(&router, pages, 5u, BUTTON_ENV) == 3u);
     CHECK(fm_page_router_select(&router, pages, 5u, BUTTON_ENV) == 1u);
     CHECK(fm_page_router_select(&router, pages, 5u, BUTTON_FX) == 4u);
+    CHECK(fm_page_router_pressed_entry(pages, 5u, 1u << BUTTON_ENV) ==
+          BUTTON_ENV);
+    CHECK(fm_page_router_pressed_entry(pages, 5u, 1u << BUTTON_FX) ==
+          BUTTON_FX);
+    CHECK(fm_page_router_pressed_entry(pages, 5u, 1u << 7u) == 0xFFu);
     CHECK(fm_page_router_entry_button(&router, pages, 5u) == BUTTON_FX);
     CHECK(fm_page_router_exit_button(&router, pages, 5u) == 7u);
     CHECK(fm_page_router_performance_buttons(&router, pages, 5u) == 0u);
