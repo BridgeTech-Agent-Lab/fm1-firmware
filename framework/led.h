@@ -45,17 +45,19 @@ static inline void fm_led_compose(FmLedFrame *frame,
     frame->enabled = 1u;
 }
 
-/* Show how much travel remains in a product-owned lower/upper range. The
- * directional masks are deliberately generic: Foundation can pass octave
- * buttons, NRDLR can pass parts buttons, and another product can opt out. */
+/* Show directional position within a product-owned lower/upper range. The
+ * lower indicator strengthens as the value moves lower, and the upper
+ * indicator strengthens as it moves higher. The masks are generic: Foundation
+ * can pass octave buttons, NRDLR can pass parts buttons, and another product
+ * can opt out. */
 static inline void fm_led_range_indicate(FmLedFrame *frame, int32_t current,
                                          int32_t minimum, int32_t maximum,
                                          uint32_t lower_button,
                                          uint32_t upper_button)
 {
     uint32_t directional;
-    int32_t lower_remaining;
-    int32_t upper_remaining;
+    int32_t lower_position;
+    int32_t upper_position;
 
     if (!frame || minimum > maximum)
         return;
@@ -67,19 +69,19 @@ static inline void fm_led_range_indicate(FmLedFrame *frame, int32_t current,
     frame->bright_buttons &= ~directional;
     frame->mid_buttons &= ~directional;
     frame->dim_buttons &= ~directional;
-    lower_remaining = current - minimum;
-    upper_remaining = maximum - current;
-    if (lower_remaining >= 3)
+    lower_position = maximum - current;
+    upper_position = current - minimum;
+    if (lower_position >= 3)
         frame->bright_buttons |= lower_button;
-    else if (lower_remaining == 2)
+    else if (lower_position == 2)
         frame->mid_buttons |= lower_button;
-    else if (lower_remaining == 1)
+    else if (lower_position == 1)
         frame->dim_buttons |= lower_button;
-    if (upper_remaining >= 3)
+    if (upper_position >= 3)
         frame->bright_buttons |= upper_button;
-    else if (upper_remaining == 2)
+    else if (upper_position == 2)
         frame->mid_buttons |= upper_button;
-    else if (upper_remaining == 1)
+    else if (upper_position == 1)
         frame->dim_buttons |= upper_button;
 }
 
