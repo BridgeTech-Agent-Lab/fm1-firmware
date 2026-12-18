@@ -73,11 +73,28 @@ parameter defaults, clamping, and K1–K4 adjustment routing; the product owns
 the actual DSP and decides when to apply the values.
 
 The Foundation probe exposes the reference interaction: `FX` enters the FX
-page, `PLAY` exits it, `SEL` cycles registered effects, and K1–K4 edit the four
+page, `HOME` exits it, `SEL` cycles registered effects, and K1–K4 edit the four
 parameter slots. Its two displayed slots are intentionally inert placeholders
 so the reusable UI/control contract can be tested without claiming that
 Foundation contains an effect. A product should register named effects and
 connect the returned values to its own audio graph.
+
+## Short-page router
+
+`framework/page.h` provides a fixed-size, descriptor-driven router for short
+performance pages. Each descriptor declares an ID, family, entry button, exit
+button, page kind, and the performance-button mask that remains active while
+the page is visible. Repeated presses of the same entry button advance through
+that family and wrap; another entry button jumps to its first page. The active
+entry and exit buttons can be used directly by the product LED compositor.
+
+The Foundation probe demonstrates the contract with two GLO pages: MIDI
+Management and MIDI Monitor. GLO cycles them, FX opens the FX family, and HOME
+exits any short page. OCT−/OCT+ are declared as active performance controls on
+both MIDI pages and the FX page. A future product can grow a family from one
+descriptor to five without changing the router. Long-press informational pages
+such as Credits remain product-controlled modal pages and do not become part
+of the short-page cycle accidentally.
 
 ## Build and review rules
 

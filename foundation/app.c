@@ -12,6 +12,7 @@
 #include "framework/led.h"
 #include "framework/midi.h"
 #include "framework/note.h"
+#include "framework/page.h"
 #include "framework/persistence.h"
 #include "framework/touch.h"
 #include "ui/foundation_splash_assets.h"
@@ -31,8 +32,8 @@ typedef struct {
     FmDisplayState display;
     FmLedFrame leds;
     FmFxShell fx;
+    FmPageRouter pages;
     uint8_t credits_page;
-    uint8_t midi_page;
     uint8_t midi_channel;
     FmArpeggiator arp;
     FmNoteTracker notes;
@@ -59,6 +60,21 @@ enum { FOUNDATION_TEMPO_MIN = 40, FOUNDATION_TEMPO_MAX = 240,
        FOUNDATION_DEFAULT_TEMPO = 120 };
 enum { FOUNDATION_ARP_UP = 0, FOUNDATION_ARP_DOWN = 1,
        FOUNDATION_ARP_PINGPONG = 2, FOUNDATION_ARP_RANDOM = 3 };
+enum { FOUNDATION_PAGE_MIDI_MANAGEMENT = 1,
+       FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_FX = 3 };
+enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2 };
+
+static const FmPageDescriptor foundation_pages[] = {
+    {FOUNDATION_PAGE_MIDI_MANAGEMENT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
+     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+    {FOUNDATION_PAGE_MIDI_MONITOR, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
+     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+    {FOUNDATION_PAGE_FX, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)}
+};
+
+enum { FOUNDATION_PAGE_COUNT = sizeof foundation_pages /
+                                sizeof foundation_pages[0] };
 
 static const FmMidiNoteRange foundation_midi_range = {
     FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
@@ -305,34 +321,56 @@ static void drain_buttons(void)
 {
     FmGestureEvents events = fm_gesture_update(
         &voice.gestures, plat_buttons(), FOUNDATION_PLAY_HOLD_FRAMES);
+    uint32_t performance_buttons = 0u;
 
     if (events.long_press & (1u << B_PLAY))
         foundation_panic();
     if (voice.credits_page) {
-        /* EDIT is the entry indicator for this modal page. PLAY/STOP is the
-         * universal short-press exit control. */
-        if (events.short_press & (1u << B_PLAY))
+        /* EDIT remains the entry indicator for this long-press modal page.
+         * HOME is the universal short-page and modal-page exit control. */
+        if (events.short_press & (1u << B_HOME))
             voice.credits_page = 0u;
         return;
     }
-    if (voice.midi_page) {
-        /* GLO is the entry indicator for this modal page. PLAY/STOP is the
-         * universal short-press exit control. */
-        if (events.short_press & (1u << B_PLAY))
-            voice.midi_page = 0u;
-        return;
+    if (voice.pages.active_id != FM_PAGE_NONE) {
+        uint8_t exit_button = fm_page_router_exit_button(
+            &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
+        performance_buttons = fm_page_router_performance_buttons(
+            &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
+
+        if (exit_button < 32u &&
+            (events.short_press & (1u << exit_button))) {
+            fm_page_router_exit(&voice.pages);
+            fm_fx_shell_exit(&voice.fx);
+            return;
+        }
     }
     if (events.pressed & (1u << B_GLO)) {
-        voice.midi_page = 1u;
+        fm_fx_shell_exit(&voice.fx);
+        fm_page_router_select(&voice.pages, foundation_pages,
+                              FOUNDATION_PAGE_COUNT, B_GLO);
         return;
     }
-    if (voice.fx.active) {
-        /* FX is the entry indicator for this modal page. PLAY/STOP is the
-         * universal short-press exit control; SEL still changes effects. */
-        if (events.short_press & (1u << B_PLAY))
-            fm_fx_shell_exit(&voice.fx);
+    if (events.pressed & (1u << B_FX)) {
+        fm_page_router_select(&voice.pages, foundation_pages,
+                              FOUNDATION_PAGE_COUNT, B_FX);
+        fm_fx_shell_enter(&voice.fx);
+        return;
+    }
+    if (voice.pages.active_id == FOUNDATION_PAGE_FX) {
         if (events.pressed & (1u << B_SEL))
             fm_fx_shell_cycle(&voice.fx);
+        return;
+    }
+    if (voice.pages.active_id != FM_PAGE_NONE) {
+        if (events.pressed & performance_buttons) {
+            if (events.pressed & (1u << B_OCTDN) &&
+                voice.octave > FOUNDATION_OCTAVE_MIN)
+                --voice.octave;
+            if (events.pressed & (1u << B_OCTUP) &&
+                voice.octave < FOUNDATION_OCTAVE_MAX)
+                ++voice.octave;
+        }
         return;
     }
     if (events.short_press & (1u << B_ARP)) {
@@ -344,10 +382,6 @@ static void drain_buttons(void)
     }
     if (events.long_press & (1u << B_EDIT)) {
         voice.credits_page = 1u;
-        return;
-    }
-    if (events.pressed & (1u << B_FX)) {
-        fm_fx_shell_enter(&voice.fx);
         return;
     }
     if (events.pressed & (1u << B_OCTDN)) {
@@ -364,7 +398,8 @@ static void drain_encoders(void)
 {
     if (voice.credits_page)
         return;
-    if (voice.midi_page) {
+    if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT ||
+        voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR) {
         int32_t tempo_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
         int32_t channel_delta = fm_encoder_accelerated_delta(
@@ -432,17 +467,18 @@ static void update_lights(void)
         voice.note < base_note + NKEYS)
         midi_keys |= 1u << (voice.note - base_note);
     uint32_t bright_buttons = buttons;
-    if (voice.fx.active) {
-        bright_buttons |= 1u << B_FX;
-        bright_buttons |= 1u << B_PLAY;
-    }
-    if (voice.midi_page) {
-        bright_buttons |= 1u << B_GLO;
-        bright_buttons |= 1u << B_PLAY;
-    }
+    uint8_t page_button = fm_page_router_entry_button(
+        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
+    if (page_button < NB)
+        bright_buttons |= 1u << page_button;
+    uint8_t exit_button = fm_page_router_exit_button(
+        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
+    if (exit_button < NB)
+        bright_buttons |= 1u << exit_button;
+    if (voice.credits_page)
+        bright_buttons |= 1u << B_HOME;
     if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
-        bright_buttons |= 1u << B_PLAY;
     }
     if (voice.arp.active)
         bright_buttons |= 1u << B_ARP;
@@ -461,6 +497,7 @@ void app_init(void)
 
     voice = (FoundationOscillator){0};
     fm_persistence_init(&voice.persistence);
+    fm_page_router_init(&voice.pages);
     fm_fx_shell_init(&voice.fx);
     for (uint32_t index = 0; index < sizeof foundation_fx_descriptors /
                                   sizeof foundation_fx_descriptors[0]; ++index)
@@ -622,7 +659,7 @@ static void draw_midi_page(void)
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
-    cv_text(176, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
+    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
     cv_text(8, 48, &FONT_XS, "TEMPO", C_GRAY);
     foundation_int_text(voice.arp.tempo, value);
     cv_text(8, 64, &FONT_B, value, C_HI);
@@ -653,6 +690,54 @@ static void draw_midi_page(void)
     cv_blit(0, 0);
 }
 
+static void draw_midi_monitor_page(void)
+{
+    char value[16];
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(8, 10, &FONT_B, "MIDI MONITOR", C_HI);
+    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
+    cv_text(8, 48, &FONT_XS, "CHANNEL", C_GRAY);
+    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
+        cv_text(8, 64, &FONT_B, "OMNI", C_HI);
+    else {
+        foundation_int_text(voice.midi_channel, value);
+        cv_text(8, 64, &FONT_B, value, C_HI);
+    }
+    cv_text(68, 48, &FONT_XS, "CLOCK", C_GRAY);
+    cv_text(68, 64, &FONT_B,
+            foundation_clock_source_name[voice.arp.clock_source], C_HI);
+    cv_text(152, 48, &FONT_XS, "RATE", C_GRAY);
+    cv_text(152, 64, &FONT_B,
+            foundation_clock_rate_name[voice.arp.clock_rate], C_HI);
+    cv_text(8, 94, &FONT_XS, "TEMPO", C_GRAY);
+    foundation_int_text(voice.arp.tempo, value);
+    cv_text(8, 110, &FONT_B, value, C_HI);
+    cv_text(42, 110, &FONT_XS, "BPM", C_WHITE);
+    cv_text(88, 94, &FONT_XS, "LAST CC", C_GRAY);
+    if (voice.cc_seen) {
+        foundation_int_text(voice.cc_number, value);
+        cv_text(88, 110, &FONT_B, value, C_HI);
+        foundation_int_text(voice.cc_value, value);
+        cv_text(122, 110, &FONT_B, value, C_HI);
+    } else {
+        cv_text(88, 110, &FONT_B, "--", C_DIM);
+    }
+    cv_text(8, 146, &FONT_XS, "INPUT / GATE", C_GRAY);
+    cv_text(8, 162, &FONT_B, voice.gate ? "ACTIVE" : "IDLE",
+            voice.gate ? C_HI : C_DIM);
+    cv_text(96, 146, &FONT_XS, "NOTE", C_GRAY);
+    if (voice.note >= 0) {
+        foundation_int_text(voice.note, value);
+        cv_text(96, 162, &FONT_B, value, C_HI);
+    } else {
+        cv_text(96, 162, &FONT_B, "--", C_DIM);
+    }
+    cv_text(8, 206, &FONT_XS, "GLO: NEXT MIDI PAGE", C_GRAY);
+    cv_text(8, 226, &FONT_XS, "LATEST CC / GATE STATE", C_DIM);
+    cv_blit(0, 0);
+}
+
 static void draw_credits_page(void)
 {
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
@@ -669,8 +754,6 @@ static void draw_credits_page(void)
     cv_text(16, 170, &FONT_B, "BRIDGETECH AGENT LAB", C_WHITE);
     cv_text(16, 198, &FONT_XS, "MPL-2.0 / INDEPENDENT PROJECT", C_GRAY);
     cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);
-    cv_text(198, 198, &FONT_XS, "PLAY", C_GRAY);
-    cv_text(198, 216, &FONT_XS, "EXIT", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -702,7 +785,7 @@ static void draw_ui(void)
             signature, (uint32_t)fm_fx_shell_value(&voice.fx, parameter));
     signature = fm_display_signature_mix(signature, voice.gate);
     signature = fm_display_signature_mix(signature, voice.credits_page);
-    signature = fm_display_signature_mix(signature, voice.midi_page);
+    signature = fm_display_signature_mix(signature, voice.pages.active_id);
     signature = fm_display_signature_mix(signature, voice.midi_channel);
     signature = fm_display_signature_mix(signature, voice.arp.clock_source);
     signature = fm_display_signature_mix(signature, voice.arp.clock_rate);
@@ -728,7 +811,11 @@ static void draw_ui(void)
         draw_credits_page();
         return;
     }
-    if (voice.midi_page) {
+    if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR) {
+        draw_midi_monitor_page();
+        return;
+    }
+    if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT) {
         draw_midi_page();
         return;
     }
@@ -736,7 +823,7 @@ static void draw_ui(void)
         const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
         static const int32_t parameter_x[] = {8, 68, 128, 188};
         cv_text(8, 10, &FONT_B, "FX MANAGEMENT", C_HI);
-        cv_text(184, 10, &FONT_XS, "PLAY EXIT", C_GRAY);
+        cv_text(184, 10, &FONT_XS, "HOME EXIT", C_GRAY);
         if (effect)
             cv_text(8, 42, &FONT_M, effect->name, C_HI);
         cv_text(8, 72, &FONT_XS, "FX", C_GRAY);
@@ -865,7 +952,9 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "fx_enabled"))
         *got = fm_fx_shell_enabled(&voice.fx);
     else if (same_text(what, "midi_page"))
-        *got = voice.midi_page;
+        *got = (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT ||
+                voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR)
+            ? (int)voice.pages.active_id : 0;
     else if (same_text(what, "credits_page"))
         *got = voice.credits_page;
     else if (same_text(what, "midi_channel"))

@@ -143,6 +143,11 @@ jobs:
           echo 'arp_test_run'
           /tmp/foundation-arp-test
           echo 'arp_test_passed'
+          echo 'page_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/page_test.c \
+            -o /tmp/foundation-page-test
+          /tmp/foundation-page-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -166,6 +171,7 @@ jobs:
           cp project/framework/persistence.h fm1-base/foundation/framework/persistence.h
           cp project/framework/touch.h fm1-base/foundation/framework/touch.h
           cp project/framework/note.h fm1-base/foundation/framework/note.h
+          cp project/framework/page.h fm1-base/foundation/framework/page.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -295,6 +301,8 @@ jobs:
           test -s foundation/framework/persistence.h
           test -s foundation/framework/touch.h
           test -s foundation/framework/note.h
+          test -s foundation/framework/page.h
+          grep -Fq 'fm_page_router_select' foundation/framework/page.h
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq 'fm_midi_note_event' foundation/app.c
           grep -Fq 'APP_TOUCH must be declared' foundation/framework/touch.h
@@ -305,8 +313,8 @@ jobs:
           grep -Fq 'expect credits_page 1' foundation/tests/basic.txt
           grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
           grep -Fq 'cv_text(156, 16, &FONT_XS, FOUNDATION_BUILD_LABEL' foundation/app.c
-          grep -Fq 'cv_text(198, 198, &FONT_XS, "PLAY"' foundation/app.c
-          grep -Fq 'cv_text(198, 216, &FONT_XS, "EXIT"' foundation/app.c
+          grep -Fq 'events.short_press & (1u << B_HOME)' foundation/app.c
+          grep -Fq 'bright_buttons |= 1u << B_HOME' foundation/app.c
           test -s foundation/framework/midi.h
           test -s foundation/framework/arp.h
           grep -Fq 'draw_midi_page' foundation/app.c
@@ -323,10 +331,12 @@ jobs:
           grep -Fq 'expect arp_type 2' foundation/tests/basic.txt
           grep -Fq 'midi F8 00 00' foundation/tests/basic.txt
           grep -Fq 'midi FC 00 00' foundation/tests/basic.txt
-          grep -Fq 'events.short_press & (1u << B_PLAY)' foundation/app.c
-          grep -Fq 'bright_buttons |= 1u << B_PLAY' foundation/app.c
-          grep -Fq 'cv_text(176, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
-          grep -Fq 'cv_text(184, 10, &FONT_XS, "PLAY EXIT"' foundation/app.c
+          grep -Fq 'fm_page_router_select' foundation/app.c
+          grep -Fq 'FOUNDATION_PAGE_MIDI_MONITOR' foundation/app.c
+          grep -Fq 'draw_midi_monitor_page' foundation/app.c
+          grep -Fq 'cv_text(176, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
+          grep -Fq 'cv_text(184, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
+          grep -Fq 'tap HOME' foundation/tests/basic.txt
           grep -Fq 'expect fx_page 1' foundation/tests/basic.txt
           grep -Fq 'expect fx_enabled 0' foundation/tests/basic.txt
           grep -Fq 'expect fx_enabled 1' foundation/tests/basic.txt

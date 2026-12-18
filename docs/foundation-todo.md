@@ -34,15 +34,17 @@ are intentionally separate from product-specific sound design and UI.
 
 ## Reusable page and control contracts
 
-- [ ] Provide a modal-page input helper with explicit entry and exit controls,
+- [x] Provide a modal-page input helper with explicit entry and exit controls,
   LED indication, and a product-declared list of performance controls that
-  remain active on short-press pages.
-- [ ] Make the OCT−/OCT+ behavior a declared product policy so short-press
+  remain active on short-press pages. `framework/page.h` provides the fixed
+  descriptor/router contract; long-press modal pages remain product-isolated.
+- [x] Make the OCT−/OCT+ behavior a declared product policy so short-press
   MIDI/FX pages can preserve it while long-press informational pages can
-  remain intentionally limited.
+  remain intentionally limited. The page descriptor carries the policy as a
+  performance-button mask.
 - [ ] Provide a standard Credits-page helper showing product name, version,
-  generated package identity, Foundation attribution, and the universal
-  PLAY/STOP exit convention.
+  generated package identity, Foundation attribution, and the universal HOME
+  exit convention.
 - [ ] Provide a standard MIDI-management page model for channel selection,
   clock/tempo controls, CC monitoring, and future CC-to-parameter routing.
 

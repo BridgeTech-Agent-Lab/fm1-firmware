@@ -85,10 +85,16 @@ not persist its own encoder, octave, note, or live-performance state.
 
 The FX management shell provides an audio-neutral multi-effect UI contract.
 Products can register up to eight named effect descriptors, each with up to
-four clamped parameter slots. `FX` enters or exits the shell, `SEL` cycles the
+four clamped parameter slots. `FX` enters the shell, `HOME` exits it, `SEL` cycles the
 selected effect, and K1–K4 route to its four parameter values. The shell does
 not process audio, choose effect algorithms, or persist values; those remain
 product decisions.
+
+The reusable page router in `framework/page.h` gives short pages explicit
+entry/exit buttons, LED roles, and a declared performance-button mask. The
+Foundation probe uses it for the two-page GLO MIDI family and preserves OCT−/
+OCT+ on all short pages. HOME is the universal short-page exit; long-press
+Credits remains isolated and also exits with HOME.
 
 Products should give each settings record a product-owned magic, schema
 version, and byte count; reject records that do not match; request a deferred

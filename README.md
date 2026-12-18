@@ -30,8 +30,11 @@ The current Foundation includes:
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,
-  FX entry, PLAY exit, SELECT effect bypass, SEL effect cycling, and K1–K4
+  FX entry, HOME exit, SELECT effect bypass, SEL effect cycling, and K1–K4
   parameter routing;
+- a descriptor-based short-page router: GLO cycles the two Foundation MIDI
+  pages, FX opens its page, the active entry button remains lit, HOME exits,
+  and declared octave controls remain available on short pages;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock
   support, straight/triplet divisions, four playback types, and ARP-button
   activation, implemented through the reusable `framework/arp.h` service;
@@ -96,7 +99,7 @@ compatibility and recovery records belong with the product repository.
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
-| [`framework/`](framework/) | Shared control, display, encoder, arpeggiator, FX-shell, gesture, LED, and MIDI services |
+| [`framework/`](framework/) | Shared control, display, encoder, page router, arpeggiator, FX-shell, gesture, LED, and MIDI services |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |
