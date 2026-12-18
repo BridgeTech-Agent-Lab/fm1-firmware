@@ -11,6 +11,9 @@ on:
       - "framework/**"
       - "docs/ui/foundation/**"
       - "tools/generate_foundation_splash_assets.py"
+      - "tools/check_touch_contract.py"
+      - "docs/extending-foundation.md"
+      - "docs/foundation-todo.md"
       - "docs/fm1-native-foundation.md"
       - ".github/workflows/foundation-native-probe.yml"
   workflow_dispatch:
@@ -47,6 +50,14 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 1
+
+      - name: Validate product bootstrap contract
+        working-directory: project
+        run: |
+          set -euo pipefail
+          python3 tools/check_touch_contract.py \
+            --header foundation/app.h \
+            --source foundation/app.c
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
@@ -148,6 +159,7 @@ jobs:
           cp project/framework/led.h fm1-base/foundation/framework/led.h
           cp project/framework/midi.h fm1-base/foundation/framework/midi.h
           cp project/framework/persistence.h fm1-base/foundation/framework/persistence.h
+          cp project/framework/touch.h fm1-base/foundation/framework/touch.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -275,6 +287,8 @@ jobs:
           test -s foundation/framework/gesture.h
           test -s foundation/framework/led.h
           test -s foundation/framework/persistence.h
+          test -s foundation/framework/touch.h
+          grep -Fq 'APP_TOUCH must be declared' foundation/framework/touch.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
           grep -Fq 'draw_credits_page' foundation/app.c

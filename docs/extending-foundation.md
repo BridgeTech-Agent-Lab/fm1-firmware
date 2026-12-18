@@ -33,6 +33,21 @@ The Foundation supplies the FM-1 application lifecycle, audio callback,
 keybed/touch path, MIDI plumbing, display primitives, encoder detents, host
 simulator contract, and native package path.
 
+## Product bootstrap contract
+
+Touch-enabled products must declare `APP_TOUCH` in `app.h`, include
+`framework/touch.h`, call `fm_touch_enable()` once from `app_ui_init()`, call
+`fm_touch_poll()` once from `app_frame()`, and read the current key mask with
+`fm_touch_keys()`. The wrapper turns a missing `APP_TOUCH` declaration into a
+clear compile-time error instead of a late native link failure. The Foundation
+workflow also runs `tools/check_touch_contract.py` before installing the
+toolchain, so a product with an incomplete lifecycle is rejected early.
+
+The Foundation probe and its workflow are the reference starter structure:
+copy the application overlay, framework headers, generated assets, host
+scenario, and native workflow together, then change only the product-owned
+voice, controls, UI, metadata, and tests.
+
 ## FX management shell
 
 `framework/fx.h` provides an audio-neutral `FmFxShell`. A product registers

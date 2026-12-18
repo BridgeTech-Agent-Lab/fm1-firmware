@@ -5,12 +5,12 @@ are intentionally separate from product-specific sound design and UI.
 
 ## Bootstrap contract
 
-- [ ] Provide a documented product starter template, or a checked helper, that
+- [x] Provide a documented product starter template, or a checked helper, that
   enables `APP_TOUCH` in `app.h`, calls `touch_on(1)` during UI initialization,
   calls `touch_poll()` once per foreground frame, and exposes `touch_keys()`.
   A product that includes `touch.h` without the `APP_TOUCH` declaration can
   compile successfully and still fail at the native link stage.
-- [ ] Add a bootstrap CI check that fails early with a clear message when a
+- [x] Add a bootstrap CI check that fails early with a clear message when a
   product uses touch input without enabling the touch service.
 - [ ] Provide a small product workflow skeleton covering source overlay,
   generated assets, pinned Foundation revision, package identity, host smoke,

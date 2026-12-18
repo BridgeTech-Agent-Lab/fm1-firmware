@@ -12,7 +12,7 @@
 #include "framework/led.h"
 #include "framework/midi.h"
 #include "framework/persistence.h"
-#include "touch.h"
+#include "framework/touch.h"
 #include "ui/foundation_splash_assets.h"
 
 typedef struct {
@@ -159,7 +159,7 @@ static void foundation_arp_silence(void *context)
 static void foundation_panic(void)
 {
     fm_arp_panic(&voice.arp);
-    voice.touch_keys = touch_keys();
+    voice.touch_keys = fm_touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
 }
@@ -280,7 +280,7 @@ static void drain_midi(void)
 
 static void drain_touch(void)
 {
-    uint32_t keys = touch_keys();
+    uint32_t keys = fm_touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k) {
         uint32_t bit = 1u << k;
         int note = 53 + (int)k + 12 * voice.octave;
@@ -810,12 +810,12 @@ static void draw_ui(void)
 
 void app_ui_init(void)
 {
-    touch_on(1);
+    fm_touch_enable();
     lcd_fill(0, 0, 240, 240, C_BLACK);
 }
 void app_frame(void)
 {
-    touch_poll();
+    fm_touch_poll();
     drain_touch();
     drain_buttons();
     drain_encoders();
