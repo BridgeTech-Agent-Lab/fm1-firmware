@@ -46,8 +46,10 @@ are intentionally separate from product-specific sound design and UI.
   generated package identity, Foundation attribution, and the universal HOME
   exit convention. framework/credits.h supplies the product-owned content
   descriptor.
-- [ ] Provide a standard MIDI-management page model for channel selection,
-  clock/tempo controls, CC monitoring, and future CC-to-parameter routing.
+- [x] Provide a standard MIDI-management page model for channel selection,
+  clock/tempo controls, CC monitoring, source selection (ALL/OFF/USB/TRS),
+  and future CC-to-parameter routing. Bluetooth remains reserved for a future
+  Foundation generation rather than being presented as an unavailable option.
 
 ## Assets, identity, and release readiness
 

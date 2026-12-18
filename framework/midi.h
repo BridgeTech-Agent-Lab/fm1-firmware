@@ -8,6 +8,13 @@ enum {
     FM_MIDI_NOTE_MIN = 0,
     FM_MIDI_NOTE_MAX = 127,
     FM_MIDI_CHANNEL_OMNI = 0xFF,
+    FM_MIDI_INPUT_ALL = 0,
+    FM_MIDI_INPUT_OFF = 1,
+    FM_MIDI_INPUT_USB = 2,
+    FM_MIDI_INPUT_TRS = 3,
+    FM_MIDI_SOURCE_USB = 0,
+    FM_MIDI_SOURCE_TRS = 1,
+    FM_MIDI_SOURCE_UNKNOWN = 0xFF,
     FM_MIDI_CC_ALL_SOUND_OFF = 120,
     FM_MIDI_CC_ALL_NOTES_OFF = 123,
     FM_MIDI_REALTIME_CLOCK = 0xF8,
@@ -34,6 +41,23 @@ typedef struct {
     uint8_t velocity;
     uint8_t channel;
 } FmMidiNoteEvent;
+
+/* Source selection deliberately uses framework-neutral source identifiers.
+ * Product code maps the platform's PORT_* value before calling this helper;
+ * Bluetooth is reserved for a future Foundation generation. */
+static inline int fm_midi_input_allows(uint8_t input_mode, uint8_t source)
+{
+    if (input_mode == FM_MIDI_INPUT_OFF ||
+        source == FM_MIDI_SOURCE_UNKNOWN)
+        return 0;
+    if (input_mode == FM_MIDI_INPUT_ALL)
+        return source == FM_MIDI_SOURCE_USB || source == FM_MIDI_SOURCE_TRS;
+    if (input_mode == FM_MIDI_INPUT_USB)
+        return source == FM_MIDI_SOURCE_USB;
+    if (input_mode == FM_MIDI_INPUT_TRS)
+        return source == FM_MIDI_SOURCE_TRS;
+    return 0;
+}
 
 /* fm1-base presents a short MIDI message in a packed word with the status
  * byte at bits 8..15 and the two data bytes at bits 16..31. */

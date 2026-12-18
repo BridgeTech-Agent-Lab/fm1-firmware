@@ -37,6 +37,7 @@ typedef struct {
     FmPageRouter pages;
     uint8_t credits_page;
     uint8_t midi_channel;
+    uint8_t midi_input_mode;
     FmArpeggiator arp;
     FmNoteTracker notes;
     uint8_t cc_seen;
@@ -63,13 +64,16 @@ enum { FOUNDATION_TEMPO_MIN = 40, FOUNDATION_TEMPO_MAX = 240,
 enum { FOUNDATION_ARP_UP = 0, FOUNDATION_ARP_DOWN = 1,
        FOUNDATION_ARP_PINGPONG = 2, FOUNDATION_ARP_RANDOM = 3 };
 enum { FOUNDATION_PAGE_MIDI_MANAGEMENT = 1,
-       FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_FX = 3 };
+       FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_MIDI_INPUT = 3,
+       FOUNDATION_PAGE_FX = 4 };
 enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2 };
 
 static const FmPageDescriptor foundation_pages[] = {
     {FOUNDATION_PAGE_MIDI_MANAGEMENT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
      B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
     {FOUNDATION_PAGE_MIDI_MONITOR, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
+     B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+    {FOUNDATION_PAGE_MIDI_INPUT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
      B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
     {FOUNDATION_PAGE_FX, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)}
@@ -90,6 +94,9 @@ static const char *const foundation_clock_rate_name[] = {
 };
 static const char *const foundation_arp_type_name[] = {
     "UP", "DOWN", "PING-PONG", "RANDOM"
+};
+static const char *const foundation_midi_input_name[] = {
+    "ALL", "OFF", "USB", "MIDI"
 };
 static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
     {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
@@ -122,6 +129,10 @@ static const FmControlDescriptor foundation_tempo_control = {
 static const FmControlDescriptor foundation_arp_type_control = {
     504u, "ARP TYPE", "pattern", FOUNDATION_ARP_UP, FOUNDATION_ARP_RANDOM,
     FOUNDATION_ARP_UP, FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_midi_input_control = {
+    505u, "MIDI IN", "source", FM_MIDI_INPUT_ALL, FM_MIDI_INPUT_TRS,
+    FM_MIDI_INPUT_ALL, FM_CONTROL_EDITABLE
 };
 
 /* Foundation demonstrates the reusable shell with two deliberately inert
@@ -271,13 +282,24 @@ static void foundation_note_event(uint8_t source, int on, int note)
     }
 }
 
+static uint8_t foundation_midi_source(int port)
+{
+    if (port == PORT_USB)
+        return FM_MIDI_SOURCE_USB;
+    if (port == PORT_TRS)
+        return FM_MIDI_SOURCE_TRS;
+    return FM_MIDI_SOURCE_UNKNOWN;
+}
+
 static void drain_midi(void)
 {
     uint32_t packet;
     int port;
     while (plat_midi_in(&packet, &port)) {
         FmMidiMessage message;
-        (void)port;
+        if (!fm_midi_input_allows(voice.midi_input_mode,
+                                  foundation_midi_source(port)))
+            continue;
         if (!fm_midi_decode_packet(packet, &message))
             continue;
         if (fm_midi_is_clock(&message) || fm_midi_is_start(&message)
@@ -407,8 +429,9 @@ static void drain_encoders(void)
     if (voice.credits_page)
         return;
     if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT ||
-        voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR) {
-        int32_t tempo_delta = fm_encoder_accelerated_delta(
+        voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR ||
+        voice.pages.active_id == FOUNDATION_PAGE_MIDI_INPUT) {
+        int32_t select_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
         int32_t channel_delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
@@ -421,7 +444,7 @@ static void drain_encoders(void)
 
         uint16_t tempo = (uint16_t)fm_control_clamp(
             &foundation_tempo_control,
-            (int32_t)voice.arp.tempo + tempo_delta);
+            (int32_t)voice.arp.tempo + select_delta);
         voice.midi_channel = (uint8_t)fm_control_clamp(
             &foundation_midi_channel_control,
             (int32_t)voice.midi_channel + channel_delta);
@@ -434,6 +457,12 @@ static void drain_encoders(void)
         uint8_t type = (uint8_t)fm_control_clamp(
             &foundation_arp_type_control,
             (int32_t)voice.arp.type + arp_type_delta);
+        if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_INPUT) {
+            voice.midi_input_mode = (uint8_t)fm_control_clamp(
+                &foundation_midi_input_control,
+                (int32_t)voice.midi_input_mode + select_delta);
+            return;
+        }
         fm_arp_set_tempo(&voice.arp, tempo);
         if (source != voice.arp.clock_source)
             fm_arp_set_clock_source(&voice.arp, source);
@@ -511,6 +540,7 @@ void app_init(void)
                                   sizeof foundation_fx_descriptors[0]; ++index)
         fm_fx_shell_register(&voice.fx, &foundation_fx_descriptors[index]);
     voice.midi_channel = FOUNDATION_MIDI_CHANNEL_OMNI;
+    voice.midi_input_mode = FM_MIDI_INPUT_ALL;
     fm_arp_init(&voice.arp, FOUNDATION_DEFAULT_TEMPO,
                 FOUNDATION_CLOCK_INTERNAL, FOUNDATION_DEFAULT_CLOCK_RATE,
                 FOUNDATION_ARP_UP, arp_output);
@@ -746,6 +776,35 @@ static void draw_midi_monitor_page(void)
     cv_blit(0, 0);
 }
 
+static void draw_midi_input_page(void)
+{
+    char value[16];
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(8, 10, &FONT_B, "MIDI INPUT", C_HI);
+    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
+    cv_text(8, 48, &FONT_XS, "SOURCE", C_GRAY);
+    cv_text(8, 64, &FONT_B,
+            foundation_midi_input_name[voice.midi_input_mode], C_HI);
+    cv_text(88, 48, &FONT_XS, "CHANNEL", C_GRAY);
+    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
+        cv_text(88, 64, &FONT_B, "OMNI", C_HI);
+    else {
+        foundation_int_text(voice.midi_channel, value);
+        cv_text(88, 64, &FONT_B, value, C_HI);
+    }
+    cv_text(8, 104, &FONT_XS, "SELECT SOURCE", C_GRAY);
+    cv_text(8, 122, &FONT_B, "ALL", C_WHITE);
+    cv_text(48, 122, &FONT_XS, "OFF", C_GRAY);
+    cv_text(82, 122, &FONT_XS, "USB", C_GRAY);
+    cv_text(118, 122, &FONT_XS, "MIDI", C_GRAY);
+    cv_text(8, 158, &FONT_XS, "ALL: USB + TRS INPUT", C_GRAY);
+    cv_text(8, 178, &FONT_XS, "OFF: IGNORE EXTERNAL MIDI", C_GRAY);
+    cv_text(8, 198, &FONT_XS, "OCTAVE CONTROLS REMAIN ACTIVE", C_DIM);
+    cv_text(8, 226, &FONT_XS, "GLO: NEXT MIDI PAGE", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw_credits_page(void)
 {
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
@@ -797,6 +856,7 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, voice.credits_page);
     signature = fm_display_signature_mix(signature, voice.pages.active_id);
     signature = fm_display_signature_mix(signature, voice.midi_channel);
+    signature = fm_display_signature_mix(signature, voice.midi_input_mode);
     signature = fm_display_signature_mix(signature, voice.arp.clock_source);
     signature = fm_display_signature_mix(signature, voice.arp.clock_rate);
     signature = fm_display_signature_mix(signature, voice.arp.tempo);
@@ -823,6 +883,10 @@ static void draw_ui(void)
     }
     if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR) {
         draw_midi_monitor_page();
+        return;
+    }
+    if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_INPUT) {
+        draw_midi_input_page();
         return;
     }
     if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT) {
@@ -963,12 +1027,15 @@ int app_expect(const char *what, int *got)
         *got = fm_fx_shell_enabled(&voice.fx);
     else if (same_text(what, "midi_page"))
         *got = (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT ||
-                voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR)
+                voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR ||
+                voice.pages.active_id == FOUNDATION_PAGE_MIDI_INPUT)
             ? (int)voice.pages.active_id : 0;
     else if (same_text(what, "credits_page"))
         *got = voice.credits_page;
     else if (same_text(what, "midi_channel"))
         *got = voice.midi_channel;
+    else if (same_text(what, "midi_input"))
+        *got = voice.midi_input_mode;
     else if (same_text(what, "midi_clock_source"))
         *got = voice.arp.clock_source;
     else if (same_text(what, "midi_clock_rate"))

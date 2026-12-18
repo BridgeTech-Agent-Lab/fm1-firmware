@@ -89,10 +89,12 @@ that family and wrap; another entry button jumps to its first page. The active
 entry and exit buttons can be used directly by the product LED compositor.
 
 The Foundation probe demonstrates the contract with two GLO pages: MIDI
-Management and MIDI Monitor. GLO cycles them, FX opens the FX family, and HOME
-exits any short page. OCT−/OCT+ are declared as active performance controls on
-both MIDI pages and the FX page. A future product can grow a family from one
-descriptor to five without changing the router. Long-press informational pages
+Management, MIDI Monitor, and MIDI Input. GLO cycles them, FX opens the FX
+family, and HOME exits any short page. The MIDI Input page uses SELECT for the
+reusable ALL/OFF/USB/TRS source policy; ALL preserves the Foundation default of
+accepting both USB and TRS. OCT−/OCT+ are declared as active performance
+controls on all MIDI pages and the FX page. A future product can grow a family
+from one descriptor to five without changing the router. Long-press informational pages
 such as Credits remain product-controlled modal pages and do not become part
 of the short-page cycle accidentally.
 

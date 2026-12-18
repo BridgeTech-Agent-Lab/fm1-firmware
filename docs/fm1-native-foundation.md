@@ -48,6 +48,11 @@ The same service supports selected-channel and Omni policies. Channel values
 are zero-based inside the decoder and can be presented as channels 1–16 by a
 product UI; developer mode bypasses the selected-channel restriction while
 still rejecting invalid channel values.
+The MIDI-management pages also expose a reusable external-input source policy:
+ALL accepts USB and TRS/MIDI, OFF ignores external MIDI, and USB or TRS/MIDI
+accept only that source. The policy is applied before notes, CC, clock,
+transport, and external panic messages are handled. Bluetooth is intentionally
+reserved for a future Foundation generation.
 The Foundation probe also includes a minimal arpeggiator. ARP toggles it for
 the current held-note set; the MIDI management page selects tempo, internal or
 external MIDI clock, quarter/eighth/sixteenth/thirty-second and triplet

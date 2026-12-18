@@ -9,6 +9,16 @@ int main(void)
     FmMidiMessage message;
     FmMidiNoteEvent event;
 
+    CHECK(fm_midi_input_allows(FM_MIDI_INPUT_ALL, FM_MIDI_SOURCE_USB));
+    CHECK(fm_midi_input_allows(FM_MIDI_INPUT_ALL, FM_MIDI_SOURCE_TRS));
+    CHECK(!fm_midi_input_allows(FM_MIDI_INPUT_ALL,
+                                FM_MIDI_SOURCE_UNKNOWN));
+    CHECK(!fm_midi_input_allows(FM_MIDI_INPUT_OFF, FM_MIDI_SOURCE_USB));
+    CHECK(fm_midi_input_allows(FM_MIDI_INPUT_USB, FM_MIDI_SOURCE_USB));
+    CHECK(!fm_midi_input_allows(FM_MIDI_INPUT_USB, FM_MIDI_SOURCE_TRS));
+    CHECK(fm_midi_input_allows(FM_MIDI_INPUT_TRS, FM_MIDI_SOURCE_TRS));
+    CHECK(!fm_midi_input_allows(FM_MIDI_INPUT_TRS, FM_MIDI_SOURCE_USB));
+
     CHECK(fm_midi_note_allowed(36u, &low_range, 0));
     CHECK(fm_midi_note_allowed(55u, &low_range, 0));
     CHECK(!fm_midi_note_allowed(35u, &low_range, 0));

@@ -269,6 +269,10 @@ jobs:
           grep -Fq 'K1-K4 EDIT PARAMETERS' foundation/app.c
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/framework/midi.h
+          grep -Fq 'fm_midi_input_allows' foundation/framework/midi.h
+          grep -Fq 'FM_MIDI_INPUT_OFF' foundation/framework/midi.h
+          grep -Fq 'FM_MIDI_INPUT_TRS' foundation/framework/midi.h
+          grep -Fq 'foundation_midi_source' foundation/app.c
           grep -Fq 'fm_midi_channel_allowed' foundation/app.c
           grep -Fq 'fm_midi_is_clock' foundation/app.c
           grep -Fq 'fm_midi_is_start' foundation/app.c
@@ -348,9 +352,12 @@ jobs:
           grep -Fq 'FOUNDATION_MIDI_CHANNEL_OMNI' foundation/app.c
           grep -Fq 'foundation_clock_source_control' foundation/app.c
           grep -Fq 'foundation_clock_rate_control' foundation/app.c
+          grep -Fq 'foundation_midi_input_control' foundation/app.c
           grep -Fq 'FOUNDATION_CLOCK_RATE_MAX = 7' foundation/app.c
           grep -Fq '"1/32T"' foundation/app.c
           grep -Fq 'expect midi_page 1' foundation/tests/basic.txt
+          grep -Fq 'expect midi_page 3' foundation/tests/basic.txt
+          grep -Fq 'expect midi_input 1' foundation/tests/basic.txt
           grep -Fq 'expect midi_clock_source 1' foundation/tests/basic.txt
           grep -Fq 'expect arp_active 1' foundation/tests/basic.txt
           grep -Fq 'expect arp_note 64' foundation/tests/basic.txt
@@ -361,6 +368,8 @@ jobs:
           grep -Fq 'fm_page_router_select' foundation/app.c
           grep -Fq 'FOUNDATION_PAGE_MIDI_MONITOR' foundation/app.c
           grep -Fq 'draw_midi_monitor_page' foundation/app.c
+          grep -Fq 'FOUNDATION_PAGE_MIDI_INPUT' foundation/app.c
+          grep -Fq 'draw_midi_input_page' foundation/app.c
           grep -Fq 'cv_text(176, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
           grep -Fq 'cv_text(184, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
           grep -Fq 'tap HOME' foundation/tests/basic.txt
@@ -430,6 +439,7 @@ jobs:
               "foundation_control_pickup true\n"
               "foundation_gesture_router true\n"
               "foundation_midi_note_policy true\n"
+              "foundation_midi_input_source_policy true\n"
               "foundation_keybed_octave_range true\n"
               "foundation_midi_channel_policy true\n"
               "foundation_display_infrastructure true\n"

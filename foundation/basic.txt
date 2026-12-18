@@ -23,6 +23,19 @@ wait 30
 expect midi_page 2
 tap GLO
 wait 30
+expect midi_page 3
+expect midi_input 0
+turn SELECT 1
+wait 30
+expect midi_input 1
+midi 90 3C 64
+wait 30
+expect note -1
+turn SELECT -1
+wait 30
+expect midi_input 0
+tap GLO
+wait 30
 expect midi_page 1
 expect midi_channel 0
 expect midi_clock_source 0

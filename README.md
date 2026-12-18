@@ -32,9 +32,11 @@ The current Foundation includes:
 - a reusable, audio-neutral FX management shell with registered effect slots,
   FX entry, HOME exit, SELECT effect bypass, SEL effect cycling, and K1–K4
   parameter routing;
-- a descriptor-based short-page router: GLO cycles the two Foundation MIDI
+- a descriptor-based short-page router: GLO cycles the three Foundation MIDI
   pages, FX opens its page, the active entry button remains lit, HOME exits,
   and declared octave controls remain available on short pages;
+- a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;
+  Bluetooth remains intentionally deferred to a future Foundation generation;
 - a reusable Credits content descriptor showing the generated development or
   release package identity alongside Foundation attribution;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock
