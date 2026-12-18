@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "app.h"
 
+#include "version.h"
 #include "framework/touch.h"
 
 static int product_note = -1;

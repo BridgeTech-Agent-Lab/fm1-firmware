@@ -19,6 +19,9 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Add a machine-readable compatibility checklist for the pinned
   `fm1-base` revision, including required app feature defines, lifecycle hooks,
   display assumptions, and known flash variants.
+- [x] Generate a shared product version header from the same tag used for
+  package identity, exposing `PRODUCT_VERSION_LABEL` as `VERSION: DEV` on
+  development builds and the release version on tagged builds.
 
 ## Reusable performance input
 

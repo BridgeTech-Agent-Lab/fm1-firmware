@@ -93,6 +93,9 @@ jobs:
             "$starter/starter-check/app.h"
           test -s "$starter/.github/workflows/starter-check-native-probe.yml"
           test -s "$starter/framework/touch.h"
+          test -s "$starter/starter-check/version.h"
+          grep -Fq '#define PRODUCT_VERSION "DEV"' \
+            "$starter/starter-check/version.h"
           test -s "$starter/tools/check_touch_contract.py"
           test -s "$starter/tools/release_preflight.py"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"

@@ -59,6 +59,7 @@ def main() -> None:
 
     product_dir = output / args.slug
     copy_if_missing(template / "app.c", product_dir / "app.c", args.force)
+    copy_if_missing(template / "version.h", product_dir / "version.h", args.force)
     app_header = (template / "app.h").read_text()
     app_header = app_header.replace(
         '#define APP_NAME "PRODUCT"',

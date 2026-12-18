@@ -10,6 +10,7 @@ tests, the touch-contract checker, and a configured native CI workflow.
 The generated product owns:
 
 - `__PRODUCT_DIR__/app.c` and `__PRODUCT_DIR__/app.h`;
+- `__PRODUCT_DIR__/version.h`, with a CI-generated `DEV` or release version;
 - `__PRODUCT_DIR__/tests/basic.txt`;
 - product metadata and any generated raster assets;
 - the copied `framework/` services and tests;
@@ -23,3 +24,8 @@ the first native package builds.
 The generated workflow builds without Bluetooth (`--no-ble`). Bluetooth is an
 explicit later platform choice, not an accidental dependency of a new
 instrument.
+
+The generated `version.h` is replaced during every CI build. Development
+builds expose `PRODUCT_VERSION_LABEL` as `VERSION: DEV`; a tag such as
+`__PRODUCT_SLUG__-v1.0.0` exposes `VERSION: 1.0.0`. Use that label anywhere
+the product displays its version.

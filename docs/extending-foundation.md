@@ -84,6 +84,11 @@ identity, and uploads a root-level `README.md`, `SHA256SUMS`, and `.fwsc`
 candidate. It builds with Bluetooth disabled unless the product later opts in
 explicitly.
 
+The starter also provides `version.h`. CI replaces its `DEV` fallback with
+the version from a `product-vMAJOR.MINOR.PATCH` tag. Use
+`PRODUCT_VERSION_LABEL` for splash and Credits displays so development and
+release builds cannot silently disagree about their visible version.
+
 ## FX management shell
 
 `framework/fx.h` provides an audio-neutral `FmFxShell`. A product registers
