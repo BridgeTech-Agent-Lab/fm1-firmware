@@ -11,6 +11,7 @@
 #include "framework/gesture.h"
 #include "framework/led.h"
 #include "framework/midi.h"
+#include "framework/note.h"
 #include "framework/persistence.h"
 #include "framework/touch.h"
 #include "ui/foundation_splash_assets.h"
@@ -34,6 +35,7 @@ typedef struct {
     uint8_t midi_page;
     uint8_t midi_channel;
     FmArpeggiator arp;
+    FmNoteTracker notes;
     uint8_t cc_seen;
     uint8_t cc_number;
     uint8_t cc_value;
@@ -159,6 +161,7 @@ static void foundation_arp_silence(void *context)
 static void foundation_panic(void)
 {
     fm_arp_panic(&voice.arp);
+    fm_note_tracker_panic(&voice.notes);
     voice.touch_keys = fm_touch_keys();
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
@@ -206,11 +209,21 @@ static int32_t poly_blep(uint32_t phase, uint32_t increment)
     return 0;
 }
 
-static void note_event(int on, int note)
+static void foundation_note_event(uint8_t source, int on, int note)
 {
+    FmNoteTransition transition;
+
     if (note < 0 || note > 127)
         return;
 
+    transition = on
+        ? fm_note_tracker_on(&voice.notes, source, (uint8_t)note)
+        : fm_note_tracker_off(&voice.notes, source, (uint8_t)note);
+    if (!transition.accepted)
+        return;
+    if ((on && !transition.became_held)
+        || (!on && !transition.became_released))
+        return;
     if (on) {
         if (!fm_arp_note_on(&voice.arp, note))
             return;
@@ -252,14 +265,8 @@ static void drain_midi(void)
             foundation_panic();
             continue;
         }
-        if ((message.status == 0x80u || message.status == 0x90u) &&
-            !fm_midi_note_allowed(message.data1, &foundation_midi_range,
-                                  FOUNDATION_DEVELOPER_MODE))
-            continue;
         uint8_t selected_channel = voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI
             ? FM_MIDI_CHANNEL_OMNI : (uint8_t)(voice.midi_channel - 1u);
-        /* Foundation keeps its full 0..127 developer note range, but the
-         * user-selected MIDI channel must still be enforced. */
         if (!fm_midi_channel_allowed(message.channel, selected_channel, 0))
             continue;
         if (message.status == 0xB0u) {
@@ -268,13 +275,11 @@ static void drain_midi(void)
             voice.cc_value = message.data2;
             continue;
         }
-        int note = (int)message.data1;
-        int velocity = (int)message.data2;
-        if (message.status == 0x90u && velocity)
-            note_event(1, note);
-        else if (message.status == 0x80u
-                 || (message.status == 0x90u && !velocity))
-            note_event(0, note);
+        FmMidiNoteEvent event;
+        if (fm_midi_note_event(&message, &foundation_midi_range,
+                               selected_channel, FOUNDATION_DEVELOPER_MODE,
+                               &event))
+            foundation_note_event(FM_NOTE_SOURCE_MIDI, event.on, event.note);
     }
 }
 
@@ -286,9 +291,10 @@ static void drain_touch(void)
         int note = 53 + (int)k + 12 * voice.octave;
         if ((keys & bit) && !(voice.touch_keys & bit)) {
             voice.touch_notes[k] = (int16_t)note;
-            note_event(1, note);
+            foundation_note_event(FM_NOTE_SOURCE_KEYBED, 1, note);
         } else if (!(keys & bit) && (voice.touch_keys & bit)) {
-            note_event(0, voice.touch_notes[k]);
+            foundation_note_event(FM_NOTE_SOURCE_KEYBED, 0,
+                                   voice.touch_notes[k]);
             voice.touch_notes[k] = -1;
         }
     }
@@ -466,6 +472,7 @@ void app_init(void)
     voice.note = -1;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
+    fm_note_tracker_init(&voice.notes);
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)

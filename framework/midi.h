@@ -28,6 +28,13 @@ typedef struct {
     uint8_t data2;
 } FmMidiMessage;
 
+typedef struct {
+    uint8_t on;
+    uint8_t note;
+    uint8_t velocity;
+    uint8_t channel;
+} FmMidiNoteEvent;
+
 /* fm1-base presents a short MIDI message in a packed word with the status
  * byte at bits 8..15 and the two data bytes at bits 16..31. */
 static inline int fm_midi_decode_packet(uint32_t packet, FmMidiMessage *message)
@@ -96,6 +103,27 @@ static inline int fm_midi_channel_allowed(uint8_t channel,
     if (developer_mode || selected_channel == FM_MIDI_CHANNEL_OMNI)
         return 1;
     return selected_channel <= 15u && channel == selected_channel;
+}
+
+/* Normalize both MIDI note-off messages and velocity-zero note-on messages.
+ * The caller still owns the resulting note's pitch, gate, and priority policy. */
+static inline int fm_midi_note_event(const FmMidiMessage *message,
+                                     const FmMidiNoteRange *range,
+                                     uint8_t selected_channel,
+                                     int developer_mode,
+                                     FmMidiNoteEvent *event)
+{
+    if (!message || !event
+        || (message->status != 0x80u && message->status != 0x90u)
+        || !fm_midi_note_allowed(message->data1, range, developer_mode)
+        || !fm_midi_channel_allowed(message->channel, selected_channel,
+                                    developer_mode))
+        return 0;
+    event->on = message->status == 0x90u && message->data2 != 0u;
+    event->note = message->data1;
+    event->velocity = message->data2;
+    event->channel = message->channel;
+    return 1;
 }
 
 #endif

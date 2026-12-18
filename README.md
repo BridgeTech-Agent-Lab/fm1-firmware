@@ -20,6 +20,9 @@ The current Foundation includes:
 - the seven-encoder control and acceleration services;
 - gesture routing, soft-takeover support, MIDI channel and note-range policy,
   and MIDI panic handling;
+- normalized MIDI note events and a source-independent keybed/MIDI ownership
+  tracker for duplicate notes, overlapping sources, release ordering, and
+  product-selected gate or pitch policy;
 - a `-4…+4` onboard-keybed transpose range while retaining full `0–127`
   external-MIDI acceptance;
 - display redraw/signature infrastructure with a full 240×240 canvas;

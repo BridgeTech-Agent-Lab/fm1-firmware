@@ -21,15 +21,15 @@ are intentionally separate from product-specific sound design and UI.
 
 ## Reusable performance input
 
-- [ ] Extract a product-neutral note-event service for physical keys and MIDI:
+- [x] Extract a product-neutral note-event service for physical keys and MIDI:
   selected-channel filtering, note-on, note-off, velocity-zero note-on,
   duplicate-note counting, full `0–127` policy, and panic clearing.
-- [ ] Add a reusable gate-source tracker that can combine physical keys and
+- [x] Add a reusable gate-source tracker that can combine physical keys and
   MIDI notes without coupling note numbers to pitch generation. Products
   should be able to choose held-key gating, mute gating, or pitch mapping.
-- [ ] Document the transport/gate contract, including what happens when a
+- [x] Document the transport/gate contract, including what happens when a
   source is already held while PLAY starts or stops.
-- [ ] Add shared host fixtures for overlapping sources, repeated notes,
+- [x] Add shared host fixtures for overlapping sources, repeated notes,
   release ordering, channel changes, and panic recovery.
 
 ## Reusable page and control contracts

@@ -33,6 +33,22 @@ The Foundation supplies the FM-1 application lifecycle, audio callback,
 keybed/touch path, MIDI plumbing, display primitives, encoder detents, host
 simulator contract, and native package path.
 
+## Performance input contract
+
+`framework/midi.h` normalizes MIDI note-on, note-off, and velocity-zero
+note-on messages into `FmMidiNoteEvent` after applying the product's channel
+and note-range policy. `framework/note.h` tracks ownership separately for the
+physical keybed and MIDI, including repeated note-ons and the case where both
+sources hold the same note. A product receives `became_held` and
+`became_released` transitions and decides whether those transitions control a
+gate, a pitch, an arpeggiator, or a mute state.
+
+The tracker is source-independent: a release from one source does not close a
+note that another source still owns. A long PLAY/STOP panic clears every
+source and the product's downstream voice state. Starting transport while a
+source is already held does not synthesize a new note event; products should
+sample the tracker state when deciding whether PLAY opens or preserves a gate.
+
 ## Product bootstrap contract
 
 Touch-enabled products must declare `APP_TOUCH` in `app.h`, include
