@@ -5,6 +5,7 @@
 #include "build_id.h"
 #include "framework/control.h"
 #include "framework/arp.h"
+#include "framework/credits.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/fx.h"
@@ -15,6 +16,7 @@
 #include "framework/page.h"
 #include "framework/persistence.h"
 #include "framework/touch.h"
+#include "identity.h"
 #include "ui/foundation_splash_assets.h"
 
 typedef struct {
@@ -138,6 +140,12 @@ static const FmControlDescriptor foundation_fx_parameters[] = {
 static const FmFxDescriptor foundation_fx_descriptors[] = {
     {200u, "FX SLOT 1", 4u, foundation_fx_parameters},
     {201u, "FX SLOT 2", 4u, foundation_fx_parameters}
+};
+
+static const FmCreditsDescriptor foundation_credits = {
+    "FM1 FOUNDATION", FOUNDATION_BUILD_LABEL, FOUNDATION_PACKAGE_ID,
+    "CHARLES VESTAL", "FM1-BASE", "MPL-2.0",
+    "INDEPENDENT PROJECT", B_HOME
 };
 
 /* Phase increments for C0 through B0 at the native template audio rate. */
@@ -328,7 +336,7 @@ static void drain_buttons(void)
     if (voice.credits_page) {
         /* EDIT remains the entry indicator for this long-press modal page.
          * HOME is the universal short-page and modal-page exit control. */
-        if (events.short_press & (1u << B_HOME))
+        if (events.short_press & (1u << foundation_credits.exit_button))
             voice.credits_page = 0u;
         return;
     }
@@ -476,7 +484,7 @@ static void update_lights(void)
     if (exit_button < NB)
         bright_buttons |= 1u << exit_button;
     if (voice.credits_page)
-        bright_buttons |= 1u << B_HOME;
+        bright_buttons |= 1u << foundation_credits.exit_button;
     if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
     }
@@ -743,16 +751,18 @@ static void draw_credits_page(void)
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(6, 6, 228, 228, C_DIM);
     cv_rect(8, 8, 224, 224, C_BLACK);
-    cv_text(16, 16, &FONT_B, "FM1 FOUNDATION", C_HI);
-    cv_text(156, 16, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
+    cv_text(16, 16, &FONT_B, foundation_credits.product_name, C_HI);
+    cv_text(156, 16, &FONT_XS, foundation_credits.version_label, C_HI);
+    cv_text(126, 30, &FONT_XS, foundation_credits.package_identity, C_GRAY);
     cv_rect(16, 42, 208, 1, C_DIM);
     cv_text(16, 58, &FONT_XS, "FM-1 NATIVE INSTRUMENT BASE", C_GRAY);
-    cv_text(16, 78, &FONT_B, "BUILT ON FM1-BASE", C_WHITE);
+    cv_text(16, 78, &FONT_B, foundation_credits.platform, C_WHITE);
     cv_text(16, 108, &FONT_XS, "UPSTREAM AUTHOR", C_GRAY);
-    cv_text(16, 124, &FONT_B, "CHARLES VESTAL", C_WHITE);
+    cv_text(16, 124, &FONT_B, foundation_credits.author, C_WHITE);
     cv_text(16, 154, &FONT_XS, "PROJECT", C_GRAY);
     cv_text(16, 170, &FONT_B, "BRIDGETECH AGENT LAB", C_WHITE);
-    cv_text(16, 198, &FONT_XS, "MPL-2.0 / INDEPENDENT PROJECT", C_GRAY);
+    cv_text(16, 198, &FONT_XS, foundation_credits.license, C_GRAY);
+    cv_text(106, 198, &FONT_XS, foundation_credits.footer, C_GRAY);
     cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);
     cv_blit(0, 0);
 }

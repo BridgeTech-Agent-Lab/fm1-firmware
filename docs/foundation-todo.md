@@ -42,9 +42,10 @@ are intentionally separate from product-specific sound design and UI.
   MIDI/FX pages can preserve it while long-press informational pages can
   remain intentionally limited. The page descriptor carries the policy as a
   performance-button mask.
-- [ ] Provide a standard Credits-page helper showing product name, version,
+- [x] Provide a standard Credits-page helper showing product name, version,
   generated package identity, Foundation attribution, and the universal HOME
-  exit convention.
+  exit convention. framework/credits.h supplies the product-owned content
+  descriptor.
 - [ ] Provide a standard MIDI-management page model for channel selection,
   clock/tempo controls, CC monitoring, and future CC-to-parameter routing.
 
@@ -53,9 +54,10 @@ are intentionally separate from product-specific sound design and UI.
 - [ ] Standardize the raster asset pipeline: source image location, generator,
   checked-in generated header, deterministic regeneration check, and target
   memory budget.
-- [ ] Generate a reusable identity display path so development and release
+- [x] Generate a reusable identity display path so development and release
   package identities can be shown on-device without product-specific string
-  handling.
+  handling. The Foundation workflow generates identity.h from the package
+  version and the Credits descriptor consumes it.
 - [ ] Add a release preflight that verifies identity prefix, version-derived
   package identity, manifest license, source URL, artifact root structure, and
   SHA-256 handoff files.

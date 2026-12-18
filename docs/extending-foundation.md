@@ -96,6 +96,15 @@ descriptor to five without changing the router. Long-press informational pages
 such as Credits remain product-controlled modal pages and do not become part
 of the short-page cycle accidentally.
 
+## Credits and package identity
+
+framework/credits.h defines the product-owned text contract for a Credits
+page: product name, version/build label, package identity, author, platform,
+license, footer, and exit button. The renderer remains product-owned so each
+instrument can preserve its visual language. Foundation's workflow generates
+the identity header from the development or release package version, giving
+the page the identity that will actually be reported by the package.
+
 ## Build and review rules
 
 1. Keep the foundation revision and recursive submodule pinned.

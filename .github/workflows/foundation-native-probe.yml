@@ -88,6 +88,21 @@ jobs:
             printf '#define FOUNDATION_BUILD_ID "%s"\n' "$build_id"
             echo '#define FOUNDATION_BUILD_LABEL "DEV " FOUNDATION_BUILD_ID'
           } > "$RUNNER_TEMP/foundation_build_id.h"
+          package_id="$(python3 - <<'PY'
+          import os
+          prefix = os.environ["FOUNDATION_ID_PREFIX"]
+          ref = os.environ["GITHUB_REF"]
+          if ref.startswith("refs/tags/foundation-v"):
+              release = os.environ["GITHUB_REF_NAME"][len("foundation-v"):]
+              parts = release.split("-", 1)[0].split(".")
+              values = (parts + ["0", "0"])[:3]
+              print(prefix + "".join(f"{int(value):02d}" for value in values))
+          else:
+              print(prefix + "00")
+          PY
+          )"
+          printf '#define FOUNDATION_PACKAGE_ID "%s"\n' "$package_id" > \
+            "$RUNNER_TEMP/foundation_identity.h"
           printf '%s\n' "$build_id" > "$RUNNER_TEMP/foundation_build_id.txt"
           printf 'FOUNDATION_EXPECTED_BUILD_ID=%s\n' "$build_id" >> "$GITHUB_ENV"
           cat "$RUNNER_TEMP/foundation_build_id.h"
@@ -143,6 +158,11 @@ jobs:
           echo 'arp_test_run'
           /tmp/foundation-arp-test
           echo 'arp_test_passed'
+          echo 'credits_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/credits_test.c \
+            -o /tmp/foundation-credits-test
+          /tmp/foundation-credits-test
           echo 'page_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/page_test.c \
@@ -157,6 +177,7 @@ jobs:
           cp project/foundation/app.c fm1-base/foundation/app.c
           cp project/foundation/app.h fm1-base/foundation/app.h
           cp "$RUNNER_TEMP/foundation_build_id.h" fm1-base/foundation/build_id.h
+          cp "$RUNNER_TEMP/foundation_identity.h" fm1-base/foundation/identity.h
           mkdir -p fm1-base/foundation/ui
           cp project/foundation/ui/foundation_splash_assets.h fm1-base/foundation/ui/foundation_splash_assets.h
           mkdir -p fm1-base/foundation/framework
@@ -172,6 +193,7 @@ jobs:
           cp project/framework/touch.h fm1-base/foundation/framework/touch.h
           cp project/framework/note.h fm1-base/foundation/framework/note.h
           cp project/framework/page.h fm1-base/foundation/framework/page.h
+          cp project/framework/credits.h fm1-base/foundation/framework/credits.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -278,6 +300,9 @@ jobs:
           grep -Fq 'FOUNDATION_BUILD_LABEL' foundation/app.c
           grep -Fq '#define FOUNDATION_BUILD_ID "g' foundation/build_id.h
           grep -Fq 'cv_text(160, 10, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI)' foundation/app.c
+          grep -Fq 'FOUNDATION_PACKAGE_ID' foundation/identity.h
+          grep -Fq 'FmCreditsDescriptor foundation_credits' foundation/app.c
+          grep -Fq 'foundation_credits.package_identity' foundation/app.c
           grep -Fq 'draw_foundation_pedalboard' foundation/app.c
           grep -Fq 'cv_text(8, 154, &FONT_XS, "PEDALS", C_GRAY)' foundation/app.c
           grep -Fq 'int active = voice.note >= 0 ? voice.note % 12 : -1' foundation/app.c
@@ -303,6 +328,8 @@ jobs:
           test -s foundation/framework/note.h
           test -s foundation/framework/page.h
           grep -Fq 'fm_page_router_select' foundation/framework/page.h
+          test -s foundation/framework/credits.h
+          grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq 'fm_midi_note_event' foundation/app.c
           grep -Fq 'APP_TOUCH must be declared' foundation/framework/touch.h
@@ -313,8 +340,8 @@ jobs:
           grep -Fq 'expect credits_page 1' foundation/tests/basic.txt
           grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
           grep -Fq 'cv_text(156, 16, &FONT_XS, FOUNDATION_BUILD_LABEL' foundation/app.c
-          grep -Fq 'events.short_press & (1u << B_HOME)' foundation/app.c
-          grep -Fq 'bright_buttons |= 1u << B_HOME' foundation/app.c
+          grep -Fq 'foundation_credits.exit_button' foundation/app.c
+          grep -Fq 'fm_page_router_exit_button' foundation/app.c
           test -s foundation/framework/midi.h
           test -s foundation/framework/arp.h
           grep -Fq 'draw_midi_page' foundation/app.c
