@@ -66,8 +66,17 @@ enum { FOUNDATION_ARP_UP = 0, FOUNDATION_ARP_DOWN = 1,
        FOUNDATION_ARP_PINGPONG = 2, FOUNDATION_ARP_RANDOM = 3 };
 enum { FOUNDATION_PAGE_MIDI_MANAGEMENT = 1,
        FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_MIDI_INPUT = 3,
-       FOUNDATION_PAGE_FX = 4, FOUNDATION_PAGE_FX_2 = 5 };
-enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2 };
+       FOUNDATION_PAGE_FX = 4, FOUNDATION_PAGE_FX_2 = 5,
+       FOUNDATION_PAGE_EDIT_1 = 6, FOUNDATION_PAGE_EDIT_2 = 7,
+       FOUNDATION_PAGE_ENV_1 = 8, FOUNDATION_PAGE_ENV_2 = 9,
+       FOUNDATION_PAGE_LFO_1 = 10, FOUNDATION_PAGE_LFO_2 = 11,
+       FOUNDATION_PAGE_SAVE_1 = 12, FOUNDATION_PAGE_SAVE_2 = 13,
+       FOUNDATION_PAGE_REC_1 = 14, FOUNDATION_PAGE_REC_2 = 15,
+       FOUNDATION_PAGE_SEQ_1 = 16, FOUNDATION_PAGE_SEQ_2 = 17 };
+enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2,
+       FOUNDATION_PAGE_FAMILY_EDIT = 3, FOUNDATION_PAGE_FAMILY_ENV = 4,
+       FOUNDATION_PAGE_FAMILY_LFO = 5, FOUNDATION_PAGE_FAMILY_SAVE = 6,
+       FOUNDATION_PAGE_FAMILY_REC = 7, FOUNDATION_PAGE_FAMILY_SEQ = 8 };
 enum { FOUNDATION_SHORT_PERFORMANCE_BUTTONS =
        (1u << B_OCTDN) | (1u << B_OCTUP) | (1u << B_ARP) };
 
@@ -81,6 +90,30 @@ static const FmPageDescriptor foundation_pages[] = {
     {FOUNDATION_PAGE_FX, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
     {FOUNDATION_PAGE_FX_2, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_EDIT_1, FOUNDATION_PAGE_FAMILY_EDIT, B_EDIT, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_EDIT_2, FOUNDATION_PAGE_FAMILY_EDIT, B_EDIT, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_ENV_1, FOUNDATION_PAGE_FAMILY_ENV, B_ENV, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_ENV_2, FOUNDATION_PAGE_FAMILY_ENV, B_ENV, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_LFO_1, FOUNDATION_PAGE_FAMILY_LFO, B_LFO, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_LFO_2, FOUNDATION_PAGE_FAMILY_LFO, B_LFO, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_SAVE_1, FOUNDATION_PAGE_FAMILY_SAVE, B_SAVE, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_SAVE_2, FOUNDATION_PAGE_FAMILY_SAVE, B_SAVE, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_REC_1, FOUNDATION_PAGE_FAMILY_REC, B_REC, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_REC_2, FOUNDATION_PAGE_FAMILY_REC, B_REC, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_SEQ_1, FOUNDATION_PAGE_FAMILY_SEQ, B_SEQ, B_HOME,
+     FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS},
+    {FOUNDATION_PAGE_SEQ_2, FOUNDATION_PAGE_FAMILY_SEQ, B_SEQ, B_HOME,
      FM_PAGE_SHORT, FOUNDATION_SHORT_PERFORMANCE_BUTTONS}
 };
 
@@ -396,8 +429,12 @@ static void drain_buttons(void)
             return;
         }
     }
+    uint32_t page_pressed = events.pressed & ~(1u << B_EDIT);
     uint8_t entry_button = fm_page_router_pressed_entry(
-        foundation_pages, FOUNDATION_PAGE_COUNT, events.pressed);
+        foundation_pages, FOUNDATION_PAGE_COUNT, page_pressed);
+    if (entry_button >= 32u &&
+        (events.short_press & (1u << B_EDIT)))
+        entry_button = B_EDIT;
     if (entry_button < 32u) {
         fm_fx_shell_exit(&voice.fx);
         uint8_t page = fm_page_router_select(
@@ -865,6 +902,75 @@ static void draw_credits_page(void)
     cv_blit(0, 0);
 }
 
+static const char *foundation_button_name(uint8_t button)
+{
+    switch (button) {
+    case B_EDIT: return "EDIT";
+    case B_ENV: return "ENV";
+    case B_LFO: return "LFO";
+    case B_GLO: return "GLO";
+    case B_FX: return "FX";
+    case B_SAVE: return "SAVE";
+    case B_ARP: return "ARP";
+    case B_REC: return "REC";
+    case B_SEQ: return "SEQ";
+    default: return "PAGE";
+    }
+}
+
+static uint32_t foundation_page_number(const FmPageDescriptor *page)
+{
+    uint32_t number = 0u;
+
+    if (!page)
+        return 0u;
+    for (uint32_t index = 0; index < FOUNDATION_PAGE_COUNT; ++index) {
+        if (!(foundation_pages[index].flags & FM_PAGE_SHORT) ||
+            foundation_pages[index].family != page->family)
+            continue;
+        ++number;
+        if (foundation_pages[index].id == page->id)
+            return number;
+    }
+    return 0u;
+}
+
+static uint32_t foundation_page_family_count(uint8_t family)
+{
+    uint32_t count = 0u;
+
+    for (uint32_t index = 0; index < FOUNDATION_PAGE_COUNT; ++index)
+        if ((foundation_pages[index].flags & FM_PAGE_SHORT) &&
+            foundation_pages[index].family == family)
+            ++count;
+    return count;
+}
+
+static void draw_foundation_stub_page(void)
+{
+    char value[16];
+    const FmPageDescriptor *page = fm_page_find(
+        foundation_pages, FOUNDATION_PAGE_COUNT, voice.pages.active_id);
+    uint32_t number = foundation_page_number(page);
+    uint32_t count = page ? foundation_page_family_count(page->family) : 0u;
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(8, 10, &FONT_B, "FOUNDATION TEST PAGE", C_HI);
+    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
+    cv_text(8, 52, &FONT_M, page ? foundation_button_name(page->entry_button)
+                                 : "PAGE", C_HI);
+    cv_text(8, 94, &FONT_XS, "INERT STUB FAMILY", C_GRAY);
+    cv_text(8, 124, &FONT_XS, "PAGE", C_GRAY);
+    foundation_int_text((int32_t)number, value);
+    cv_text(48, 120, &FONT_B, value, C_HI);
+    cv_text(70, 124, &FONT_XS, "/", C_GRAY);
+    foundation_int_text((int32_t)count, value);
+    cv_text(84, 120, &FONT_B, value, C_HI);
+    cv_text(8, 176, &FONT_XS, "PRESS ENTRY BUTTON TO CYCLE", C_GRAY);
+    cv_text(8, 202, &FONT_XS, "OCT / ARP REMAIN ACTIVE", C_DIM);
+    cv_blit(0, 0);
+}
+
 void app_splash(void)
 {
     draw_foundation_splash();
@@ -966,6 +1072,10 @@ static void draw_ui(void)
         cv_blit(0, 0);
         return;
     }
+    if (voice.pages.active_id != FM_PAGE_NONE) {
+        draw_foundation_stub_page();
+        return;
+    }
     cv_text(8, 10, &FONT_B, "FM1 FOUNDATION", C_HI);
     cv_text(160, 10, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI);
 
@@ -1062,6 +1172,8 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.leds.bright_keys;
     else if (same_text(what, "fx_page"))
         *got = voice.fx.active;
+    else if (same_text(what, "page"))
+        *got = voice.pages.active_id;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
     else if (same_text(what, "fx_enabled"))

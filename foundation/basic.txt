@@ -134,6 +134,60 @@ expect fx_selected 0
 tap HOME
 wait 30
 expect fx_page 0
+tap EDIT
+wait 30
+expect page 6
+tap EDIT
+wait 30
+expect page 7
+tap HOME
+wait 30
+expect page 0
+tap ENV
+wait 30
+expect page 8
+tap ENV
+wait 30
+expect page 9
+tap HOME
+wait 30
+expect page 0
+tap LFO
+wait 30
+expect page 10
+tap LFO
+wait 30
+expect page 11
+tap HOME
+wait 30
+expect page 0
+tap SAVE
+wait 30
+expect page 12
+tap SAVE
+wait 30
+expect page 13
+tap HOME
+wait 30
+expect page 0
+tap REC
+wait 30
+expect page 14
+tap REC
+wait 30
+expect page 15
+tap HOME
+wait 30
+expect page 0
+tap SEQ
+wait 30
+expect page 16
+tap SEQ
+wait 30
+expect page 17
+tap HOME
+wait 30
+expect page 0
 midi 90 3C 64
 midi 90 40 64
 wait 30
