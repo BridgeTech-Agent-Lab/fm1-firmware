@@ -754,7 +754,7 @@ static void draw_credits_page(void)
     cv_text(16, 16, &FONT_B, foundation_credits.product_name, C_HI);
     cv_text(156, 16, &FONT_XS, foundation_credits.version_label, C_HI);
     cv_text(126, 30, &FONT_XS, foundation_credits.package_identity, C_GRAY);
-    cv_rect(16, 42, 208, 1, C_DIM);
+    cv_rect(16, 45, 208, 1, C_DIM);
     cv_text(16, 58, &FONT_XS, "FM-1 NATIVE INSTRUMENT BASE", C_GRAY);
     cv_text(16, 78, &FONT_B, foundation_credits.platform, C_WHITE);
     cv_text(16, 108, &FONT_XS, "UPSTREAM AUTHOR", C_GRAY);
