@@ -761,7 +761,7 @@ static void draw_foundation_splash(void)
         control >>= 1;
         --control_bits;
     }
-    cv_text(88, 219, &FONT_T, FOUNDATION_VERSION_LABEL, C_HI);
+    cv_text(8, 219, &FONT_T, FOUNDATION_VERSION_LABEL, RGB(255, 96, 0));
     cv_blit(0, 0);
 }
 

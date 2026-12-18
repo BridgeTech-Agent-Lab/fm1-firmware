@@ -358,7 +358,7 @@ jobs:
           grep -Fq '#define FOUNDATION_BUILD_ID "g' foundation/build_id.h
           grep -Fq '#define FOUNDATION_VERSION "' foundation/version.h
           grep -Fq 'cv_text(160, 10, &FONT_XS, FOUNDATION_BUILD_LABEL, C_HI)' foundation/app.c
-          grep -Fq 'cv_text(88, 219, &FONT_T, FOUNDATION_VERSION_LABEL, C_HI)' foundation/app.c
+          grep -Fq 'cv_text(8, 219, &FONT_T, FOUNDATION_VERSION_LABEL, RGB(255, 96, 0))' foundation/app.c
           grep -Fq 'FOUNDATION_PACKAGE_ID' foundation/identity.h
           grep -Fq 'FmCreditsDescriptor foundation_credits' foundation/app.c
           grep -Fq 'foundation_credits.package_identity' foundation/app.c
