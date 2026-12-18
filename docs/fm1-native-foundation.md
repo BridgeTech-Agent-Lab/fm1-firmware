@@ -140,3 +140,9 @@ source revision, package identity, size, and hash; the checksum file is
 verified in CI before upload. The separate evidence artifact retains host
 audio, manifests, and test evidence. Hardware installation remains gated by
 human preflight and explicit authorization.
+
+The reusable `tools/release_preflight.py` checker performs the final handoff
+validation. It requires the exact three-file candidate root, verifies the
+SHA-256 entry against the package, checks manifest ID/name/license/source
+metadata, and decodes the package identity to confirm the expected prefix and
+version-derived suffix. Generated product starters receive the same checker.

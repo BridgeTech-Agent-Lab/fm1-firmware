@@ -62,9 +62,10 @@ are intentionally separate from product-specific sound design and UI.
   package identities can be shown on-device without product-specific string
   handling. The Foundation workflow generates identity.h from the package
   version and the Credits descriptor consumes it.
-- [ ] Add a release preflight that verifies identity prefix, version-derived
-  package identity, manifest license, source URL, artifact root structure, and
-  SHA-256 handoff files.
+- [x] Add a reusable release preflight that verifies identity prefix,
+  version-derived package identity, manifest license, source URL, artifact root
+  structure, and SHA-256 handoff files. `tools/release_preflight.py` is used by
+  the Foundation workflow and copied into generated product starters.
 - [x] Keep a Foundation compatibility matrix for `fm1-base` revisions,
   feature defines, flash IDs, and hardware validation status.
 

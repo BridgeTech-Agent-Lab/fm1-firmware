@@ -29,6 +29,8 @@ The current Foundation includes:
 - a 240×240 raster Foundation splash screen shown for three seconds at boot;
 - a manifest-driven raster asset pipeline with deterministic generated headers
   and compressed-byte budgets;
+- a reusable release preflight for package identity, manifest metadata,
+  checksums, and exact candidate handoff structure;
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,

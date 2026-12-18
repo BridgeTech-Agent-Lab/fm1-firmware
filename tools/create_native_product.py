@@ -95,6 +95,8 @@ def main() -> None:
     tools_destination = output / "tools"
     copy_if_missing(root / "tools" / "check_touch_contract.py",
                     tools_destination / "check_touch_contract.py", args.force)
+    copy_if_missing(root / "tools" / "release_preflight.py",
+                    tools_destination / "release_preflight.py", args.force)
     print(f"created {output}")
     print(f"product directory: {product_dir}")
     print(f"workflow: {workflow_path}")

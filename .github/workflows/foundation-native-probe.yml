@@ -14,6 +14,7 @@ on:
       - "tools/generate_raster_assets.py"
       - "tools/generate_foundation_splash_assets.py"
       - "tools/check_touch_contract.py"
+      - "tools/release_preflight.py"
       - "tools/create_native_product.py"
       - "tools/check_foundation_compatibility.py"
       - "templates/native-product/**"
@@ -93,6 +94,7 @@ jobs:
           test -s "$starter/.github/workflows/starter-check-native-probe.yml"
           test -s "$starter/framework/touch.h"
           test -s "$starter/tools/check_touch_contract.py"
+          test -s "$starter/tools/release_preflight.py"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"
           python3 -m py_compile tools/create_native_product.py
 
@@ -595,6 +597,28 @@ jobs:
           test "$(find "$candidate" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')" -eq 0
           printf 'candidate_handoff_generated true\n' >> native-foundation-evidence.txt
           printf 'candidate_handoff_name %s\n' "$CANDIDATE_NAME" >> native-foundation-evidence.txt
+
+      - name: Run release preflight
+        working-directory: fm1-base
+        env:
+          CANDIDATE_DIR: handoff/foundation-native-probe-${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [[ "$FOUNDATION_RELEASE_VERSION" == "DEV" ]]; then
+            candidate_package_name="foundation-usb.fwsc"
+          else
+            candidate_package_name="foundation-${FOUNDATION_RELEASE_VERSION}.fwsc"
+          fi
+          python3 project/tools/release_preflight.py \
+            --candidate "$CANDIDATE_DIR" \
+            --manifest foundation/build/firmware.json \
+            --package-name "$candidate_package_name" \
+            --manifest-id foundation \
+            --manifest-name "FM1 Foundation" \
+            --license MPL-2.0 \
+            --source-url https://github.com/BridgeTech-Agent-Lab/fm1-firmware \
+            --identity-prefix "$FOUNDATION_ID_PREFIX" \
+            --version "$FOUNDATION_RELEASE_VERSION"
 
       - name: Upload verified handoff candidate
         if: success()
