@@ -26,7 +26,8 @@ The current Foundation includes:
 - a `-4…+4` onboard-keybed transpose range while retaining full `0–127`
   external-MIDI acceptance;
 - display redraw/signature infrastructure with a full 240×240 canvas;
-- a 240×240 raster Foundation splash screen shown for three seconds at boot;
+- a 240×240 raster Foundation splash screen shown for three seconds at boot,
+  with a centered generated `VERSION: DEV` or release-version label;
 - a manifest-driven raster asset pipeline with deterministic generated headers
   and compressed-byte budgets;
 - a reusable release preflight for package identity, manifest metadata,

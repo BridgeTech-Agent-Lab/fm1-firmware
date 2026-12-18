@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "build_id.h"
+#include "version.h"
 #include "framework/control.h"
 #include "framework/arp.h"
 #include "framework/credits.h"
@@ -760,6 +761,7 @@ static void draw_foundation_splash(void)
         control >>= 1;
         --control_bits;
     }
+    cv_text(88, 219, &FONT_T, FOUNDATION_VERSION_LABEL, C_HI);
     cv_blit(0, 0);
 }
 
