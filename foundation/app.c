@@ -896,8 +896,8 @@ static void draw_credits_page(void)
     cv_text(16, 78, &FONT_B, foundation_credits.platform, C_WHITE);
     cv_text(16, 108, &FONT_XS, "UPSTREAM AUTHOR", C_GRAY);
     cv_text(16, 124, &FONT_B, foundation_credits.author, C_WHITE);
-    cv_text(16, 154, &FONT_XS, "PROJECT", C_GRAY);
-    cv_text(16, 170, &FONT_B, "BRIDGETECH AGENT LAB", C_WHITE);
+    cv_text(16, 154, &FONT_XS, "AUTHORED BY", C_GRAY);
+    cv_text(16, 170, &FONT_XS, "HAZE ANDERSON & OPENAI CODEX", C_WHITE);
     cv_text(16, 198, &FONT_XS, foundation_credits.license, C_GRAY);
     cv_text(106, 198, &FONT_XS, foundation_credits.footer, C_GRAY);
     cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);

@@ -362,6 +362,8 @@ jobs:
           grep -Fq 'FOUNDATION_PACKAGE_ID' foundation/identity.h
           grep -Fq 'FmCreditsDescriptor foundation_credits' foundation/app.c
           grep -Fq 'foundation_credits.package_identity' foundation/app.c
+          grep -Fq 'AUTHORED BY' foundation/app.c
+          grep -Fq 'HAZE ANDERSON & OPENAI CODEX' foundation/app.c
           grep -Fq 'draw_foundation_pedalboard' foundation/app.c
           grep -Fq 'cv_text(8, 154, &FONT_XS, "PEDALS", C_GRAY)' foundation/app.c
           grep -Fq 'int active = voice.note >= 0 ? voice.note % 12 : -1' foundation/app.c
