@@ -65,7 +65,7 @@ enum { FOUNDATION_ARP_UP = 0, FOUNDATION_ARP_DOWN = 1,
        FOUNDATION_ARP_PINGPONG = 2, FOUNDATION_ARP_RANDOM = 3 };
 enum { FOUNDATION_PAGE_MIDI_MANAGEMENT = 1,
        FOUNDATION_PAGE_MIDI_MONITOR = 2, FOUNDATION_PAGE_MIDI_INPUT = 3,
-       FOUNDATION_PAGE_FX = 4 };
+       FOUNDATION_PAGE_FX = 4, FOUNDATION_PAGE_FX_2 = 5 };
 enum { FOUNDATION_PAGE_FAMILY_MIDI = 1, FOUNDATION_PAGE_FAMILY_FX = 2 };
 
 static const FmPageDescriptor foundation_pages[] = {
@@ -76,6 +76,8 @@ static const FmPageDescriptor foundation_pages[] = {
     {FOUNDATION_PAGE_MIDI_INPUT, FOUNDATION_PAGE_FAMILY_MIDI, B_GLO,
      B_HOME, FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
     {FOUNDATION_PAGE_FX, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)},
+    {FOUNDATION_PAGE_FX_2, FOUNDATION_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, (1u << B_OCTDN) | (1u << B_OCTUP)}
 };
 
@@ -382,15 +384,15 @@ static void drain_buttons(void)
         uint8_t page = fm_page_router_select(
             &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT,
             entry_button);
-        if (page == FOUNDATION_PAGE_FX)
+        if (page == FOUNDATION_PAGE_FX || page == FOUNDATION_PAGE_FX_2) {
             fm_fx_shell_enter(&voice.fx);
+            fm_fx_shell_select(&voice.fx, page - FOUNDATION_PAGE_FX);
+        }
         return;
     }
-    if (voice.pages.active_id == FOUNDATION_PAGE_FX) {
-        if (events.pressed & (1u << B_SEL))
-            fm_fx_shell_cycle(&voice.fx);
+    if (voice.pages.active_id == FOUNDATION_PAGE_FX ||
+        voice.pages.active_id == FOUNDATION_PAGE_FX_2)
         return;
-    }
     if (voice.pages.active_id != FM_PAGE_NONE) {
         if (events.pressed & performance_buttons) {
             if (events.pressed & (1u << B_OCTDN) &&
@@ -910,7 +912,7 @@ static void draw_ui(void)
                 fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
                 fm_fx_shell_enabled(&voice.fx) ? C_HI : C_DIM);
         cv_text(82, 72, &FONT_XS, "SELECT ON/OFF", C_GRAY);
-        cv_text(8, 96, &FONT_XS, "PRESS SEL TO CYCLE", C_GRAY);
+        cv_text(8, 96, &FONT_XS, "PRESS FX TO CYCLE", C_GRAY);
         for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
              ++parameter) {
             int32_t x = parameter_x[parameter];

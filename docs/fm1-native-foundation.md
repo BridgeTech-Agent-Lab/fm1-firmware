@@ -90,10 +90,11 @@ not persist its own encoder, octave, note, or live-performance state.
 
 The FX management shell provides an audio-neutral multi-effect UI contract.
 Products can register up to eight named effect descriptors, each with up to
-four clamped parameter slots. `FX` enters the shell, `HOME` exits it, `SEL` cycles the
-selected effect, and K1–K4 route to its four parameter values. The shell does
-not process audio, choose effect algorithms, or persist values; those remain
-product decisions.
+four clamped parameter slots. Foundation maps its registered slots to two FX
+pages: `FX` enters and cycles those pages, `HOME` exits them, and K1–K4 route
+to the selected page's four parameter values. The shell does not process
+audio, choose effect algorithms, or persist values; those remain product
+decisions.
 
 The reusable page router in `framework/page.h` gives short pages explicit
 entry/exit buttons, LED roles, and a declared performance-button mask. The

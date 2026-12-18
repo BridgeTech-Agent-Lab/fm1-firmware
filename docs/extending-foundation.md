@@ -92,12 +92,12 @@ static `FmFxDescriptor` records containing an effect name and up to four
 parameter defaults, clamping, and K1–K4 adjustment routing; the product owns
 the actual DSP and decides when to apply the values.
 
-The Foundation probe exposes the reference interaction: `FX` enters the FX
-page, `HOME` exits it, `SEL` cycles registered effects, and K1–K4 edit the four
-parameter slots. Its two displayed slots are intentionally inert placeholders
-so the reusable UI/control contract can be tested without claiming that
-Foundation contains an effect. A product should register named effects and
-connect the returned values to its own audio graph.
+The Foundation probe exposes the reference interaction: `FX` enters and cycles
+the two FX pages, `HOME` exits them, and K1–K4 edit the four parameter slots.
+Its two displayed slots are intentionally inert placeholders so the reusable
+UI/control contract can be tested without claiming that Foundation contains an
+effect. A product should register named effects and connect the returned values
+to its own audio graph.
 
 ## Short-page router
 

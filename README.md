@@ -30,8 +30,8 @@ The current Foundation includes:
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,
-  FX entry, HOME exit, SELECT effect bypass, SEL effect cycling, and K1–K4
-  parameter routing;
+  FX entry/page cycling, HOME exit, SELECT effect bypass, and K1–K4 parameter
+  routing;
 - a descriptor-based short-page router: GLO cycles the three Foundation MIDI
   pages, FX opens its page, the active entry button remains lit, HOME exits,
   and declared octave controls remain available on short pages;

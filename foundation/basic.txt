@@ -113,12 +113,12 @@ expect fx_enabled 1
 turn K1 3
 wait 30
 expect fx_param0 3
-tap SEL
+tap FX
 wait 30
 expect fx_selected 1
 tap FX
 wait 30
-expect fx_page 1
+expect fx_selected 0
 tap HOME
 wait 30
 expect fx_page 0
