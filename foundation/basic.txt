@@ -234,6 +234,14 @@ wait 100
 expect note 53
 expect held 1
 expect led_keys 1
+tap OCT-
+wait 30
+expect octave -1
+expect led_keys 1
+tap OCT+
+wait 30
+expect octave 0
+expect led_keys 1
 key 0 up
 wait 100
 expect note -1
@@ -243,6 +251,16 @@ key 20 down 100 0
 wait 100
 expect note 73
 expect held 1
+expect led_keys 1048576
+tap OCT+
+wait 30
+expect octave 1
+expect note 73
+expect led_keys 1048576
+tap OCT-
+wait 30
+expect octave 0
+expect led_keys 1048576
 key 20 up
 wait 100
 expect note -1

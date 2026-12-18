@@ -24,6 +24,7 @@ typedef struct {
     uint32_t phase_increment;
     uint32_t envelope;
     int note;
+    uint8_t note_source;
     int gate;
     uint32_t touch_keys;
     int16_t touch_notes[NKEYS];
@@ -181,6 +182,7 @@ static void foundation_arp_note(void *context, int note)
     FoundationOscillator *instrument = context;
 
     instrument->note = note;
+    instrument->note_source = FM_NOTE_SOURCE_COUNT;
     instrument->phase = 0u;
     instrument->phase_increment = note_phase_increment(note);
     instrument->envelope = 0u;
@@ -194,6 +196,7 @@ static void foundation_arp_silence(void *context)
     instrument->phase_increment = 0u;
     instrument->envelope = 0u;
     instrument->note = -1;
+    instrument->note_source = FM_NOTE_SOURCE_COUNT;
     instrument->gate = 0;
 }
 
@@ -202,8 +205,19 @@ static void foundation_panic(void)
     fm_arp_panic(&voice.arp);
     fm_note_tracker_panic(&voice.notes);
     voice.touch_keys = fm_touch_keys();
+    voice.note_source = FM_NOTE_SOURCE_COUNT;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
+}
+
+static uint8_t foundation_note_source_for(int note)
+{
+    if (note < 0 || note >= FM_NOTE_COUNT)
+        return FM_NOTE_SOURCE_COUNT;
+    for (uint32_t source = 0; source < FM_NOTE_SOURCE_COUNT; ++source)
+        if (voice.notes.source_counts[source][note])
+            return (uint8_t)source;
+    return FM_NOTE_SOURCE_COUNT;
 }
 
 /* Return numerator / denominator in Q16.16 without 64-bit division. Both
@@ -269,6 +283,7 @@ static void foundation_note_event(uint8_t source, int on, int note)
         if (voice.arp.active)
             return;
         voice.note = note;
+        voice.note_source = source;
         voice.phase_increment = note_phase_increment(note);
         voice.gate = 1;
     } else {
@@ -278,9 +293,11 @@ static void foundation_note_event(uint8_t source, int on, int note)
             return;
         } else if (fm_arp_held_count(&voice.arp)) {
             voice.note = fm_arp_last_held(&voice.arp);
+            voice.note_source = foundation_note_source_for(voice.note);
             voice.phase_increment = note_phase_increment(voice.note);
         } else {
             voice.note = -1;
+            voice.note_source = FM_NOTE_SOURCE_COUNT;
             voice.gate = 0;
         }
     }
@@ -510,7 +527,8 @@ static void update_lights(void)
     uint32_t midi_keys = 0u;
     int base_note = 53 + 12 * voice.octave;
 
-    if (voice.gate && voice.note >= base_note &&
+    if (voice.note_source == FM_NOTE_SOURCE_MIDI && voice.gate &&
+        voice.note >= base_note &&
         voice.note < base_note + NKEYS)
         midi_keys |= 1u << (voice.note - base_note);
     uint32_t bright_buttons = buttons;
@@ -561,6 +579,7 @@ void app_init(void)
                 FOUNDATION_CLOCK_INTERNAL, FOUNDATION_DEFAULT_CLOCK_RATE,
                 FOUNDATION_ARP_UP, arp_output);
     voice.note = -1;
+    voice.note_source = FM_NOTE_SOURCE_COUNT;
     for (uint32_t k = 0; k < NKEYS; ++k)
         voice.touch_notes[k] = -1;
     fm_note_tracker_init(&voice.notes);
