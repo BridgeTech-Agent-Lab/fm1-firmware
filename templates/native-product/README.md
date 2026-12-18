@@ -18,6 +18,8 @@ The generated product owns:
 - `__PRODUCT_DIR__/tests/basic.txt`;
 - product metadata and any generated raster assets;
 - `tools/generate_assets.py` and the shared deterministic raster generator;
+- `tools/check_target_arithmetic.py`, which rejects target-unsafe wide
+  division before the SDK build;
 - the copied `framework/` services, runtime sources, and tests;
 - the native workflow under `.github/workflows/`.
 

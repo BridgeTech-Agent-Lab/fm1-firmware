@@ -103,6 +103,12 @@ Generated product starters include `tools/generate_assets.py` and the shared
 headers. The starter workflow invokes the wrapper after installing Pillow and
 reruns when any `docs/ui/**` file changes.
 
+The starter also runs `tools/check_target_arithmetic.py` before installing the
+target toolchain. The FM-1 target does not provide the compiler runtime helper
+needed by arbitrary 64-bit division or remainder, so products should use
+bounded 32-bit or fixed-point arithmetic. Wide multiplication and shifts remain
+available when their bounds are explicit.
+
 The starter also provides `version.h`. CI replaces its `DEV` fallback with
 the version from a `product-vMAJOR.MINOR.PATCH` tag. Use
 `PRODUCT_VERSION_LABEL` for splash and Credits displays so development and

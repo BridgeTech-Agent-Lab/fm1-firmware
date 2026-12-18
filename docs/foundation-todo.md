@@ -27,6 +27,9 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Include project `LICENSE` and `THIRD_PARTY_NOTICES.md` files in the
   generated starter, with the pinned Foundation revision and optional-feature
   licensing guidance.
+- [x] Add an early target-arithmetic check for unsupported wide division,
+  remainder, and compiler-extension operations that can otherwise fail late
+  at the pi32v2 link stage.
 
 ## Reusable performance input
 

@@ -66,6 +66,8 @@ jobs:
           python3 tools/check_touch_contract.py \
             --header foundation/app.h \
             --source foundation/app.c
+          python3 tools/check_target_arithmetic.py \
+            foundation/app.c framework/instrument.c
 
       - name: Validate Foundation compatibility matrix
         working-directory: project
@@ -107,6 +109,7 @@ jobs:
           test -s "$starter/tools/check_touch_contract.py"
           test -s "$starter/tools/generate_assets.py"
           test -s "$starter/tools/generate_raster_assets.py"
+          test -s "$starter/tools/check_target_arithmetic.py"
           test -s "$starter/tools/release_preflight.py"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"
           python3 -m py_compile tools/create_native_product.py

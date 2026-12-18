@@ -59,6 +59,8 @@ jobs:
           python3 tools/check_touch_contract.py \
             --header "${PRODUCT_DIR}/app.h" \
             --source "${PRODUCT_DIR}/app.c"
+          python3 tools/check_target_arithmetic.py \
+            "${PRODUCT_DIR}/app.c" framework/*.c
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
