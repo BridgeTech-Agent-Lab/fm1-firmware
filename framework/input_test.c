@@ -112,5 +112,13 @@ int main(void)
     CHECK(fm_input_pump_midi(&pump, 0x00248000u, FM_MIDI_SOURCE_USB));
     CHECK(log.last_note == 36 && log.last_became_released);
 
+    fm_input_pump_set_midi_policy(
+        &pump, (FmMidiNoteRange){60u, 60u}, 1u, FM_MIDI_INPUT_USB, 1);
+    CHECK(!fm_input_pump_midi(&pump, 0x643C9000u, FM_MIDI_SOURCE_USB));
+    CHECK(fm_input_pump_midi(&pump, 0x643C9100u, FM_MIDI_SOURCE_USB));
+    CHECK(log.last_note == 60 && log.last_became_held);
+    CHECK(fm_input_pump_midi(&pump, 0x003C8100u, FM_MIDI_SOURCE_USB));
+    CHECK(log.last_note == 60 && log.last_became_released);
+
     return 0;
 }

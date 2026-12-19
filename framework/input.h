@@ -153,8 +153,9 @@ static inline int fm_input_pump_midi(
         fm_input_pump_panic(pump);
         return 1;
     }
-    if (!fm_midi_channel_allowed(message.channel, pump->selected_channel,
-                                 pump->developer_mode))
+    /* Developer mode deliberately widens the note range, but it must not
+     * bypass the user's selected MIDI channel. */
+    if (!fm_midi_channel_allowed(message.channel, pump->selected_channel, 0))
         return 0;
     if (message.status == 0xB0u) {
         if (pump->callbacks.cc)
