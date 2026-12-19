@@ -346,7 +346,7 @@ jobs:
           grep -Fq 'fm_fx_shell_set_enabled' foundation/app.c
           grep -Fq 'fm_fx_shell_enabled' foundation/framework/fx.h
           grep -Fq 'fm_fx_shell_set_enabled' foundation/framework/fx.h
-          grep -Fq 'K1-K4 EDIT PARAMETERS' foundation/app.c
+          grep -Fq 'K1-K4 EDIT PARAMETERS' foundation/framework/render.h
           grep -Fq 'fm_gesture_update' foundation/app.c
           grep -Fq 'fm_midi_note_allowed' foundation/framework/midi.h
           grep -Fq 'fm_midi_input_allows' foundation/framework/midi.h
@@ -390,8 +390,8 @@ jobs:
           grep -Fq 'cv_text(8, 219, &FONT_T, FOUNDATION_VERSION_LABEL, RGB(255, 96, 0))' foundation/app.c
           grep -Fq 'FOUNDATION_PACKAGE_ID' foundation/identity.h
           grep -Fq 'FmCreditsDescriptor foundation_credits' foundation/app.c
-          grep -Fq 'foundation_credits.package_identity' foundation/app.c
-          grep -Fq 'AUTHORED BY' foundation/app.c
+          grep -Fq '.credits = &foundation_credits' foundation/app.c
+          grep -Fq 'AUTHORED BY' foundation/framework/render.h
           grep -Fq 'HAZE ANDERSON & OPENAI CODEX' foundation/app.c
           grep -Fq 'draw_foundation_pedalboard' foundation/app.c
           grep -Fq 'cv_text(8, 154, &FONT_XS, "PEDALS", C_GRAY)' foundation/app.c
@@ -448,7 +448,7 @@ jobs:
           grep -Fq 'INDEPENDENT PROJECT' foundation/app.c
           grep -Fq 'expect credits_page 1' foundation/tests/basic.txt
           grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
-          grep -Fq 'foundation_credits.version_label' foundation/app.c
+          grep -Fq 'FOUNDATION_BUILD_LABEL, FOUNDATION_PACKAGE_ID' foundation/app.c
           grep -Fq 'foundation_credits.exit_button' foundation/app.c
           grep -Fq 'fm_page_controller_exit_if_pressed' foundation/app.c
           grep -Fq 'FmPageController pages' foundation/app.c
@@ -478,8 +478,8 @@ jobs:
           grep -Fq 'draw_midi_monitor_page' foundation/app.c
           grep -Fq 'FOUNDATION_PAGE_MIDI_INPUT' foundation/app.c
           grep -Fq 'draw_midi_input_page' foundation/app.c
-          grep -Fq 'cv_text(176, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
-          grep -Fq 'cv_text(184, 10, &FONT_XS, "HOME EXIT"' foundation/app.c
+          grep -Fq 'fm_render_text(ops, 176, 10, "HOME EXIT"' foundation/framework/render.h
+          grep -Fq 'fm_render_text(ops, 184, 10, "HOME EXIT"' foundation/framework/render.h
           grep -Fq 'tap HOME' foundation/tests/basic.txt
           grep -Fq 'expect fx_page 1' foundation/tests/basic.txt
           grep -Fq 'expect fx_enabled 0' foundation/tests/basic.txt
