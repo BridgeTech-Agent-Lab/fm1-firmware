@@ -239,6 +239,11 @@ jobs:
             project/framework/page_test.c \
             -o /tmp/foundation-page-test
           /tmp/foundation-page-test
+          echo 'render_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/render_test.c \
+            -o /tmp/foundation-render-test
+          /tmp/foundation-render-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -266,6 +271,7 @@ jobs:
           cp project/framework/touch.h fm1-base/foundation/framework/touch.h
           cp project/framework/note.h fm1-base/foundation/framework/note.h
           cp project/framework/input.h fm1-base/foundation/framework/input.h
+          cp project/framework/render.h fm1-base/foundation/framework/render.h
           cp project/framework/page.h fm1-base/foundation/framework/page.h
           cp project/framework/credits.h fm1-base/foundation/framework/credits.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
@@ -421,10 +427,16 @@ jobs:
           grep -Fq 'FmPageController' foundation/framework/page.h
           grep -Fq 'fm_page_controller_exit_if_pressed' foundation/framework/page.h
           grep -Fq 'fm_page_controller_led_buttons' foundation/framework/page.h
+          test -s foundation/framework/render.h
+          grep -Fq 'fm_standard_render_credits' foundation/framework/render.h
+          grep -Fq 'fm_standard_render_midi' foundation/framework/render.h
+          grep -Fq 'fm_standard_render_fx' foundation/framework/render.h
+          grep -Fq 'fm_standard_render_stub' foundation/framework/render.h
           test -s foundation/framework/credits.h
           grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq '#include "framework/input.h"' foundation/app.c
+          grep -Fq '#include "framework/render.h"' foundation/app.c
           grep -Fq 'FmInputPump input' foundation/app.c
           grep -Fq 'fm_input_pump_touch' foundation/app.c
           grep -Fq 'fm_input_pump_midi' foundation/app.c

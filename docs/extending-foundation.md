@@ -167,6 +167,14 @@ active performance-button mask, and adding entry/exit buttons to the bright LED
 mask. The lower-level `FmPageRouter` API remains available for compatibility
 and for products that need custom routing.
 
+`framework/render.h` provides the standard callback-driven renderers for the
+Credits, MIDI, FX, and stub-page contracts. A product supplies the small
+platform bridge that maps shared text styles and rectangles to its fonts,
+colors, and canvas primitives. The shared renderer fixes the layout and field
+positions while models provide product-owned strings, effect descriptors, and
+optional Credits decoration. This keeps a future synth's visual language
+customizable without duplicating page geometry and exit/help text.
+
 The Foundation probe demonstrates the contract with two GLO pages: MIDI
 Management, MIDI Monitor, and MIDI Input. GLO cycles them, FX opens the FX
 family, and HOME exits any short page. The MIDI Input page uses SELECT for the

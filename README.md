@@ -46,6 +46,8 @@ The current Foundation includes:
 - a higher-level page controller that centralizes short-page routing, declared
   exit handling, performance-button availability, and active-page LED
   composition;
+- callback-driven standard renderers for Credits, MIDI, FX, and inert stub
+  pages, with product-owned typography/color bridges and optional decoration;
 - inert two-page stub families for EDIT, ENV, LFO, SAVE, REC, and SEQ so new
   products can exercise the complete short-page routing contract;
 - a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;

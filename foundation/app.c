@@ -17,6 +17,7 @@
 #include "framework/note.h"
 #include "framework/page.h"
 #include "framework/persistence.h"
+#include "framework/render.h"
 #include "framework/touch.h"
 #include "identity.h"
 #include "ui/bricks_assets.h"
@@ -825,144 +826,156 @@ static void draw_foundation_bricks(int32_t origin_x, int32_t origin_y)
     }
 }
 
+static void foundation_render_begin(void *context)
+{
+    (void)context;
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+}
+
+static void foundation_render_text(void *context, int32_t x, int32_t y,
+                                   const char *text, FmRenderStyle style)
+{
+    (void)context;
+    switch (style) {
+    case FM_RENDER_TITLE:
+        cv_text(x, y, &FONT_B, text, C_HI);
+        break;
+    case FM_RENDER_HEADING:
+        cv_text(x, y, &FONT_M, text, C_HI);
+        break;
+    case FM_RENDER_VALUE:
+        cv_text(x, y, &FONT_B, text, C_HI);
+        break;
+    case FM_RENDER_SMALL_VALUE:
+        cv_text(x, y, &FONT_XS, text, C_HI);
+        break;
+    case FM_RENDER_UNIT:
+        cv_text(x, y, &FONT_XS, text, C_WHITE);
+        break;
+    case FM_RENDER_DIM:
+        cv_text(x, y, &FONT_XS, text, C_DIM);
+        break;
+    case FM_RENDER_LABEL:
+    case FM_RENDER_HELP:
+    default:
+        cv_text(x, y, &FONT_XS, text, C_GRAY);
+        break;
+    }
+}
+
+static void foundation_render_rect(void *context, int32_t x, int32_t y,
+                                   int32_t width, int32_t height,
+                                   FmRenderStyle style)
+{
+    int color = style == FM_RENDER_BAR_VALUE ? C_HI
+        : style == FM_RENDER_DIM ? C_BLACK : C_DIM;
+    (void)context;
+    cv_rect(x, y, width, height, color);
+}
+
+static void foundation_render_end(void *context)
+{
+    (void)context;
+    cv_blit(0, 0);
+}
+
+static const FmStandardRenderOps foundation_render_ops = {
+    foundation_render_begin,
+    foundation_render_text,
+    foundation_render_rect,
+    foundation_render_end,
+    0
+};
+
+static void foundation_render_credits_decoration(void *context)
+{
+    (void)context;
+    draw_foundation_bricks(168, 91);
+}
+
 static void draw_midi_page(void)
 {
-    char value[16];
+    char tempo[16], channel_value[16];
+    const char *channel = "OMNI";
+    FmMidiRenderModel model;
 
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(8, 10, &FONT_B, "MIDI MANAGEMENT", C_HI);
-    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
-    cv_text(8, 48, &FONT_XS, "TEMPO", C_GRAY);
-    foundation_int_text(voice.arp.tempo, value);
-    cv_text(8, 64, &FONT_B, value, C_HI);
-    cv_text(38, 64, &FONT_XS, "BPM", C_WHITE);
-    cv_text(68, 48, &FONT_XS, "CHANNEL", C_GRAY);
-    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
-        cv_text(68, 64, &FONT_B, "OMNI", C_HI);
-    else {
-        foundation_int_text(voice.midi_channel, value);
-        cv_text(68, 64, &FONT_B, value, C_HI);
+    foundation_int_text(voice.arp.tempo, tempo);
+    if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
+        foundation_int_text(voice.midi_channel, channel_value);
+        channel = channel_value;
     }
-    cv_text(126, 48, &FONT_XS, "CLOCK", C_GRAY);
-    cv_text(126, 64, &FONT_B,
-            foundation_clock_source_name[voice.arp.clock_source], C_HI);
-    cv_text(194, 48, &FONT_XS, "RATE", C_GRAY);
-    cv_text(194, 64, &FONT_B,
-            foundation_clock_rate_name[voice.arp.clock_rate], C_HI);
-    cv_text(8, 94, &FONT_XS, "ARP TYPE", C_GRAY);
-    cv_text(68, 90, &FONT_B,
-            foundation_arp_type_name[voice.arp.type], C_HI);
-
-    cv_text(8, 126, &FONT_XS, "SELECT TEMPO    40-240 BPM", C_GRAY);
-    cv_text(8, 146, &FONT_XS, "K1 MIDI CHANNEL OMNI / 1-16", C_GRAY);
-    cv_text(8, 166, &FONT_XS, "K2 CLOCK SOURCE INTERNAL / MIDI", C_GRAY);
-    cv_text(8, 186, &FONT_XS, "K3 CLOCK RATE   1/4 - 1/32T", C_GRAY);
-    cv_text(8, 206, &FONT_XS, "K4 ARP TYPE     UP DOWN P-P RANDOM", C_GRAY);
-    cv_text(8, 226, &FONT_XS, "ARP BUTTON: ON / OFF", C_DIM);
-    cv_blit(0, 0);
+    model = (FmMidiRenderModel){
+        .page = FM_RENDER_MIDI_MANAGEMENT,
+        .tempo = tempo,
+        .channel = channel,
+        .clock = foundation_clock_source_name[voice.arp.clock_source],
+        .rate = foundation_clock_rate_name[voice.arp.clock_rate],
+        .arp_type = foundation_arp_type_name[voice.arp.type]
+    };
+    fm_standard_render_midi(&foundation_render_ops, &model);
 }
 
 static void draw_midi_monitor_page(void)
 {
-    char value[16];
-
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(8, 10, &FONT_B, "MIDI MONITOR", C_HI);
-    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
-    cv_text(8, 48, &FONT_XS, "CHANNEL", C_GRAY);
-    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
-        cv_text(8, 64, &FONT_B, "OMNI", C_HI);
-    else {
-        foundation_int_text(voice.midi_channel, value);
-        cv_text(8, 64, &FONT_B, value, C_HI);
+    char tempo[16], channel_value[16], cc_number[16], cc_value[16], note[16];
+    const char *channel = "OMNI";
+    const char *last_cc_number = "--";
+    const char *last_cc_value = "--";
+    const char *note_value = "--";
+    foundation_int_text(voice.arp.tempo, tempo);
+    if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
+        foundation_int_text(voice.midi_channel, channel_value);
+        channel = channel_value;
     }
-    cv_text(68, 48, &FONT_XS, "CLOCK", C_GRAY);
-    cv_text(68, 64, &FONT_B,
-            foundation_clock_source_name[voice.arp.clock_source], C_HI);
-    cv_text(152, 48, &FONT_XS, "RATE", C_GRAY);
-    cv_text(152, 64, &FONT_B,
-            foundation_clock_rate_name[voice.arp.clock_rate], C_HI);
-    cv_text(8, 94, &FONT_XS, "TEMPO", C_GRAY);
-    foundation_int_text(voice.arp.tempo, value);
-    cv_text(8, 110, &FONT_B, value, C_HI);
-    cv_text(42, 110, &FONT_XS, "BPM", C_WHITE);
-    cv_text(88, 94, &FONT_XS, "LAST CC", C_GRAY);
     if (voice.cc_seen) {
-        foundation_int_text(voice.cc_number, value);
-        cv_text(88, 110, &FONT_B, value, C_HI);
-        foundation_int_text(voice.cc_value, value);
-        cv_text(122, 110, &FONT_B, value, C_HI);
-    } else {
-        cv_text(88, 110, &FONT_B, "--", C_DIM);
+        foundation_int_text(voice.cc_number, cc_number);
+        foundation_int_text(voice.cc_value, cc_value);
+        last_cc_number = cc_number;
+        last_cc_value = cc_value;
     }
-    cv_text(8, 146, &FONT_XS, "INPUT / GATE", C_GRAY);
-    cv_text(8, 162, &FONT_B, voice.gate ? "ACTIVE" : "IDLE",
-            voice.gate ? C_HI : C_DIM);
-    cv_text(96, 146, &FONT_XS, "NOTE", C_GRAY);
     if (voice.note >= 0) {
-        foundation_int_text(voice.note, value);
-        cv_text(96, 162, &FONT_B, value, C_HI);
-    } else {
-        cv_text(96, 162, &FONT_B, "--", C_DIM);
+        foundation_int_text(voice.note, note);
+        note_value = note;
     }
-    cv_text(8, 206, &FONT_XS, "GLO: NEXT MIDI PAGE", C_GRAY);
-    cv_text(8, 226, &FONT_XS, "LATEST CC / GATE STATE", C_DIM);
-    cv_blit(0, 0);
+    FmMidiRenderModel model = {
+        .page = FM_RENDER_MIDI_MONITOR,
+        .tempo = tempo,
+        .channel = channel,
+        .clock = foundation_clock_source_name[voice.arp.clock_source],
+        .rate = foundation_clock_rate_name[voice.arp.clock_rate],
+        .last_cc_number = last_cc_number,
+        .last_cc_value = last_cc_value,
+        .gate = voice.gate ? "ACTIVE" : "IDLE",
+        .note = note_value
+    };
+    fm_standard_render_midi(&foundation_render_ops, &model);
 }
 
 static void draw_midi_input_page(void)
 {
-    char value[16];
-
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(8, 10, &FONT_B, "MIDI INPUT", C_HI);
-    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
-    cv_text(8, 48, &FONT_XS, "SOURCE", C_GRAY);
-    cv_text(8, 64, &FONT_B,
-            foundation_midi_input_name[voice.midi_input_mode], C_HI);
-    cv_text(88, 48, &FONT_XS, "CHANNEL", C_GRAY);
-    if (voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI)
-        cv_text(88, 64, &FONT_B, "OMNI", C_HI);
-    else {
-        foundation_int_text(voice.midi_channel, value);
-        cv_text(88, 64, &FONT_B, value, C_HI);
+    char channel_value[16];
+    const char *channel = "OMNI";
+    if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
+        foundation_int_text(voice.midi_channel, channel_value);
+        channel = channel_value;
     }
-    cv_text(8, 104, &FONT_XS, "SELECT SOURCE", C_GRAY);
-    cv_text(8, 122, &FONT_XS, "ALL",
-            voice.midi_input_mode == FM_MIDI_INPUT_ALL ? C_HI : C_GRAY);
-    cv_text(48, 122, &FONT_XS, "OFF",
-            voice.midi_input_mode == FM_MIDI_INPUT_OFF ? C_HI : C_GRAY);
-    cv_text(82, 122, &FONT_XS, "USB",
-            voice.midi_input_mode == FM_MIDI_INPUT_USB ? C_HI : C_GRAY);
-    cv_text(118, 122, &FONT_XS, "MIDI",
-            voice.midi_input_mode == FM_MIDI_INPUT_TRS ? C_HI : C_GRAY);
-    cv_text(8, 158, &FONT_XS, "ALL: USB + TRS INPUT", C_GRAY);
-    cv_text(8, 178, &FONT_XS, "OFF: IGNORE EXTERNAL MIDI", C_GRAY);
-    cv_text(8, 198, &FONT_XS, "OCTAVE CONTROLS REMAIN ACTIVE", C_DIM);
-    cv_text(8, 226, &FONT_XS, "GLO: NEXT MIDI PAGE", C_GRAY);
-    cv_blit(0, 0);
+    FmMidiRenderModel model = {
+        .page = FM_RENDER_MIDI_INPUT,
+        .channel = channel,
+        .source = foundation_midi_input_name[voice.midi_input_mode],
+        .source_selected = voice.midi_input_mode
+    };
+    fm_standard_render_midi(&foundation_render_ops, &model);
 }
 
 static void draw_credits_page(void)
 {
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_rect(6, 6, 228, 228, C_DIM);
-    cv_rect(8, 8, 224, 224, C_BLACK);
-    draw_foundation_bricks(168, 91);
-    cv_text(16, 16, &FONT_B, foundation_credits.product_name, C_HI);
-    cv_text(156, 16, &FONT_XS, foundation_credits.version_label, C_HI);
-    cv_text(126, 30, &FONT_XS, foundation_credits.package_identity, C_GRAY);
-    cv_rect(16, 45, 208, 1, C_DIM);
-    cv_text(16, 58, &FONT_XS, "FM-1 NATIVE INSTRUMENT BASE", C_GRAY);
-    cv_text(16, 78, &FONT_B, foundation_credits.platform, C_WHITE);
-    cv_text(16, 108, &FONT_XS, "UPSTREAM AUTHOR", C_GRAY);
-    cv_text(16, 124, &FONT_B, foundation_credits.author, C_WHITE);
-    cv_text(16, 154, &FONT_XS, "AUTHORED BY", C_GRAY);
-    cv_text(16, 170, &FONT_XS, "HAZE ANDERSON & OPENAI CODEX", C_WHITE);
-    cv_text(16, 198, &FONT_XS, foundation_credits.license, C_GRAY);
-    cv_text(106, 198, &FONT_XS, foundation_credits.footer, C_GRAY);
-    cv_text(16, 216, &FONT_XS, "NO MANUFACTURER AFFILIATION", C_DIM);
-    cv_blit(0, 0);
+    FmCreditsRenderModel model = {
+        .credits = &foundation_credits,
+        .authored_by = "HAZE ANDERSON & OPENAI CODEX",
+        .decoration = foundation_render_credits_decoration
+    };
+    fm_standard_render_credits(&foundation_render_ops, &model);
 }
 
 static const char *foundation_button_name(uint8_t button)
@@ -1011,27 +1024,59 @@ static uint32_t foundation_page_family_count(uint8_t family)
 
 static void draw_foundation_stub_page(void)
 {
-    char value[16];
     const FmPageDescriptor *page = fm_page_find(
         foundation_pages, FOUNDATION_PAGE_COUNT, voice.pages.active_id);
     uint32_t number = foundation_page_number(page);
     uint32_t count = page ? foundation_page_family_count(page->family) : 0u;
+    char page_number[16];
+    char page_count[16];
+    foundation_int_text((int32_t)number, page_number);
+    foundation_int_text((int32_t)count, page_count);
+    FmStubRenderModel model = {
+        .entry_name = page ? foundation_button_name(page->entry_button) : "PAGE",
+        .page_number = page_number,
+        .page_count = page_count
+    };
+    fm_standard_render_stub(&foundation_render_ops, &model);
+}
 
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(8, 10, &FONT_B, "FOUNDATION TEST PAGE", C_HI);
-    cv_text(176, 10, &FONT_XS, "HOME EXIT", C_GRAY);
-    cv_text(8, 52, &FONT_M, page ? foundation_button_name(page->entry_button)
-                                 : "PAGE", C_HI);
-    cv_text(8, 94, &FONT_XS, "INERT STUB FAMILY", C_GRAY);
-    cv_text(8, 124, &FONT_XS, "PAGE", C_GRAY);
-    foundation_int_text((int32_t)number, value);
-    cv_text(48, 120, &FONT_B, value, C_HI);
-    cv_text(70, 124, &FONT_XS, "/", C_GRAY);
-    foundation_int_text((int32_t)count, value);
-    cv_text(84, 120, &FONT_B, value, C_HI);
-    cv_text(8, 176, &FONT_XS, "PRESS ENTRY BUTTON TO CYCLE", C_GRAY);
-    cv_text(8, 202, &FONT_XS, "OCT / ARP REMAIN ACTIVE", C_DIM);
-    cv_blit(0, 0);
+static void draw_fx_page(void)
+{
+    const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
+    char formatted[FM_FX_PARAMETER_COUNT][16];
+    char selected[16];
+    const char *parameter_values[FM_FX_PARAMETER_COUNT];
+    uint8_t parameter_bars[FM_FX_PARAMETER_COUNT];
+
+    for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+         ++parameter) {
+        int available = effect && parameter < effect->parameter_count;
+        if (available) {
+            int32_t value = fm_fx_shell_value(&voice.fx, parameter);
+            foundation_int_text(value, formatted[parameter]);
+            parameter_values[parameter] = formatted[parameter];
+        } else {
+            parameter_values[parameter] = "--";
+        }
+        parameter_bars[parameter] = (uint8_t)((fm_fx_shell_value(
+            &voice.fx, parameter) + 64) * 40 / 127);
+    }
+    foundation_int_text((int32_t)voice.fx.selected + 1, selected);
+    FmFxRenderModel model = {
+        .effect = effect,
+        .selected = voice.fx.selected,
+        .selected_label = selected,
+        .enabled = fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
+        .parameter_values = {
+            parameter_values[0], parameter_values[1], parameter_values[2],
+            parameter_values[3]
+        },
+        .parameter_bars = {
+            parameter_bars[0], parameter_bars[1], parameter_bars[2],
+            parameter_bars[3]
+        }
+    };
+    fm_standard_render_fx(&foundation_render_ops, &model);
 }
 
 void app_splash(void)
@@ -1102,37 +1147,7 @@ static void draw_ui(void)
         return;
     }
     if (voice.fx.active) {
-        const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
-        static const int32_t parameter_x[] = {8, 68, 128, 188};
-        cv_text(8, 10, &FONT_B, "FX MANAGEMENT", C_HI);
-        cv_text(184, 10, &FONT_XS, "HOME EXIT", C_GRAY);
-        if (effect)
-            cv_text(8, 42, &FONT_M, effect->name, C_HI);
-        cv_text(8, 72, &FONT_XS, "FX", C_GRAY);
-        foundation_int_text((int32_t)voice.fx.selected + 1, value);
-        cv_text(28, 72, &FONT_B, value, C_HI);
-        cv_text(52, 72, &FONT_XS,
-                fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
-                fm_fx_shell_enabled(&voice.fx) ? C_HI : C_DIM);
-        cv_text(82, 72, &FONT_XS, "SELECT ON/OFF", C_GRAY);
-        cv_text(8, 96, &FONT_XS, "PRESS FX TO CYCLE", C_GRAY);
-        for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
-             ++parameter) {
-            int32_t x = parameter_x[parameter];
-            const char *name = effect &&
-                    parameter < effect->parameter_count
-                ? effect->parameters[parameter].name : "--";
-            int32_t bar_width = (fm_fx_shell_value(&voice.fx, parameter) +
-                                 64) * 40 / 127;
-            cv_text(x, 142, &FONT_XS, name, C_GRAY);
-            foundation_int_text(fm_fx_shell_value(&voice.fx, parameter),
-                                value);
-            cv_text(x, 158, &FONT_B, value, C_HI);
-            cv_rect(x, 188, 40, 3, C_DIM);
-            cv_rect(x, 188, bar_width, 3, C_HI);
-        }
-        cv_text(8, 222, &FONT_XS, "K1-K4 EDIT PARAMETERS", C_GRAY);
-        cv_blit(0, 0);
+        draw_fx_page();
         return;
     }
     if (voice.pages.active_id != FM_PAGE_NONE) {
