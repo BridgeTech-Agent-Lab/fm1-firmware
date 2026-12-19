@@ -207,6 +207,9 @@ positions while models provide product-owned strings, effect descriptors, and
 optional Credits decoration. This keeps a future synth's visual language
 customizable without duplicating page geometry, page numbering, and exit/help
 text.
+The standard stub renderer uses the descriptor's entry-button name as its
+title, so inert families appear as `EDIT`, `ENV`, `SAVE`, `REC`, or `SEQ`
+instead of sharing a generic test-page title.
 
 The Foundation probe demonstrates the contract with two GLO pages: MIDI
 Management, MIDI Monitor, and MIDI Input. GLO cycles them, FX opens the FX

@@ -51,7 +51,8 @@ The current Foundation includes:
   page indicators;
 - callback-driven standard renderers for Credits, MIDI, FX, and inert stub
   pages, with product-owned typography/color bridges, optional decoration, and
-  consistent multi-page family indicators;
+  consistent multi-page family indicators. Stub pages use their declared
+  family name as the title rather than a generic placeholder;
 - inert two-page stub families for EDIT, ENV, LFO, SAVE, REC, and SEQ so new
   products can exercise the complete short-page routing contract;
 - a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;
