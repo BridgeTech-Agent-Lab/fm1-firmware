@@ -559,6 +559,11 @@ static void drain_encoders(void)
         FmLfoControl *control = &voice.lfo_controls[index];
         FmLfo *lfo = fm_lfo_bank_slot(&voice.lfos, index);
         int32_t delta;
+        int32_t select_delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
+
+        if (select_delta)
+            fm_lfo_control_set_enabled(control, lfo, select_delta > 0);
 
         delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
@@ -1171,7 +1176,7 @@ static void draw_lfo_page(void)
     cv_rect(9, 8, 222, 224, C_DIM);
     cv_rect(11, 10, 218, 220, C_BLACK);
     cv_text(20, 28, &FONT_B, title, C_HI);
-    cv_text(174, 28, &FONT_XS, "LFO", C_GRAY);
+    cv_text(158, 28, &FONT_XS, "SELECT ON/OFF", C_GRAY);
     cv_text(20, 62, &FONT_XS, "RATE", C_GRAY);
     foundation_int_text(control->rate, value);
     cv_text(20, 78, &FONT_B, value, C_HI);

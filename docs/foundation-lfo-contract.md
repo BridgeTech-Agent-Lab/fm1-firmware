@@ -40,6 +40,11 @@ oscillator pitch and LFO 2 modulates oscillator amplitude. Their two pages use
 K1 for rate, K2 for depth, K3 for waveform, and K4 for bipolar offset. This is
 an example integration, not a mandatory Foundation UI contract.
 
+The Foundation probe also uses SELECT as the LFO enable control on these two
+pages: clockwise enables the selected LFO and counterclockwise disables it.
+Products may choose a different control or expose the same state through MIDI
+CC, but enable state must remain separate from rate and depth.
+
 ## Normalized control layer
 
 `framework/lfo_control.h` provides an optional product-owned control state for

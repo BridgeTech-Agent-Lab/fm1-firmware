@@ -504,8 +504,11 @@ jobs:
           grep -Fq 'foundation_pitch_increment' foundation/app.c
           grep -Fq 'foundation_amplitude' foundation/app.c
           grep -Fq 'draw_lfo_page' foundation/app.c
+          grep -Fq 'fm_lfo_control_set_enabled' foundation/app.c
           grep -Fq 'expect lfo1_rate 9' foundation/tests/basic.txt
           grep -Fq 'expect lfo2_depth 26' foundation/tests/basic.txt
+          grep -Fq 'expect lfo1_enabled 0' foundation/tests/basic.txt
+          grep -Fq 'expect lfo2_enabled 0' foundation/tests/basic.txt
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq '#include "framework/input.h"' foundation/app.c
           grep -Fq '#include "framework/render.h"' foundation/app.c
