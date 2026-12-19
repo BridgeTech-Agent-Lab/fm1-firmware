@@ -10,8 +10,12 @@ on:
       - '__PRODUCT_DIR__/**'
       - 'framework/**'
       - 'docs/ui/**'
+      - 'install.html'
+      - 'web/**'
+      - 'resource-budget.json'
       - 'tools/**'
       - '.github/workflows/__PRODUCT_SLUG__-native-probe.yml'
+      - '.github/workflows/__PRODUCT_SLUG__-web-candidate.yml'
   workflow_dispatch:
 
 permissions:

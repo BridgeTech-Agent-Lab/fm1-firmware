@@ -24,6 +24,16 @@ The generated product owns:
   generated flash/RAM report and enforce the audio-callback safety contract;
 - the copied `framework/` services, runtime sources, and tests;
 - the native workflow under `.github/workflows/`.
+- `install.html`, a browser installer page with `${version}` release
+  placeholders;
+- `web/<slug>-installer.js` and the pinned Web MIDI modules under
+  `web/vendor/fm1-base/`;
+- a release-triggered web workflow under `.github/workflows/`, which verifies
+  the tagged firmware package, renders the release version and identity,
+  validates the deployable payload, attaches a website archive to the release,
+  and uploads a deployable candidate artifact;
+- `tools/deploy-web-assets.sh`, which verifies a candidate archive and copies
+  only the release-owned website files to a remote site.
 
 The starter app intentionally enables touch input and calls the Foundation
 touch wrappers in the required lifecycle hooks. Replace its silent audio and
@@ -48,3 +58,12 @@ To add raster assets, create `docs/ui/raster-assets.json` and place source
 images under `docs/ui/<product>/`. Run `tools/generate_assets.py` locally and
 commit the generated headers. CI reruns the generator and fails if the
 checked-in headers are stale or exceed their declared byte budgets.
+
+When a product release is published with a tag such as
+`__PRODUCT_SLUG__-v1.0.0`, the generated web workflow creates
+`__PRODUCT_SLUG__-web-v1.0.0.tar.gz` as a release asset and uploads a
+`__PRODUCT_SLUG__-web-<run>-candidate` artifact. Validate the artifact before
+deploying it with `tools/deploy-web-assets.sh --check`; then pass the same
+archive and an `scp` destination to deploy the installer page, package,
+checksum, and JavaScript assets without touching a separately maintained
+manual page.

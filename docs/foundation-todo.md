@@ -102,6 +102,10 @@ are intentionally separate from product-specific sound design and UI.
   the Foundation workflow and copied into generated product starters.
 - [x] Keep a Foundation compatibility matrix for `fm1-base` revisions,
   feature defines, flash IDs, and hardware validation status.
+- [x] Provide a reusable web-installer and release workflow in the starter.
+  Generated products receive a versioned installer template, pinned Web MIDI
+  modules, release-package/hash validation, a tagged-release website archive,
+  and a deployable candidate artifact plus `tools/deploy-web-assets.sh`.
 
 ## Lessons from NRDLR
 

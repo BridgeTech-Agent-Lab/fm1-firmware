@@ -131,6 +131,23 @@ the version from a `product-vMAJOR.MINOR.PATCH` tag. Use
 `PRODUCT_VERSION_LABEL` for splash and Credits displays so development and
 release builds cannot silently disagree about their visible version.
 
+## Browser installer and release workflow
+
+Generated products also include `install.html`, a product-named Web MIDI
+installer, the pinned FM-1 browser modules, and a
+`<product>-web-candidate.yml` workflow. Publishing a tag named
+`<product>-vMAJOR.MINOR.PATCH` makes that workflow download the matching
+release package and `SHA256SUMS`, verify the package hash, render the version
+and package identity into the installer, validate the browser payload, attach
+`<product>-web-vMAJOR.MINOR.PATCH.tar.gz` to the release, and upload a
+deployable candidate artifact.
+
+Use `tools/deploy-web-assets.sh --check <archive>` before deployment. The
+deployment form copies only `install.html`, `downloads/`, `web/`, and
+`SHA256SUMS`, so a separately maintained manual page or artist stylesheet is
+left alone. The installer writes the application update path only; it does
+not expose bootloader or factory-region operations.
+
 ## FX management shell
 
 `framework/fx.h` provides an audio-neutral `FmFxShell`. A product registers

@@ -98,6 +98,16 @@ jobs:
           grep -Fq '#define APP_NAME "STARTER-CHECK"' \
             "$starter/starter-check/app.h"
           test -s "$starter/.github/workflows/starter-check-native-probe.yml"
+          test -s "$starter/.github/workflows/starter-check-web-candidate.yml"
+          test -s "$starter/install.html"
+          grep -Fq 'starter-check-usb.fwsc' "$starter/install.html"
+          test -s "$starter/web/starter-check-installer.js"
+          grep -Fq 'const PACKAGE_URL = "./downloads/starter-check-usb.fwsc";' \
+            "$starter/web/starter-check-installer.js"
+          test -s "$starter/web/vendor/fm1-base/fm1ota.js"
+          test -s "$starter/web/vendor/fm1-base/fm1pkg.js"
+          test -s "$starter/web/vendor/fm1-base/fm1ports.js"
+          test -s "$starter/web/vendor/fm1-base/NOTICE.md"
           test -s "$starter/LICENSE"
           grep -Fq 'Mozilla Public License Version 2.0' "$starter/LICENSE"
           test -s "$starter/THIRD_PARTY_NOTICES.md"
@@ -118,6 +128,11 @@ jobs:
           test -s "$starter/tools/check_target_budget_test.py"
           test -s "$starter/resource-budget.json"
           test -s "$starter/tools/release_preflight.py"
+          test -x "$starter/tools/deploy-web-assets.sh"
+          grep -Fq 'site/web/vendor/fm1-base' \
+            "$starter/.github/workflows/starter-check-web-candidate.yml"
+          grep -Fq 'starter-check-web-${{ github.run_number }}-candidate' \
+            "$starter/.github/workflows/starter-check-web-candidate.yml"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"
           python3 -m py_compile tools/create_native_product.py
 

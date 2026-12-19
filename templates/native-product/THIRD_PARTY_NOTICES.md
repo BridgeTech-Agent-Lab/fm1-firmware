@@ -28,6 +28,13 @@ The current foundation is built from:
 different license. That does not remove the obligations attached to platform
 files that are copied or modified.
 
+## Browser installer modules
+
+The files under `web/vendor/fm1-base/` are copied without modification from
+the same pinned `fm1-base` revision under the MPL-2.0. Their local
+`web/vendor/fm1-base/NOTICE.md` records the source and applies to the browser
+installer payload.
+
 ## Recursive board support
 
 The build checks out the `felucca-bsp` submodule recursively. Keep its source,

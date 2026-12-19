@@ -80,6 +80,29 @@ def main() -> None:
     workflow_path.parent.mkdir(parents=True, exist_ok=True)
     workflow_path.write_text(workflow)
 
+    web_workflow = replace_tokens(
+        (template / "web-candidate.yml").read_text(), values)
+    web_workflow_path = output / ".github" / "workflows" / \
+        f"{args.slug}-web-candidate.yml"
+    if web_workflow_path.exists() and not args.force:
+        raise SystemExit(f"refusing to overwrite {web_workflow_path}; use --force")
+    web_workflow_path.write_text(web_workflow)
+
+    install_page = replace_tokens(
+        (template / "install.html").read_text(), values)
+    copy_if_missing(template / "install.html", output / "install.html", args.force)
+    (output / "install.html").write_text(install_page)
+
+    web_destination = output / "web"
+    installer = replace_tokens(
+        (template / "web" / "product-installer.js").read_text(), values)
+    copy_if_missing(template / "web" / "product-installer.js",
+                    web_destination / f"{args.slug}-installer.js", args.force)
+    (web_destination / f"{args.slug}-installer.js").write_text(installer)
+    for source in (template / "web" / "vendor" / "fm1-base").iterdir():
+        copy_if_missing(source, web_destination / "vendor" / "fm1-base" /
+                        source.name, args.force)
+
     readme = replace_tokens((template / "README.md").read_text(), values)
     copy_if_missing(template / "README.md", output / "README.md", args.force)
     (output / "README.md").write_text(
@@ -121,9 +144,12 @@ def main() -> None:
                     tools_destination / "check_target_budget_test.py", args.force)
     copy_if_missing(root / "tools" / "release_preflight.py",
                     tools_destination / "release_preflight.py", args.force)
+    copy_if_missing(root / "tools" / "deploy-web-assets.sh",
+                    tools_destination / "deploy-web-assets.sh", args.force)
     print(f"created {output}")
     print(f"product directory: {product_dir}")
     print(f"workflow: {workflow_path}")
+    print(f"web workflow: {web_workflow_path}")
     print(f"fm1-base revision: {PINNED_BASE}")
 
 
