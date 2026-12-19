@@ -509,6 +509,8 @@ jobs:
           grep -Fq 'expect lfo2_depth 74' foundation/tests/basic.txt
           grep -Fq 'expect lfo1_enabled 0' foundation/tests/basic.txt
           grep -Fq 'expect lfo2_enabled 0' foundation/tests/basic.txt
+          grep -Fq 'expect lfo1_delay 4' foundation/tests/basic.txt
+          grep -Fq 'expect lfo2_delay 4' foundation/tests/basic.txt
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq '#include "framework/input.h"' foundation/app.c
           grep -Fq '#include "framework/render.h"' foundation/app.c

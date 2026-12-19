@@ -13,6 +13,7 @@ int main(void)
     CHECK(control.rate == 0u);
     CHECK(control.depth == 0u);
     CHECK(control.offset == FM_LFO_CONTROL_DEFAULT_OFFSET);
+    CHECK(control.delay == 0u);
     CHECK(fm_lfo_control_rate_q16(&control, 0u) == 655u);
     CHECK(fm_lfo_control_rate_q16(&control, 127u) == 1310720u);
     CHECK(fm_lfo_control_offset_q15(0u) == -32768);
@@ -29,6 +30,11 @@ int main(void)
     CHECK(lfo.rate_q16 > 655u && lfo.rate_q16 < 1310720u);
     CHECK(lfo.depth_q15 == FM_LFO_Q15_MAX);
     CHECK(lfo.offset_q15 == 0);
+    CHECK(lfo.delay_samples == 0u);
+    fm_lfo_control_set_delay(&control, &lfo, 127u);
+    CHECK(control.delay == 127u);
+    CHECK(fm_lfo_control_delay_ms(&control) == FM_LFO_DELAY_MAX_MS);
+    CHECK(lfo.delay_samples == 88200u);
     CHECK(lfo.waveform == FM_LFO_TRIANGLE);
     CHECK(lfo.enabled == 1u);
     CHECK(lfo.retrigger_on_note == 1u);

@@ -37,9 +37,9 @@ audio-sensitive destinations should use the audio-rate sample function.
 
 The Foundation probe demonstrates two product-owned slots: LFO 1 modulates
 oscillator pitch and LFO 2 modulates oscillator amplitude. Their two pages use
-K1 for rate, K2 for depth, K3 for waveform, and K4 for bipolar offset. This is
-an example integration, not a mandatory Foundation UI contract. Both slots
-boot disabled so a product or player must explicitly enable modulation.
+K1 for rate, K2 for depth, K3 for waveform, and K4 for delay. This is an
+example integration, not a mandatory Foundation UI contract. Both slots boot
+disabled so a product or player must explicitly enable modulation.
 
 The Foundation probe also uses SELECT as the LFO enable control on these two
 pages: clockwise enables the selected LFO and counterclockwise disables it.
@@ -49,8 +49,8 @@ CC, but enable state must remain separate from rate and depth.
 ## Normalized control layer
 
 `framework/lfo_control.h` provides an optional product-owned control state for
-each slot. It maps inclusive 7-bit values to rate, depth, and bipolar offset,
-and carries waveform, polarity, enable, and note-retrigger choices. Applying
+each slot. It maps inclusive 7-bit values to rate, depth, bipolar offset, and
+delay, and carries waveform, polarity, enable, and note-retrigger choices. Applying
 the state updates an `FmLfo` without introducing UI, MIDI, or persistence
 policy into Foundation.
 

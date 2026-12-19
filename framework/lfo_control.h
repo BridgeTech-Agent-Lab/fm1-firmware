@@ -16,12 +16,14 @@ typedef struct {
     uint8_t rate;
     uint8_t depth;
     uint8_t offset;
+    uint8_t delay;
     uint8_t waveform;
     uint8_t unipolar;
     uint8_t enabled;
     uint8_t retrigger_on_note;
     uint32_t rate_min_q16;
     uint32_t rate_max_q16;
+    uint32_t delay_max_ms;
 } FmLfoControl;
 
 static inline uint8_t fm_lfo_control_clamp(uint32_t value)
@@ -69,6 +71,7 @@ static inline void fm_lfo_control_init(FmLfoControl *control,
     *control = (FmLfoControl){0};
     control->rate_min_q16 = rate_min_q16;
     control->rate_max_q16 = rate_max_q16;
+    control->delay_max_ms = FM_LFO_DELAY_MAX_MS;
     control->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
     control->waveform = FM_LFO_SINE;
 }
@@ -85,6 +88,9 @@ static inline void fm_lfo_control_apply(const FmLfoControl *control,
                          FM_LFO_CONTROL_MAX);
     fm_lfo_set_offset_q15(lfo,
                           fm_lfo_control_offset_q15(control->offset));
+    fm_lfo_set_delay_ms(lfo,
+                        ((uint32_t)control->delay * control->delay_max_ms) /
+                        FM_LFO_CONTROL_MAX);
     fm_lfo_set_waveform(lfo, (FmLfoWaveform)control->waveform);
     fm_lfo_set_unipolar(lfo, control->unipolar);
     fm_lfo_set_enabled(lfo, control->enabled);
@@ -116,6 +122,24 @@ static inline void fm_lfo_control_set_offset(FmLfoControl *control,
         return;
     control->offset = fm_lfo_control_clamp(value);
     fm_lfo_control_apply(control, lfo);
+}
+
+static inline void fm_lfo_control_set_delay(FmLfoControl *control,
+                                            FmLfo *lfo, uint32_t value)
+{
+    if (!control)
+        return;
+    control->delay = fm_lfo_control_clamp(value);
+    fm_lfo_control_apply(control, lfo);
+}
+
+static inline uint32_t fm_lfo_control_delay_ms(
+    const FmLfoControl *control)
+{
+    if (!control)
+        return 0u;
+    return ((uint32_t)control->delay * control->delay_max_ms) /
+           FM_LFO_CONTROL_MAX;
 }
 
 static inline void fm_lfo_control_set_waveform(FmLfoControl *control,

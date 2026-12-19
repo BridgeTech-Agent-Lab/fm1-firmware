@@ -237,6 +237,7 @@ static void foundation_arp_note(void *context, int note)
 {
     FoundationOscillator *instrument = context;
 
+    fm_lfo_bank_retrigger(&instrument->lfos);
     instrument->note = note;
     instrument->note_source = FM_NOTE_SOURCE_COUNT;
     instrument->phase = 0u;
@@ -309,6 +310,7 @@ static void foundation_input_note(void *context,
             return;
         if (instrument->arp.active)
             return;
+        fm_lfo_bank_retrigger(&instrument->lfos);
         instrument->note = event->note;
         instrument->note_source = event->source;
         instrument->phase_increment = note_phase_increment(event->note);
@@ -373,12 +375,14 @@ static void foundation_lfo_init(void)
     fm_lfo_control_init(amplitude, FM_LFO_RATE_MIN_Q16, 524288u);
     pitch->rate = 120u;
     pitch->depth = 2u;
-    pitch->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
+    pitch->delay = 0u;
     pitch->enabled = 0u;
+    pitch->retrigger_on_note = 1u;
     amplitude->rate = 64u;
     amplitude->depth = 64u;
-    amplitude->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
+    amplitude->delay = 0u;
     amplitude->enabled = 0u;
+    amplitude->retrigger_on_note = 1u;
     foundation_lfo_apply(FOUNDATION_LFO_PITCH);
     foundation_lfo_apply(FOUNDATION_LFO_AMPLITUDE);
 }
@@ -580,8 +584,8 @@ static void drain_encoders(void)
             (int32_t)control->waveform + delta);
         delta = fm_encoder_accelerated_delta(
             &voice.encoder_acceleration[EN_K4], plat_enc(EN_K4));
-        control->offset = (uint8_t)fm_control_clamp(
-            &foundation_lfo_7bit_control, (int32_t)control->offset + delta);
+        control->delay = (uint8_t)fm_control_clamp(
+            &foundation_lfo_7bit_control, (int32_t)control->delay + delta);
         fm_lfo_control_apply(control, lfo);
         return;
     }
@@ -1188,11 +1192,11 @@ static void draw_lfo_page(void)
             control->waveform <= FM_LFO_SQUARE
                 ? foundation_lfo_waveform_name[control->waveform] : "?",
             C_HI);
-    cv_text(164, 112, &FONT_XS, "OFFSET", C_GRAY);
-    foundation_int_text((int32_t)control->offset - 64, value);
+    cv_text(164, 112, &FONT_XS, "DELAY", C_GRAY);
+    foundation_int_text((int32_t)fm_lfo_control_delay_ms(control), value);
     cv_text(164, 128, &FONT_B, value, C_HI);
     cv_text(20, 166, &FONT_XS, "K1 RATE  K2 DEPTH", C_GRAY);
-    cv_text(20, 184, &FONT_XS, "K3 WAVE  K4 OFFSET", C_GRAY);
+    cv_text(20, 184, &FONT_XS, "K3 WAVE  K4 DELAY", C_GRAY);
     cv_text(20, 214, &FONT_XS,
             control->enabled ? "ACTIVE" : "OFF",
             control->enabled ? C_HI : C_DIM);
@@ -1289,7 +1293,7 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature,
                                          voice.lfo_controls[0].waveform);
     signature = fm_display_signature_mix(signature,
-                                         voice.lfo_controls[0].offset);
+                                         voice.lfo_controls[0].delay);
     signature = fm_display_signature_mix(signature,
                                          voice.lfo_controls[1].rate);
     signature = fm_display_signature_mix(signature,
@@ -1297,7 +1301,7 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature,
                                          voice.lfo_controls[1].waveform);
     signature = fm_display_signature_mix(signature,
-                                         voice.lfo_controls[1].offset);
+                                         voice.lfo_controls[1].delay);
     signature = fm_display_signature_mix(signature,
                                          (uint32_t)voice.lfo_values[0]);
     signature = fm_display_signature_mix(signature,
@@ -1468,8 +1472,8 @@ int app_expect(const char *what, int *got)
         *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].depth;
     else if (same_text(what, "lfo1_waveform"))
         *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].waveform;
-    else if (same_text(what, "lfo1_offset"))
-        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].offset;
+    else if (same_text(what, "lfo1_delay"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].delay;
     else if (same_text(what, "lfo2_enabled"))
         *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].enabled;
     else if (same_text(what, "lfo2_rate"))
@@ -1478,8 +1482,8 @@ int app_expect(const char *what, int *got)
         *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].depth;
     else if (same_text(what, "lfo2_waveform"))
         *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].waveform;
-    else if (same_text(what, "lfo2_offset"))
-        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].offset;
+    else if (same_text(what, "lfo2_delay"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].delay;
     else if (same_text(what, "lfo1_value"))
         *got = voice.lfo_values[FOUNDATION_LFO_PITCH];
     else if (same_text(what, "lfo2_value"))
