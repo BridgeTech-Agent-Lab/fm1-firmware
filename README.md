@@ -146,6 +146,7 @@ compatibility and recovery records belong with the product repository.
 | [`docs/foundation-compatibility.md`](docs/foundation-compatibility.md) | Compatibility contract and validation boundary |
 | [`docs/foundation-compatibility.json`](docs/foundation-compatibility.json) | Machine-readable compatibility matrix |
 | [`docs/foundation-lfo-contract.md`](docs/foundation-lfo-contract.md) | Reusable LFO behavior and product integration contract |
+| [`docs/midi-cc-policy.md`](docs/midi-cc-policy.md) | MIDI CC allocation and product mapping policy |
 | [`templates/native-product/`](templates/native-product/) | Copyable product app and CI starter |
 | [`tools/create_native_product.py`](tools/create_native_product.py) | Generate a configured starter repository |
 | [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |
