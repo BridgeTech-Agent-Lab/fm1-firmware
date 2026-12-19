@@ -371,12 +371,12 @@ static void foundation_lfo_init(void)
     fm_lfo_bank_init(&voice.lfos, 44100u, FOUNDATION_LFO_COUNT);
     fm_lfo_control_init(pitch, FM_LFO_RATE_MIN_Q16, 327680u);
     fm_lfo_control_init(amplitude, FM_LFO_RATE_MIN_Q16, 524288u);
-    pitch->rate = 5u;
-    pitch->depth = 8u;
+    pitch->rate = 120u;
+    pitch->depth = 2u;
     pitch->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
     pitch->enabled = 1u;
-    amplitude->rate = 8u;
-    amplitude->depth = 16u;
+    amplitude->rate = 64u;
+    amplitude->depth = 64u;
     amplitude->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
     amplitude->enabled = 1u;
     foundation_lfo_apply(FOUNDATION_LFO_PITCH);
@@ -1176,7 +1176,7 @@ static void draw_lfo_page(void)
     cv_rect(9, 8, 222, 224, C_DIM);
     cv_rect(11, 10, 218, 220, C_BLACK);
     cv_text(20, 28, &FONT_B, title, C_HI);
-    cv_text(158, 28, &FONT_XS, "SELECT ON/OFF", C_GRAY);
+    cv_text(146, 214, &FONT_XS, "SELECT ON/OFF", C_GRAY);
     cv_text(20, 62, &FONT_XS, "RATE", C_GRAY);
     foundation_int_text(control->rate, value);
     cv_text(20, 78, &FONT_B, value, C_HI);
