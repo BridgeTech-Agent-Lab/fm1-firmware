@@ -61,6 +61,10 @@ jobs:
             --source "${PRODUCT_DIR}/app.c"
           python3 tools/check_target_arithmetic.py \
             "${PRODUCT_DIR}/app.c" framework/*.c
+          python3 tools/check_target_budget.py \
+            --budget resource-budget.json \
+            --source-root .
+          python3 tools/check_target_budget_test.py
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
@@ -197,6 +201,15 @@ jobs:
             "${PRODUCT_DIR}/version.h"
           "$host_bin" "${PRODUCT_DIR}/tests/basic.txt" "${PRODUCT_DIR}/build/host"
           test -s "${PRODUCT_DIR}/build/host/${PRODUCT_DIR}-native.wav"
+
+      - name: Verify target resource and callback budget
+        working-directory: fm1-base
+        run: |
+          set -euo pipefail
+          python3 ../project/tools/check_target_budget.py \
+            --budget ../project/resource-budget.json \
+            --sizes "${PRODUCT_DIR}/build/sizes.json" \
+            --source-root ../project
 
       - name: Assemble verified handoff candidate
         working-directory: fm1-base

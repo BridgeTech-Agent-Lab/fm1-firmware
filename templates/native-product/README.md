@@ -20,6 +20,8 @@ The generated product owns:
 - `tools/generate_assets.py` and the shared deterministic raster generator;
 - `tools/check_target_arithmetic.py`, which rejects target-unsafe wide
   division before the SDK build;
+- `resource-budget.json` and `tools/check_target_budget.py`, which check the
+  generated flash/RAM report and enforce the audio-callback safety contract;
 - the copied `framework/` services, runtime sources, and tests;
 - the native workflow under `.github/workflows/`.
 

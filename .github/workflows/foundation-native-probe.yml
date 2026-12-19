@@ -68,6 +68,10 @@ jobs:
             --source foundation/app.c
           python3 tools/check_target_arithmetic.py \
             foundation/app.c framework/instrument.c
+          python3 tools/check_target_budget.py \
+            --budget docs/foundation-resource-budget.json \
+            --source-root .
+          python3 tools/check_target_budget_test.py
 
       - name: Validate Foundation compatibility matrix
         working-directory: project
@@ -110,6 +114,9 @@ jobs:
           test -s "$starter/tools/generate_assets.py"
           test -s "$starter/tools/generate_raster_assets.py"
           test -s "$starter/tools/check_target_arithmetic.py"
+          test -s "$starter/tools/check_target_budget.py"
+          test -s "$starter/tools/check_target_budget_test.py"
+          test -s "$starter/resource-budget.json"
           test -s "$starter/tools/release_preflight.py"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"
           python3 -m py_compile tools/create_native_product.py
@@ -325,6 +332,15 @@ jobs:
           "$host_bin" foundation/tests/basic.txt foundation/build/host
           test -s foundation/build/host/foundation-native.wav
           test -s foundation/build/host/high-note.wav
+
+      - name: Verify target resource and callback budget
+        working-directory: fm1-base
+        run: |
+          set -euo pipefail
+          python3 ../project/tools/check_target_budget.py \
+            --budget ../project/docs/foundation-resource-budget.json \
+            --sizes foundation/build/sizes.json \
+            --source-root ../project
 
       - name: Verify native foundation package
         working-directory: fm1-base

@@ -34,6 +34,8 @@ The current Foundation includes:
   and compressed-byte budgets;
 - a reusable release preflight for package identity, manifest metadata,
   checksums, and exact candidate handoff structure;
+- a declared resource-budget gate for flash, RAM, pool, RAM-text, and the
+  static audio-callback timing/safety contract;
 - composited button/key LED services;
 - latest non-panic MIDI CC number/value diagnostics on the Foundation DEV screen;
 - a reusable, audio-neutral FX management shell with registered effect slots,

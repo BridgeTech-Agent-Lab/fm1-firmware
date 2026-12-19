@@ -94,6 +94,12 @@ def main() -> None:
                     output / "THIRD_PARTY_NOTICES.md", args.force)
     (output / "THIRD_PARTY_NOTICES.md").write_text(notices)
 
+    budget = replace_tokens(
+        (template / "resource-budget.json").read_text(), values)
+    copy_if_missing(template / "resource-budget.json",
+                    output / "resource-budget.json", args.force)
+    (output / "resource-budget.json").write_text(budget)
+
     framework_destination = output / "framework"
     framework_destination.mkdir(parents=True, exist_ok=True)
     for source in (root / "framework").iterdir():
@@ -109,6 +115,10 @@ def main() -> None:
                     tools_destination / "generate_raster_assets.py", args.force)
     copy_if_missing(root / "tools" / "check_target_arithmetic.py",
                     tools_destination / "check_target_arithmetic.py", args.force)
+    copy_if_missing(root / "tools" / "check_target_budget.py",
+                    tools_destination / "check_target_budget.py", args.force)
+    copy_if_missing(root / "tools" / "check_target_budget_test.py",
+                    tools_destination / "check_target_budget_test.py", args.force)
     copy_if_missing(root / "tools" / "release_preflight.py",
                     tools_destination / "release_preflight.py", args.force)
     print(f"created {output}")

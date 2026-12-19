@@ -78,6 +78,11 @@ are intentionally separate from product-specific sound design and UI.
   explicit payload bytes and migration callbacks; `framework/persistence.h`
   validates the envelope, accepts current records, and migrates supported older
   versions before the existing deferred-write service saves them.
+- [x] Add a target resource and callback budget gate. `sizes.json` is checked
+  against product-owned flash/RAM/pool/RAM-text budgets, unsafe callback
+  operations and unbounded loop growth are rejected statically, and the
+  remaining hardware timing measurement is explicitly identified as a bench
+  task.
 
 ## Assets, identity, and release readiness
 

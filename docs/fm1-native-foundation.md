@@ -93,6 +93,20 @@ the compressor or inventing a second asset format.
 The LED service composes bright and dim button/key masks while retaining
 separate physical-key and MIDI-key masks, allowing each product to choose its
 own glow and selection policy before calling the platform LED driver.
+
+`tools/check_target_budget.py` consumes fm1-base's `sizes.json` and a
+product-owned budget file. The budget checks application flash headroom,
+`.data`/`.bss` RAM, pool, and RAM-text margins. It also checks the declared
+audio callback for forbidden display/storage/allocation operations and an
+explicit bounded-loop limit, then reports the callback's frame deadline and
+the product's provisional percentage budget. This is a static CI gate; the
+actual peak callback duration, underrun count, and control latency still need
+an authorized hardware measurement before a product claims timing validation.
+
+The Foundation budget is in `docs/foundation-resource-budget.json`. Its
+capacities match the pinned fixed FM-1 linker map: 581,564 B application
+flash, 96 KiB data/BSS RAM, 336 KiB pool, and 32 KiB RAM-text.
+
 The persistence service provides versioned record headers, a schema/migration
 boundary, and a deferred, coalesced save scheduler for products that opt into
 `plat_store_load()` and `plat_store_save()`. Products define the payload bytes
