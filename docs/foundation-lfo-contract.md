@@ -35,6 +35,20 @@ advances the phase.
 Products may sample an LFO at control rate for slow UI-only destinations, but
 audio-sensitive destinations should use the audio-rate sample function.
 
+## Normalized control layer
+
+`framework/lfo_control.h` provides an optional product-owned control state for
+each slot. It maps inclusive 7-bit values to rate, depth, and bipolar offset,
+and carries waveform, polarity, enable, and note-retrigger choices. Applying
+the state updates an `FmLfo` without introducing UI, MIDI, or persistence
+policy into Foundation.
+
+The default rate mapping is linear between a product-declared Q16.16 minimum
+and maximum. Products that need musical or logarithmic rate behavior may map
+their UI/CC value separately and pass the resulting Q16.16 rate to the core
+setter. The control layer is configuration-time code; it is not intended to
+run in the audio callback.
+
 Rate changes preserve phase. Reset and note retrigger set selected phases to
 zero. MIDI-clock-synchronized rates, random/sample-and-hold waveforms, and
 one-shot envelopes are intentionally deferred.

@@ -93,6 +93,9 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Add a fixed-point LFO bank with up to 16 product-selected slots, sine,
   triangle, rising/falling saw, and square waveforms, free-running rate,
   depth, offset, polarity, reset, retrigger, and deterministic host tests.
+- [x] Add an optional normalized LFO control state that maps product-owned
+  7-bit controls to rate, depth, offset, waveform, polarity, enable, and
+  retrigger settings without imposing a UI, MIDI, or persistence policy.
 - [ ] Add product-owned modulation routes so LFOs can target synth and FX
   parameters without overwriting stored/manual values. Products must define
   range mapping, smoothing, and MIDI CC policy.
