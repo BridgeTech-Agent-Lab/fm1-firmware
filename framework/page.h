@@ -105,6 +105,49 @@ static inline uint8_t fm_page_router_entry_button(
     return page ? page->entry_button : 0xFFu;
 }
 
+/* Return the active page's one-based position within its short-page family.
+ * Products can render this as current/total without duplicating descriptor
+ * traversal logic. */
+static inline uint32_t fm_page_router_page_number(
+    const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
+{
+    const FmPageDescriptor *page;
+    uint32_t number = 0u;
+
+    if (!router || !pages || count > FM_PAGE_MAX)
+        return 0u;
+    page = fm_page_find(pages, count, router->active_id);
+    if (!page || !(page->flags & FM_PAGE_SHORT))
+        return 0u;
+    for (uint32_t index = 0; index < count; ++index) {
+        if (!(pages[index].flags & FM_PAGE_SHORT) ||
+            pages[index].family != page->family)
+            continue;
+        ++number;
+        if (pages[index].id == page->id)
+            return number;
+    }
+    return 0u;
+}
+
+static inline uint32_t fm_page_router_page_count(
+    const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
+{
+    const FmPageDescriptor *page;
+    uint32_t total = 0u;
+
+    if (!router || !pages || count > FM_PAGE_MAX)
+        return 0u;
+    page = fm_page_find(pages, count, router->active_id);
+    if (!page || !(page->flags & FM_PAGE_SHORT))
+        return 0u;
+    for (uint32_t index = 0; index < count; ++index)
+        if ((pages[index].flags & FM_PAGE_SHORT) &&
+            pages[index].family == page->family)
+            ++total;
+    return total;
+}
+
 /* Return the registered short-page entry button represented by a button
  * press.  Products should use this for page dispatch instead of writing one
  * handler per button: every declared short-page family then remains
@@ -183,6 +226,20 @@ static inline uint32_t fm_page_controller_performance_buttons(
     uint32_t count)
 {
     return fm_page_router_performance_buttons(controller, pages, count);
+}
+
+static inline uint32_t fm_page_controller_page_number(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_page_number(controller, pages, count);
+}
+
+static inline uint32_t fm_page_controller_page_count(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_page_count(controller, pages, count);
 }
 
 static inline uint8_t fm_page_controller_pressed_entry(

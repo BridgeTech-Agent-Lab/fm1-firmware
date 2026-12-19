@@ -487,11 +487,14 @@ jobs:
           grep -Fq 'FmPageController' foundation/framework/page.h
           grep -Fq 'fm_page_controller_exit_if_pressed' foundation/framework/page.h
           grep -Fq 'fm_page_controller_led_buttons' foundation/framework/page.h
+          grep -Fq 'fm_page_controller_page_number' foundation/framework/page.h
+          grep -Fq 'fm_page_controller_page_count' foundation/framework/page.h
           test -s foundation/framework/render.h
           grep -Fq 'fm_standard_render_credits' foundation/framework/render.h
           grep -Fq 'fm_standard_render_midi' foundation/framework/render.h
           grep -Fq 'fm_standard_render_fx' foundation/framework/render.h
           grep -Fq 'fm_standard_render_stub' foundation/framework/render.h
+          grep -Fq 'fm_standard_render_page_indicator' foundation/framework/render.h
           test -s foundation/framework/credits.h
           grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
           test -s foundation/framework/lfo.h
@@ -504,6 +507,8 @@ jobs:
           grep -Fq 'foundation_pitch_increment' foundation/app.c
           grep -Fq 'foundation_amplitude' foundation/app.c
           grep -Fq 'draw_lfo_page' foundation/app.c
+          grep -Fq 'foundation_page_strings' foundation/app.c
+          grep -Fq 'page_number' foundation/app.c
           grep -Fq 'fm_lfo_control_set_enabled' foundation/app.c
           grep -Fq 'expect lfo1_rate 124' foundation/tests/basic.txt
           grep -Fq 'expect lfo2_depth 74' foundation/tests/basic.txt

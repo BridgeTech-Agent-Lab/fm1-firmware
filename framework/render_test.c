@@ -45,7 +45,7 @@ int main(void)
     FmCreditsRenderModel credits_model = {&credits, "AUTHORED", 0};
     FmMidiRenderModel midi = {
         FM_RENDER_MIDI_MANAGEMENT, "120", "OMNI", "INTERNAL", "1/8",
-        "UP", "ALL", "--", "--", "IDLE", "--", 0u
+        "UP", "ALL", "--", "--", "IDLE", "--", 0u, "1", "3"
     };
     FmFxRenderModel fx = {0};
     FmStubRenderModel stub = {"EDIT", "1", "2"};

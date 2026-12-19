@@ -47,9 +47,11 @@ The current Foundation includes:
   pages, with range-based directional LED availability levels;
 - a higher-level page controller that centralizes short-page routing, declared
   exit handling, performance-button availability, and active-page LED
-  composition;
+  composition, plus reusable family position/count metadata for `current/total`
+  page indicators;
 - callback-driven standard renderers for Credits, MIDI, FX, and inert stub
-  pages, with product-owned typography/color bridges and optional decoration;
+  pages, with product-owned typography/color bridges, optional decoration, and
+  consistent multi-page family indicators;
 - inert two-page stub families for EDIT, ENV, LFO, SAVE, REC, and SEQ so new
   products can exercise the complete short-page routing contract;
 - a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;

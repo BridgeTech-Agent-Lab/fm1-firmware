@@ -37,6 +37,12 @@ int main(void)
     fm_page_controller_init(&controller);
     CHECK(fm_page_controller_select_pressed(
               &controller, pages, 5u, 1u << BUTTON_ENV) == 1u);
+    CHECK(fm_page_controller_page_number(&controller, pages, 5u) == 1u);
+    CHECK(fm_page_controller_page_count(&controller, pages, 5u) == 3u);
+    CHECK(fm_page_controller_select_pressed(
+              &controller, pages, 5u, 1u << BUTTON_ENV) == 2u);
+    CHECK(fm_page_controller_page_number(&controller, pages, 5u) == 2u);
+    CHECK(fm_page_controller_page_count(&controller, pages, 5u) == 3u);
     CHECK(fm_page_controller_performance_buttons(
               &controller, pages, 5u) == 0x10u);
     CHECK(fm_page_controller_led_buttons(

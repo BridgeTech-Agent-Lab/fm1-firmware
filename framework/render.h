@@ -62,6 +62,8 @@ typedef struct {
     const char *gate;
     const char *note;
     uint8_t source_selected;
+    const char *page_number;
+    const char *page_count;
 } FmMidiRenderModel;
 
 typedef struct {
@@ -71,6 +73,8 @@ typedef struct {
     const char *enabled;
     const char *parameter_values[FM_FX_PARAMETER_COUNT];
     uint8_t parameter_bars[FM_FX_PARAMETER_COUNT];
+    const char *page_number;
+    const char *page_count;
 } FmFxRenderModel;
 
 typedef struct {
@@ -105,6 +109,19 @@ static inline void fm_render_rect(const FmStandardRenderOps *ops,
 {
     if (ops && ops->rect)
         ops->rect(ops->context, x, y, width, height, style);
+}
+
+/* Render a compact current/total indicator for a multi-page family. A
+ * single-page family can pass null strings and omit the indicator. */
+static inline void fm_standard_render_page_indicator(
+    const FmStandardRenderOps *ops, const char *page_number,
+    const char *page_count)
+{
+    if (!page_number || !page_count || !*page_number || !*page_count)
+        return;
+    fm_render_text(ops, 144, 10, page_number, FM_RENDER_SMALL_VALUE);
+    fm_render_text(ops, 158, 10, "/", FM_RENDER_LABEL);
+    fm_render_text(ops, 164, 10, page_count, FM_RENDER_SMALL_VALUE);
 }
 
 static inline void fm_standard_render_credits(
@@ -147,6 +164,8 @@ static inline void fm_standard_render_midi(
     if (!ops || !model)
         return;
     fm_render_begin(ops);
+    fm_standard_render_page_indicator(ops, model->page_number,
+                                      model->page_count);
     if (model->page == FM_RENDER_MIDI_MONITOR) {
         fm_render_text(ops, 8, 10, "MIDI MONITOR", FM_RENDER_TITLE);
         fm_render_text(ops, 176, 10, "HOME EXIT", FM_RENDER_LABEL);
@@ -233,6 +252,8 @@ static inline void fm_standard_render_fx(
     if (!ops || !model)
         return;
     fm_render_begin(ops);
+    fm_standard_render_page_indicator(ops, model->page_number,
+                                      model->page_count);
     fm_render_text(ops, 8, 10, "FX MANAGEMENT", FM_RENDER_TITLE);
     fm_render_text(ops, 184, 10, "HOME EXIT", FM_RENDER_LABEL);
     if (model->effect)
@@ -271,17 +292,15 @@ static inline void fm_standard_render_stub(
     if (!ops || !model)
         return;
     fm_render_begin(ops);
+    fm_standard_render_page_indicator(ops, model->page_number,
+                                      model->page_count);
     fm_render_text(ops, 8, 10, "FOUNDATION TEST PAGE", FM_RENDER_TITLE);
     fm_render_text(ops, 176, 10, "HOME EXIT", FM_RENDER_LABEL);
     fm_render_text(ops, 8, 52, model->entry_name, FM_RENDER_HEADING);
     fm_render_text(ops, 8, 94, "INERT STUB FAMILY", FM_RENDER_LABEL);
-    fm_render_text(ops, 8, 124, "PAGE", FM_RENDER_LABEL);
-    fm_render_text(ops, 48, 120, model->page_number, FM_RENDER_VALUE);
-    fm_render_text(ops, 70, 124, "/", FM_RENDER_LABEL);
-    fm_render_text(ops, 84, 120, model->page_count, FM_RENDER_VALUE);
-    fm_render_text(ops, 8, 176, "PRESS ENTRY BUTTON TO CYCLE",
+    fm_render_text(ops, 8, 124, "PRESS ENTRY BUTTON TO CYCLE",
                    FM_RENDER_LABEL);
-    fm_render_text(ops, 8, 202, "OCT / ARP REMAIN ACTIVE", FM_RENDER_DIM);
+    fm_render_text(ops, 8, 158, "OCT / ARP REMAIN ACTIVE", FM_RENDER_DIM);
     fm_render_end(ops);
 }
 

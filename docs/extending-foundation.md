@@ -187,6 +187,10 @@ button, page kind, and the performance-button mask that remains active while
 the page is visible. Repeated presses of the same entry button advance through
 that family and wrap; another entry button jumps to its first page. The active
 entry and exit buttons can be used directly by the product LED compositor.
+The controller also exposes the active page's one-based family position and
+family count, so a product can display a consistent `current/total` indicator
+such as `2/3` without duplicating descriptor traversal logic. Single-page
+families may omit the indicator.
 
 New products should prefer `FmPageController` and its
 `fm_page_controller_*()` helpers. The controller centralizes selecting a page
@@ -201,7 +205,8 @@ platform bridge that maps shared text styles and rectangles to its fonts,
 colors, and canvas primitives. The shared renderer fixes the layout and field
 positions while models provide product-owned strings, effect descriptors, and
 optional Credits decoration. This keeps a future synth's visual language
-customizable without duplicating page geometry and exit/help text.
+customizable without duplicating page geometry, page numbering, and exit/help
+text.
 
 The Foundation probe demonstrates the contract with two GLO pages: MIDI
 Management, MIDI Monitor, and MIDI Input. GLO cycles them, FX opens the FX

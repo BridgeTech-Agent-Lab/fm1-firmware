@@ -1015,6 +1015,8 @@ static const FmStandardRenderOps foundation_render_ops = {
     0
 };
 
+static void foundation_page_strings(char *number, char *count);
+
 static void foundation_render_credits_decoration(void *context)
 {
     (void)context;
@@ -1024,10 +1026,12 @@ static void foundation_render_credits_decoration(void *context)
 static void draw_midi_page(void)
 {
     char tempo[16], channel_value[16];
+    char page_number[16], page_count[16];
     const char *channel = "OMNI";
     FmMidiRenderModel model;
 
     foundation_int_text(voice.arp.tempo, tempo);
+    foundation_page_strings(page_number, page_count);
     if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
         foundation_int_text(voice.midi_channel, channel_value);
         channel = channel_value;
@@ -1038,7 +1042,9 @@ static void draw_midi_page(void)
         .channel = channel,
         .clock = foundation_clock_source_name[voice.arp.clock_source],
         .rate = foundation_clock_rate_name[voice.arp.clock_rate],
-        .arp_type = foundation_arp_type_name[voice.arp.type]
+        .arp_type = foundation_arp_type_name[voice.arp.type],
+        .page_number = page_number,
+        .page_count = page_count
     };
     fm_standard_render_midi(&foundation_render_ops, &model);
 }
@@ -1046,11 +1052,13 @@ static void draw_midi_page(void)
 static void draw_midi_monitor_page(void)
 {
     char tempo[16], channel_value[16], cc_number[16], cc_value[16], note[16];
+    char page_number[16], page_count[16];
     const char *channel = "OMNI";
     const char *last_cc_number = "--";
     const char *last_cc_value = "--";
     const char *note_value = "--";
     foundation_int_text(voice.arp.tempo, tempo);
+    foundation_page_strings(page_number, page_count);
     if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
         foundation_int_text(voice.midi_channel, channel_value);
         channel = channel_value;
@@ -1074,7 +1082,9 @@ static void draw_midi_monitor_page(void)
         .last_cc_number = last_cc_number,
         .last_cc_value = last_cc_value,
         .gate = voice.gate ? "ACTIVE" : "IDLE",
-        .note = note_value
+        .note = note_value,
+        .page_number = page_number,
+        .page_count = page_count
     };
     fm_standard_render_midi(&foundation_render_ops, &model);
 }
@@ -1082,7 +1092,9 @@ static void draw_midi_monitor_page(void)
 static void draw_midi_input_page(void)
 {
     char channel_value[16];
+    char page_number[16], page_count[16];
     const char *channel = "OMNI";
+    foundation_page_strings(page_number, page_count);
     if (voice.midi_channel != FOUNDATION_MIDI_CHANNEL_OMNI) {
         foundation_int_text(voice.midi_channel, channel_value);
         channel = channel_value;
@@ -1091,7 +1103,9 @@ static void draw_midi_input_page(void)
         .page = FM_RENDER_MIDI_INPUT,
         .channel = channel,
         .source = foundation_midi_input_name[voice.midi_input_mode],
-        .source_selected = voice.midi_input_mode
+        .source_selected = voice.midi_input_mode,
+        .page_number = page_number,
+        .page_count = page_count
     };
     fm_standard_render_midi(&foundation_render_ops, &model);
 }
@@ -1122,44 +1136,21 @@ static const char *foundation_button_name(uint8_t button)
     }
 }
 
-static uint32_t foundation_page_number(const FmPageDescriptor *page)
+static void foundation_page_strings(char *number, char *count)
 {
-    uint32_t number = 0u;
-
-    if (!page)
-        return 0u;
-    for (uint32_t index = 0; index < FOUNDATION_PAGE_COUNT; ++index) {
-        if (!(foundation_pages[index].flags & FM_PAGE_SHORT) ||
-            foundation_pages[index].family != page->family)
-            continue;
-        ++number;
-        if (foundation_pages[index].id == page->id)
-            return number;
-    }
-    return 0u;
-}
-
-static uint32_t foundation_page_family_count(uint8_t family)
-{
-    uint32_t count = 0u;
-
-    for (uint32_t index = 0; index < FOUNDATION_PAGE_COUNT; ++index)
-        if ((foundation_pages[index].flags & FM_PAGE_SHORT) &&
-            foundation_pages[index].family == family)
-            ++count;
-    return count;
+    foundation_int_text((int32_t)fm_page_controller_page_number(
+        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT), number);
+    foundation_int_text((int32_t)fm_page_controller_page_count(
+        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT), count);
 }
 
 static void draw_foundation_stub_page(void)
 {
     const FmPageDescriptor *page = fm_page_find(
         foundation_pages, FOUNDATION_PAGE_COUNT, voice.pages.active_id);
-    uint32_t number = foundation_page_number(page);
-    uint32_t count = page ? foundation_page_family_count(page->family) : 0u;
     char page_number[16];
     char page_count[16];
-    foundation_int_text((int32_t)number, page_number);
-    foundation_int_text((int32_t)count, page_count);
+    foundation_page_strings(page_number, page_count);
     FmStubRenderModel model = {
         .entry_name = page ? foundation_button_name(page->entry_button) : "PAGE",
         .page_number = page_number,
@@ -1172,14 +1163,18 @@ static void draw_lfo_page(void)
 {
     uint32_t index = foundation_lfo_index(voice.pages.active_id);
     const FmLfoControl *control = &voice.lfo_controls[index];
-    char value[16];
+    char value[16], page_number[16], page_count[16];
     const char *title = index == FOUNDATION_LFO_PITCH
         ? "LFO 1 / PITCH" : "LFO 2 / AMPLITUDE";
 
+    foundation_page_strings(page_number, page_count);
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(9, 8, 222, 224, C_DIM);
     cv_rect(11, 10, 218, 220, C_BLACK);
     cv_text(20, 28, &FONT_B, title, C_HI);
+    cv_text(146, 28, &FONT_XS, page_number, C_GRAY);
+    cv_text(160, 28, &FONT_XS, "/", C_GRAY);
+    cv_text(166, 28, &FONT_XS, page_count, C_GRAY);
     cv_text(146, 214, &FONT_XS, "SELECT ON/OFF", C_GRAY);
     cv_text(20, 62, &FONT_XS, "RATE", C_GRAY);
     foundation_int_text(control->rate, value);
@@ -1208,8 +1203,11 @@ static void draw_fx_page(void)
     const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
     char formatted[FM_FX_PARAMETER_COUNT][16];
     char selected[16];
+    char page_number[16], page_count[16];
     const char *parameter_values[FM_FX_PARAMETER_COUNT];
     uint8_t parameter_bars[FM_FX_PARAMETER_COUNT];
+
+    foundation_page_strings(page_number, page_count);
 
     for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
          ++parameter) {
@@ -1237,7 +1235,9 @@ static void draw_fx_page(void)
         .parameter_bars = {
             parameter_bars[0], parameter_bars[1], parameter_bars[2],
             parameter_bars[3]
-        }
+        },
+        .page_number = page_number,
+        .page_count = page_count
     };
     fm_standard_render_fx(&foundation_render_ops, &model);
 }
