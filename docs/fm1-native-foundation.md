@@ -64,6 +64,28 @@ the product supplies note and silence callbacks, while the service owns held
 notes, ordering, clock transport, timing, pattern selection, and deterministic
 random playback. Future instruments can reuse that behavior without copying
 Foundation's oscillator or UI code.
+
+## LFO reference behavior
+
+The Foundation probe exercises the reusable LFO service with two product-owned
+slots. LFO 1 applies bounded bipolar modulation to oscillator pitch; LFO 2
+applies bounded bipolar modulation to oscillator amplitude. Both slots default
+OFF at boot, so the base oscillator remains predictable until a player
+explicitly enables modulation with SELECT.
+
+The LFO pages use:
+
+- K1 for rate;
+- K2 for depth;
+- K3 for waveform;
+- K4 for note-triggered delay from 0 to 2000 ms; and
+- SELECT clockwise/counterclockwise for enable/disable.
+
+The slots use note retrigger. A new note resets phase and waits for the
+selected delay before modulation begins. Delay is ignored when retrigger is
+disabled. This is a reference integration, not a mandatory UI or destination
+mapping contract.
+
 The shared control descriptor layer gives future products stable IDs, names,
 units, finite ranges, defaults, flags, validation, and clamping without
 assigning product-specific meanings to those controls. The shared encoder

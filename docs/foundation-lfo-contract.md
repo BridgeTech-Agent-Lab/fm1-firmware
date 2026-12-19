@@ -37,9 +37,10 @@ audio-sensitive destinations should use the audio-rate sample function.
 
 The Foundation probe demonstrates two product-owned slots: LFO 1 modulates
 oscillator pitch and LFO 2 modulates oscillator amplitude. Their two pages use
-K1 for rate, K2 for depth, K3 for waveform, and K4 for delay. This is an
-example integration, not a mandatory Foundation UI contract. Both slots boot
-disabled so a product or player must explicitly enable modulation.
+K1 for rate, K2 for depth, K3 for waveform, and K4 for note-triggered delay
+from 0 to 2000 ms. This is an example integration, not a mandatory Foundation
+UI contract. Both slots boot disabled so a product or player must explicitly
+enable modulation.
 
 The Foundation probe also uses SELECT as the LFO enable control on these two
 pages: clockwise enables the selected LFO and counterclockwise disables it.
@@ -61,8 +62,12 @@ setter. The control layer is configuration-time code; it is not intended to
 run in the audio callback.
 
 Rate changes preserve phase. Reset and note retrigger set selected phases to
-zero. MIDI-clock-synchronized rates, random/sample-and-hold waveforms, and
-one-shot envelopes are intentionally deferred.
+zero. When note retrigger is enabled, retrigger also arms the configured delay;
+the sample function returns zero modulation until the delay expires. Delay is
+bounded by `FM_LFO_DELAY_MAX_MS` (currently 2000 ms) and is converted to
+samples during configuration rather than in the audio callback. MIDI-clock-
+synchronized rates, random/sample-and-hold waveforms, and one-shot envelopes
+are intentionally deferred.
 
 ## Product modulation contract
 

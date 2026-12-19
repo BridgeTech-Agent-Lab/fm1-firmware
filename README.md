@@ -58,8 +58,14 @@ The current Foundation includes:
   map and retain ownership of applying values, dirty-state tracking, and
   persistence;
 - a fixed-point LFO service with up to 16 product-selected slots, five
-  waveforms, free-running rate, depth, offset, polarity, reset, and
-  retrigger support;
+  waveforms, free-running rate, depth, offset, polarity, reset, retrigger,
+  and note-triggered delay support;
+- an optional normalized LFO control layer mapping product-owned 7-bit values
+  to rate, depth, offset, delay, waveform, enable, polarity, and retrigger;
+- a two-slot LFO reference integration: LFO 1 modulates oscillator pitch and
+  LFO 2 modulates oscillator amplitude. Each page uses K1 for rate, K2 for
+  depth, K3 for waveform, K4 for delay, and SELECT for enable/disable. Both
+  slots default OFF and note-triggered delay ranges from 0 to 2000 ms;
 - a reusable Credits content descriptor showing the generated development or
   release package identity alongside Foundation attribution;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock
@@ -133,7 +139,7 @@ compatibility and recovery records belong with the product repository.
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
-| [`framework/`](framework/) | Shared control, display, encoder, page router, Credits, arpeggiator, FX-shell, gesture, input, LED, MIDI, and note-ownership services |
+| [`framework/`](framework/) | Shared control, display, encoder, page router, Credits, arpeggiator, FX-shell, LFO, gesture, input, LED, MIDI, and note-ownership services |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |
