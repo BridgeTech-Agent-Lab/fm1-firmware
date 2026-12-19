@@ -136,6 +136,8 @@ compatibility and recovery records belong with the product repository.
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |
 | [`docs/foundation-compatibility.md`](docs/foundation-compatibility.md) | Compatibility contract and validation boundary |
 | [`docs/foundation-compatibility.json`](docs/foundation-compatibility.json) | Machine-readable compatibility matrix |
+| [`docs/fm1-effects-library-design.md`](docs/fm1-effects-library-design.md) | Design for the optional, reusable FM-1 Effects Library |
+| [`docs/fm1-laboratory-design.md`](docs/fm1-laboratory-design.md) | Design for The Laboratory function-generator and oscilloscope instrument |
 | [`templates/native-product/`](templates/native-product/) | Copyable product app and CI starter |
 | [`tools/create_native_product.py`](tools/create_native_product.py) | Generate a configured starter repository |
 | [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |
