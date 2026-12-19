@@ -11,6 +11,7 @@
 #include "framework/encoder.h"
 #include "framework/fx.h"
 #include "framework/gesture.h"
+#include "framework/input.h"
 #include "framework/led.h"
 #include "framework/midi.h"
 #include "framework/note.h"
@@ -28,8 +29,6 @@ typedef struct {
     int note;
     uint8_t note_source;
     int gate;
-    uint32_t touch_keys;
-    int16_t touch_notes[NKEYS];
     int8_t octave;
     FmGestureRouter gestures;
     int32_t encoders[NE];
@@ -38,6 +37,7 @@ typedef struct {
     FmLedFrame leds;
     FmFxShell fx;
     FmPageRouter pages;
+    FmInputPump input;
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_input_mode;
@@ -52,6 +52,8 @@ typedef struct {
 } FoundationOscillator;
 
 static FoundationOscillator voice;
+
+static uint8_t foundation_note_source_for(int note);
 
 enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
 enum { FOUNDATION_CONTROL_COUNT = NE };
@@ -235,14 +237,93 @@ static void foundation_arp_silence(void *context)
     instrument->gate = 0;
 }
 
+static void foundation_input_panic(void *context)
+{
+    FoundationOscillator *instrument = context;
+
+    fm_arp_panic(&instrument->arp);
+    instrument->note = -1;
+    instrument->note_source = FM_NOTE_SOURCE_COUNT;
+    instrument->phase_increment = 0u;
+    instrument->envelope = 0u;
+    instrument->gate = 0;
+}
+
 static void foundation_panic(void)
 {
-    fm_arp_panic(&voice.arp);
-    fm_note_tracker_panic(&voice.notes);
-    voice.touch_keys = fm_touch_keys();
-    voice.note_source = FM_NOTE_SOURCE_COUNT;
-    for (uint32_t k = 0; k < NKEYS; ++k)
-        voice.touch_notes[k] = -1;
+    fm_input_pump_panic(&voice.input);
+}
+
+static void foundation_input_realtime(void *context, uint8_t status)
+{
+    FoundationOscillator *instrument = context;
+
+    fm_arp_realtime(&instrument->arp, status);
+}
+
+static void foundation_input_cc(void *context, const FmMidiMessage *message)
+{
+    FoundationOscillator *instrument = context;
+
+    instrument->cc_seen = 1u;
+    instrument->cc_number = message->data1;
+    instrument->cc_value = message->data2;
+}
+
+static int foundation_key_to_note(void *context, uint8_t key)
+{
+    FoundationOscillator *instrument = context;
+
+    return 53 + (int)key + 12 * instrument->octave;
+}
+
+static void foundation_input_note(void *context,
+                                  const FmInputNoteEvent *event)
+{
+    FoundationOscillator *instrument = context;
+
+    if ((event->on && !event->transition.became_held)
+        || (!event->on && !event->transition.became_released))
+        return;
+    if (event->on) {
+        if (!fm_arp_note_on(&instrument->arp, event->note))
+            return;
+        if (instrument->arp.active)
+            return;
+        instrument->note = event->note;
+        instrument->note_source = event->source;
+        instrument->phase_increment = note_phase_increment(event->note);
+        instrument->gate = 1;
+    } else {
+        if (!fm_arp_note_off(&instrument->arp, event->note))
+            return;
+        if (instrument->arp.active) {
+            return;
+        } else if (fm_arp_held_count(&instrument->arp)) {
+            instrument->note = fm_arp_last_held(&instrument->arp);
+            instrument->note_source = foundation_note_source_for(
+                instrument->note);
+            instrument->phase_increment = note_phase_increment(
+                instrument->note);
+        } else {
+            instrument->note = -1;
+            instrument->note_source = FM_NOTE_SOURCE_COUNT;
+            instrument->gate = 0;
+        }
+    }
+}
+
+static void foundation_input_init(void)
+{
+    const FmInputCallbacks callbacks = {
+        foundation_input_note,
+        foundation_input_cc,
+        foundation_input_realtime,
+        foundation_input_panic
+    };
+
+    fm_input_pump_init(&voice.input, &voice.notes, NKEYS,
+                       foundation_key_to_note, &voice, callbacks, &voice);
 }
 
 static uint8_t foundation_note_source_for(int note)
@@ -297,47 +378,6 @@ static int32_t poly_blep(uint32_t phase, uint32_t increment)
     return 0;
 }
 
-static void foundation_note_event(uint8_t source, int on, int note)
-{
-    FmNoteTransition transition;
-
-    if (note < 0 || note > 127)
-        return;
-
-    transition = on
-        ? fm_note_tracker_on(&voice.notes, source, (uint8_t)note)
-        : fm_note_tracker_off(&voice.notes, source, (uint8_t)note);
-    if (!transition.accepted)
-        return;
-    if ((on && !transition.became_held)
-        || (!on && !transition.became_released))
-        return;
-    if (on) {
-        if (!fm_arp_note_on(&voice.arp, note))
-            return;
-        if (voice.arp.active)
-            return;
-        voice.note = note;
-        voice.note_source = source;
-        voice.phase_increment = note_phase_increment(note);
-        voice.gate = 1;
-    } else {
-        if (!fm_arp_note_off(&voice.arp, note))
-            return;
-        if (voice.arp.active) {
-            return;
-        } else if (fm_arp_held_count(&voice.arp)) {
-            voice.note = fm_arp_last_held(&voice.arp);
-            voice.note_source = foundation_note_source_for(voice.note);
-            voice.phase_increment = note_phase_increment(voice.note);
-        } else {
-            voice.note = -1;
-            voice.note_source = FM_NOTE_SOURCE_COUNT;
-            voice.gate = 0;
-        }
-    }
-}
-
 static uint8_t foundation_midi_source(int port)
 {
     if (port == PORT_USB)
@@ -351,56 +391,21 @@ static void drain_midi(void)
 {
     uint32_t packet;
     int port;
+
+    uint8_t selected_channel = voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI
+        ? FM_MIDI_CHANNEL_OMNI : (uint8_t)(voice.midi_channel - 1u);
+
+    fm_input_pump_set_midi_policy(
+        &voice.input, foundation_midi_range, selected_channel,
+        voice.midi_input_mode, FOUNDATION_DEVELOPER_MODE);
     while (plat_midi_in(&packet, &port)) {
-        FmMidiMessage message;
-        if (!fm_midi_input_allows(voice.midi_input_mode,
-                                  foundation_midi_source(port)))
-            continue;
-        if (!fm_midi_decode_packet(packet, &message))
-            continue;
-        if (fm_midi_is_clock(&message) || fm_midi_is_start(&message)
-            || fm_midi_is_continue(&message) || fm_midi_is_stop(&message)) {
-            fm_arp_realtime(&voice.arp, message.status);
-            continue;
-        }
-        if (fm_midi_is_panic(&message)) {
-            foundation_panic();
-            continue;
-        }
-        uint8_t selected_channel = voice.midi_channel == FOUNDATION_MIDI_CHANNEL_OMNI
-            ? FM_MIDI_CHANNEL_OMNI : (uint8_t)(voice.midi_channel - 1u);
-        if (!fm_midi_channel_allowed(message.channel, selected_channel, 0))
-            continue;
-        if (message.status == 0xB0u) {
-            voice.cc_seen = 1u;
-            voice.cc_number = message.data1;
-            voice.cc_value = message.data2;
-            continue;
-        }
-        FmMidiNoteEvent event;
-        if (fm_midi_note_event(&message, &foundation_midi_range,
-                               selected_channel, FOUNDATION_DEVELOPER_MODE,
-                               &event))
-            foundation_note_event(FM_NOTE_SOURCE_MIDI, event.on, event.note);
+        fm_input_pump_midi(&voice.input, packet, foundation_midi_source(port));
     }
 }
 
 static void drain_touch(void)
 {
-    uint32_t keys = fm_touch_keys();
-    for (uint32_t k = 0; k < NKEYS; ++k) {
-        uint32_t bit = 1u << k;
-        int note = 53 + (int)k + 12 * voice.octave;
-        if ((keys & bit) && !(voice.touch_keys & bit)) {
-            voice.touch_notes[k] = (int16_t)note;
-            foundation_note_event(FM_NOTE_SOURCE_KEYBED, 1, note);
-        } else if (!(keys & bit) && (voice.touch_keys & bit)) {
-            foundation_note_event(FM_NOTE_SOURCE_KEYBED, 0,
-                                   voice.touch_notes[k]);
-            voice.touch_notes[k] = -1;
-        }
-    }
-    voice.touch_keys = keys;
+    fm_input_pump_touch(&voice.input, fm_touch_keys());
 }
 
 static void drain_buttons(void)
@@ -587,7 +592,7 @@ static void update_lights(void)
     if (voice.arp.active)
         bright_buttons |= 1u << B_ARP;
     fm_led_compose(&voice.leds, all_buttons, all_keys, bright_buttons,
-                   voice.touch_keys, midi_keys, 1);
+                   voice.input.touch_keys, midi_keys, 1);
     fm_led_range_indicate(
         &voice.leds, voice.credits_page ? 0 : voice.octave,
         voice.credits_page ? 0 : FOUNDATION_OCTAVE_MIN,
@@ -619,9 +624,7 @@ void app_init(void)
                 FOUNDATION_ARP_UP, arp_output);
     voice.note = -1;
     voice.note_source = FM_NOTE_SOURCE_COUNT;
-    for (uint32_t k = 0; k < NKEYS; ++k)
-        voice.touch_notes[k] = -1;
-    fm_note_tracker_init(&voice.notes);
+    foundation_input_init();
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)

@@ -33,6 +33,11 @@ are intentionally separate from product-specific sound design and UI.
 
 ## Reusable performance input
 
+- [x] Add a reusable callback-driven input pump that combines touch edge
+  detection, MIDI decoding and source filtering, note ownership, release
+  ordering, realtime/CC dispatch, and panic recovery. Products provide only a
+  key-to-note mapper and musical note callback; the helper retains pressed
+  touch notes so octave changes cannot redirect their later release.
 - [x] Extract a product-neutral note-event service for physical keys and MIDI:
   selected-channel filtering, note-on, note-off, velocity-zero note-on,
   duplicate-note counting, full `0–127` policy, and panic clearing.

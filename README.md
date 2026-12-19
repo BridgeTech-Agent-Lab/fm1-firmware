@@ -23,6 +23,8 @@ The current Foundation includes:
 - normalized MIDI note events and a source-independent keybed/MIDI ownership
   tracker for duplicate notes, overlapping sources, release ordering, and
   product-selected gate or pitch policy;
+- a callback-driven input pump that combines touch edge detection, retained
+  key mappings, MIDI source policy, realtime/CC dispatch, and panic recovery;
 - a `-4…+4` onboard-keybed transpose range while retaining full `0–127`
   external-MIDI acceptance;
 - display redraw/signature infrastructure with a full 240×240 canvas;
@@ -111,7 +113,7 @@ compatibility and recovery records belong with the product repository.
 | Path | Purpose |
 | --- | --- |
 | [`foundation/`](foundation/) | Reusable native FM-1 Foundation probe |
-| [`framework/`](framework/) | Shared control, display, encoder, page router, Credits, arpeggiator, FX-shell, gesture, LED, and MIDI services |
+| [`framework/`](framework/) | Shared control, display, encoder, page router, Credits, arpeggiator, FX-shell, gesture, input, LED, MIDI, and note-ownership services |
 | [`docs/fm1-native-foundation.md`](docs/fm1-native-foundation.md) | Foundation scope and validation contract |
 | [`docs/extending-foundation.md`](docs/extending-foundation.md) | Guidance for future instruments |
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |

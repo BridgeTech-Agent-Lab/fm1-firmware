@@ -35,6 +35,23 @@ simulator contract, and native package path.
 
 ## Performance input contract
 
+Products that want the complete shared input path should use
+`framework/input.h`. `FmInputPump` owns the repetitive plumbing: it edge
+detects the physical-key mask, maps a key only when it is pressed, retains the
+mapped note until release, applies MIDI source/channel/range policy, tracks
+ownership across keybed and MIDI sources, and dispatches CC, realtime, and
+panic events. The product supplies a key-to-note callback and note/CC/
+realtime/panic callbacks; it remains responsible for deciding what a musical
+transition does to its voice, arpeggiator, or gate.
+
+Initialize it with `fm_input_pump_init()`, update its MIDI policy before
+draining platform MIDI packets with `fm_input_pump_set_midi_policy()`, pass
+each packet to `fm_input_pump_midi()`, and pass the current touch mask once per
+foreground frame to `fm_input_pump_touch()`. Call `fm_input_pump_panic()` for
+the product's panic action. The helper deliberately does not poll a platform
+or generate audio, which keeps those lifecycle and musical decisions in the
+product layer.
+
 `framework/midi.h` normalizes MIDI note-on, note-off, and velocity-zero
 note-on messages into `FmMidiNoteEvent` after applying the product's channel
 and note-range policy. `framework/note.h` tracks ownership separately for the

@@ -196,6 +196,11 @@ jobs:
             project/framework/note_test.c \
             -o /tmp/foundation-note-test
           /tmp/foundation-note-test
+          echo 'input_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/input_test.c \
+            -o /tmp/foundation-input-test
+          /tmp/foundation-input-test
           echo 'display_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/display_test.c \
@@ -260,6 +265,7 @@ jobs:
           cp project/framework/persistence.h fm1-base/foundation/framework/persistence.h
           cp project/framework/touch.h fm1-base/foundation/framework/touch.h
           cp project/framework/note.h fm1-base/foundation/framework/note.h
+          cp project/framework/input.h fm1-base/foundation/framework/input.h
           cp project/framework/page.h fm1-base/foundation/framework/page.h
           cp project/framework/credits.h fm1-base/foundation/framework/credits.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
@@ -407,11 +413,18 @@ jobs:
           test -s foundation/framework/persistence.h
           test -s foundation/framework/touch.h
           test -s foundation/framework/note.h
+          test -s foundation/framework/input.h
+          grep -Fq 'FmInputPump' foundation/framework/input.h
+          grep -Fq 'fm_input_pump_midi' foundation/framework/input.h
           test -s foundation/framework/page.h
           grep -Fq 'fm_page_router_select' foundation/framework/page.h
           test -s foundation/framework/credits.h
           grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
           grep -Fq 'FmNoteTracker' foundation/app.c
+          grep -Fq '#include "framework/input.h"' foundation/app.c
+          grep -Fq 'FmInputPump input' foundation/app.c
+          grep -Fq 'fm_input_pump_touch' foundation/app.c
+          grep -Fq 'fm_input_pump_midi' foundation/app.c
           grep -Fq 'fm_midi_note_event' foundation/app.c
           grep -Fq 'APP_TOUCH must be declared' foundation/framework/touch.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
