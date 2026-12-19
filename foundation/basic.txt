@@ -155,9 +155,12 @@ expect page 0
 tap LFO
 wait 30
 expect page 10
-expect lfo1_enabled 1
+expect lfo1_enabled 0
 expect lfo1_rate 120
 expect lfo1_depth 2
+turn SELECT 1
+wait 30
+expect lfo1_enabled 1
 turn SELECT -1
 wait 30
 expect lfo1_enabled 0
@@ -176,9 +179,12 @@ expect lfo1_offset 60
 tap LFO
 wait 30
 expect page 11
-expect lfo2_enabled 1
+expect lfo2_enabled 0
 expect lfo2_rate 64
 expect lfo2_depth 64
+turn SELECT 1
+wait 30
+expect lfo2_enabled 1
 turn SELECT -1
 wait 30
 expect lfo2_enabled 0

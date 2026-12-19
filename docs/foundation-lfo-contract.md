@@ -38,7 +38,8 @@ audio-sensitive destinations should use the audio-rate sample function.
 The Foundation probe demonstrates two product-owned slots: LFO 1 modulates
 oscillator pitch and LFO 2 modulates oscillator amplitude. Their two pages use
 K1 for rate, K2 for depth, K3 for waveform, and K4 for bipolar offset. This is
-an example integration, not a mandatory Foundation UI contract.
+an example integration, not a mandatory Foundation UI contract. Both slots
+boot disabled so a product or player must explicitly enable modulation.
 
 The Foundation probe also uses SELECT as the LFO enable control on these two
 pages: clockwise enables the selected LFO and counterclockwise disables it.

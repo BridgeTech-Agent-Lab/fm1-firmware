@@ -374,11 +374,11 @@ static void foundation_lfo_init(void)
     pitch->rate = 120u;
     pitch->depth = 2u;
     pitch->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
-    pitch->enabled = 1u;
+    pitch->enabled = 0u;
     amplitude->rate = 64u;
     amplitude->depth = 64u;
     amplitude->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
-    amplitude->enabled = 1u;
+    amplitude->enabled = 0u;
     foundation_lfo_apply(FOUNDATION_LFO_PITCH);
     foundation_lfo_apply(FOUNDATION_LFO_AMPLITUDE);
 }
