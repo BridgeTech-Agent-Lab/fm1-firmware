@@ -93,10 +93,15 @@ the compressor or inventing a second asset format.
 The LED service composes bright and dim button/key masks while retaining
 separate physical-key and MIDI-key masks, allowing each product to choose its
 own glow and selection policy before calling the platform LED driver.
-The persistence service provides versioned record headers and a deferred,
-coalesced save scheduler for products that opt into `plat_store_load()` and
-`plat_store_save()`. The Foundation probe initializes this service but does
-not persist its own encoder, octave, note, or live-performance state.
+The persistence service provides versioned record headers, a schema/migration
+boundary, and a deferred, coalesced save scheduler for products that opt into
+`plat_store_load()` and `plat_store_save()`. Products define the payload bytes
+and migration callback; `fm_persistence_schema_load()` validates magic, record
+size, and supported version range before accepting a current record or asking
+the product callback to migrate an older one. Payloads should use explicit
+byte encoding rather than compiler-layout-dependent structs. The Foundation
+probe initializes this service but does not persist its own encoder, octave,
+note, or live-performance state.
 
 The FX management shell provides an audio-neutral multi-effect UI contract.
 Products can register up to eight named effect descriptors, each with up to
@@ -119,11 +124,11 @@ and SEQ. EDIT short press enters its family while EDIT long press remains the
 Credits gesture.
 
 Products should give each settings record a product-owned magic, schema
-version, and byte count; reject records that do not match; request a deferred
-save after an intentional persistence boundary; and call
-`fm_persistence_tick()` from the foreground loop before performing the actual
-`plat_store_save()`. Rapid encoder movement should replace the countdown,
-leaving one physical write after the gesture settles.
+version, and byte count; define a minimum migratable version; reject records
+that do not match; request a deferred save after an intentional persistence
+boundary; and call `fm_persistence_tick()` from the foreground loop before
+performing the actual `plat_store_save()`. Rapid encoder movement should
+replace the countdown, leaving one physical write after the gesture settles.
 
 ## Gate
 

@@ -74,6 +74,10 @@ are intentionally separate from product-specific sound design and UI.
 - [x] Provide callback-driven standard renderers for Credits, MIDI, FX, and
   inert stub pages. Products supply typography, color, and optional decoration;
   the shared renderer owns the layout contract and field placement.
+- [x] Provide a reusable persistence schema/migration helper. Products own
+  explicit payload bytes and migration callbacks; `framework/persistence.h`
+  validates the envelope, accepts current records, and migrates supported older
+  versions before the existing deferred-write service saves them.
 
 ## Assets, identity, and release readiness
 

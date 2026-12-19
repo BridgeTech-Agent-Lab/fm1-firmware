@@ -58,7 +58,8 @@ The current Foundation includes:
   support, straight/triplet divisions, four playback types, and ARP-button
   activation, implemented through the reusable `framework/arp.h` service;
 - versioned persistence headers and deferred/coalesced save scheduling for
-  products that opt into storage;
+  products that opt into storage, plus a product-owned schema/migration
+  boundary for evolving explicit payload formats;
 - a monophonic band-limited saw probe with FM-1 keybed and MIDI input.
 
 The Foundation remains a reusable development baseline rather than a finished

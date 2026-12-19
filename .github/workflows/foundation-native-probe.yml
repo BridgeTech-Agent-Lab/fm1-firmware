@@ -380,6 +380,9 @@ jobs:
           grep -Fq '#include "framework/persistence.h"' foundation/app.c
           grep -Fq 'FmPersistenceDeferred persistence' foundation/app.c
           grep -Fq 'fm_persistence_init(&voice.persistence)' foundation/app.c
+          grep -Fq 'FmPersistenceSchema' foundation/framework/persistence.h
+          grep -Fq 'fm_persistence_schema_load' foundation/framework/persistence.h
+          grep -Fq 'FM_PERSISTENCE_MIGRATED' foundation/framework/persistence.h
           grep -Fq '#include "build_id.h"' foundation/app.c
           grep -Fq '#include "version.h"' foundation/app.c
           grep -Fq 'FOUNDATION_BUILD_LABEL' foundation/app.c
