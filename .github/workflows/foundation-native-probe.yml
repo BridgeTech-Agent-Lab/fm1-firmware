@@ -347,10 +347,10 @@ jobs:
           grep -Fq 'FM_MIDI_INPUT_OFF' foundation/framework/midi.h
           grep -Fq 'FM_MIDI_INPUT_TRS' foundation/framework/midi.h
           grep -Fq 'foundation_midi_source' foundation/app.c
-          grep -Fq 'fm_midi_channel_allowed' foundation/app.c
-          grep -Fq 'fm_midi_is_clock' foundation/app.c
-          grep -Fq 'fm_midi_is_start' foundation/app.c
-          grep -Fq 'fm_midi_is_stop' foundation/app.c
+          grep -Fq 'fm_midi_channel_allowed' foundation/framework/input.h
+          grep -Fq 'fm_midi_is_clock' foundation/framework/input.h
+          grep -Fq 'fm_midi_is_start' foundation/framework/input.h
+          grep -Fq 'fm_midi_is_stop' foundation/framework/input.h
           grep -Fq 'B_ARP' foundation/app.c
           grep -Fq 'fm_arp_tick' foundation/app.c
           grep -Fq 'fm_arp_realtime' foundation/app.c
@@ -363,9 +363,9 @@ jobs:
           grep -Fq 'foundation_arp_type_name' foundation/app.c
           grep -Fq 'fm_display_should_redraw' foundation/app.c
           grep -Fq 'fm_led_compose' foundation/app.c
-          grep -Fq 'fm_midi_is_panic' foundation/app.c
-          grep -Fq 'voice.cc_number = message.data1' foundation/app.c
-          grep -Fq 'voice.cc_value = message.data2' foundation/app.c
+          grep -Fq 'fm_midi_is_panic' foundation/framework/input.h
+          grep -Fq 'instrument->cc_number = message->data1' foundation/app.c
+          grep -Fq 'instrument->cc_value = message->data2' foundation/app.c
           grep -Fq 'cv_text(8, 205, &FONT_XS, "CC"' foundation/app.c
           grep -Fq 'expect cc_number 74' foundation/tests/basic.txt
           grep -Fq 'expect cc_value 127' foundation/tests/basic.txt
@@ -425,7 +425,7 @@ jobs:
           grep -Fq 'FmInputPump input' foundation/app.c
           grep -Fq 'fm_input_pump_touch' foundation/app.c
           grep -Fq 'fm_input_pump_midi' foundation/app.c
-          grep -Fq 'fm_midi_note_event' foundation/app.c
+          grep -Fq 'fm_midi_note_event' foundation/framework/input.h
           grep -Fq 'APP_TOUCH must be declared' foundation/framework/touch.h
           grep -Fq 'FOUNDATION_PLAY_HOLD_FRAMES' foundation/app.c
           grep -Fq 'press PLAY' foundation/tests/basic.txt
