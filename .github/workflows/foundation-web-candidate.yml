@@ -105,7 +105,7 @@ jobs:
               raise SystemExit(f"release version is not numeric: {version}")
           identity = os.environ["PRODUCT_ID_PREFIX"] + "".join(
               f"{int(part):02d}" for part in parts)
-          installer = Path("web/product-installer.js").read_text()
+          installer = (Path("web") / f"{slug}-installer.js").read_text()
           installer = installer.replace("${version}", version)
           installer, bytes_count = installer.replace(
               "const EXPECTED_PACKAGE_BYTES = null;",
