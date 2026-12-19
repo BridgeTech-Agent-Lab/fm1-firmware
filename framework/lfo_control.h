@@ -53,8 +53,11 @@ static inline uint32_t fm_lfo_control_rate_q16(
 
 static inline int32_t fm_lfo_control_offset_q15(uint8_t value)
 {
-    int32_t offset = ((int32_t)value * 65536) / FM_LFO_CONTROL_MAX;
-    return offset - 32768;
+    if (value <= FM_LFO_CONTROL_DEFAULT_OFFSET)
+        return -((int32_t)(FM_LFO_CONTROL_DEFAULT_OFFSET - value) * 32768) /
+               FM_LFO_CONTROL_DEFAULT_OFFSET;
+    return ((int32_t)(value - FM_LFO_CONTROL_DEFAULT_OFFSET) * FM_LFO_Q15_MAX) /
+           (FM_LFO_CONTROL_MAX - FM_LFO_CONTROL_DEFAULT_OFFSET);
 }
 
 static inline void fm_lfo_control_init(FmLfoControl *control,

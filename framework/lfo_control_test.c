@@ -17,7 +17,7 @@ int main(void)
     CHECK(fm_lfo_control_rate_q16(&control, 127u) == 1310720u);
     CHECK(fm_lfo_control_offset_q15(0u) == -32768);
     CHECK(fm_lfo_control_offset_q15(64u) == 0);
-    CHECK(fm_lfo_control_offset_q15(127u) == 32768);
+    CHECK(fm_lfo_control_offset_q15(127u) == FM_LFO_Q15_MAX);
 
     control.rate = 64u;
     control.depth = 127u;
