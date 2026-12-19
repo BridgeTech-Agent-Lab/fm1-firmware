@@ -500,6 +500,12 @@ jobs:
           test -s foundation/framework/lfo_control.h
           grep -Fq 'FmLfoControl' foundation/framework/lfo_control.h
           grep -Fq 'fm_lfo_control_apply' foundation/framework/lfo_control.h
+          grep -Fq 'foundation_lfo_init' foundation/app.c
+          grep -Fq 'foundation_pitch_increment' foundation/app.c
+          grep -Fq 'foundation_amplitude' foundation/app.c
+          grep -Fq 'draw_lfo_page' foundation/app.c
+          grep -Fq 'expect lfo1_rate 9' foundation/tests/basic.txt
+          grep -Fq 'expect lfo2_depth 26' foundation/tests/basic.txt
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq '#include "framework/input.h"' foundation/app.c
           grep -Fq '#include "framework/render.h"' foundation/app.c

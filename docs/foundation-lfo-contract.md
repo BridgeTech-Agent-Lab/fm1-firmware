@@ -35,6 +35,11 @@ advances the phase.
 Products may sample an LFO at control rate for slow UI-only destinations, but
 audio-sensitive destinations should use the audio-rate sample function.
 
+The Foundation probe demonstrates two product-owned slots: LFO 1 modulates
+oscillator pitch and LFO 2 modulates oscillator amplitude. Their two pages use
+K1 for rate, K2 for depth, K3 for waveform, and K4 for bipolar offset. This is
+an example integration, not a mandatory Foundation UI contract.
+
 ## Normalized control layer
 
 `framework/lfo_control.h` provides an optional product-owned control state for

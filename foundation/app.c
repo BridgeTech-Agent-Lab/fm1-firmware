@@ -13,6 +13,8 @@
 #include "framework/gesture.h"
 #include "framework/input.h"
 #include "framework/led.h"
+#include "framework/lfo.h"
+#include "framework/lfo_control.h"
 #include "framework/midi.h"
 #include "framework/note.h"
 #include "framework/page.h"
@@ -39,6 +41,9 @@ typedef struct {
     FmFxShell fx;
     FmPageController pages;
     FmInputPump input;
+    FmLfoBank lfos;
+    FmLfoControl lfo_controls[2];
+    int32_t lfo_values[2];
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_input_mode;
@@ -58,6 +63,8 @@ static uint8_t foundation_note_source_for(int note);
 
 enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
 enum { FOUNDATION_CONTROL_COUNT = NE };
+enum { FOUNDATION_LFO_PITCH = 0u, FOUNDATION_LFO_AMPLITUDE = 1u,
+       FOUNDATION_LFO_COUNT = 2u };
 enum { FOUNDATION_DEVELOPER_MODE = 1 };
 enum { FOUNDATION_OCTAVE_MIN = -4, FOUNDATION_OCTAVE_MAX = 4 };
 enum { FOUNDATION_MIDI_CHANNEL_OMNI = 0, FOUNDATION_MIDI_CHANNEL_MIN = 1,
@@ -176,6 +183,17 @@ static const FmControlDescriptor foundation_arp_type_control = {
 static const FmControlDescriptor foundation_midi_input_control = {
     505u, "MIDI IN", "source", FM_MIDI_INPUT_ALL, FM_MIDI_INPUT_TRS,
     FM_MIDI_INPUT_ALL, FM_CONTROL_EDITABLE
+};
+
+static const FmControlDescriptor foundation_lfo_7bit_control = {
+    600u, "LFO", "value", 0, 127, 0, FM_CONTROL_EDITABLE
+};
+static const FmControlDescriptor foundation_lfo_waveform_control = {
+    601u, "LFO WAVE", "waveform", FM_LFO_SINE, FM_LFO_SQUARE,
+    FM_LFO_SINE, FM_CONTROL_EDITABLE
+};
+static const char *const foundation_lfo_waveform_name[] = {
+    "SINE", "TRI", "SAW+", "SAW-", "SQUARE"
 };
 
 /* Foundation demonstrates the reusable shell with two deliberately inert
@@ -325,6 +343,44 @@ static void foundation_input_init(void)
 
     fm_input_pump_init(&voice.input, &voice.notes, NKEYS,
                        foundation_key_to_note, &voice, callbacks, &voice);
+}
+
+static int foundation_lfo_page(uint8_t page)
+{
+    return page == FOUNDATION_PAGE_LFO_1 || page == FOUNDATION_PAGE_LFO_2;
+}
+
+static uint32_t foundation_lfo_index(uint8_t page)
+{
+    return page == FOUNDATION_PAGE_LFO_2
+        ? FOUNDATION_LFO_AMPLITUDE : FOUNDATION_LFO_PITCH;
+}
+
+static void foundation_lfo_apply(uint32_t index)
+{
+    fm_lfo_control_apply(&voice.lfo_controls[index],
+                         fm_lfo_bank_slot(&voice.lfos, index));
+}
+
+static void foundation_lfo_init(void)
+{
+    FmLfoControl *pitch = &voice.lfo_controls[FOUNDATION_LFO_PITCH];
+    FmLfoControl *amplitude =
+        &voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE];
+
+    fm_lfo_bank_init(&voice.lfos, 44100u, FOUNDATION_LFO_COUNT);
+    fm_lfo_control_init(pitch, FM_LFO_RATE_MIN_Q16, 327680u);
+    fm_lfo_control_init(amplitude, FM_LFO_RATE_MIN_Q16, 524288u);
+    pitch->rate = 5u;
+    pitch->depth = 8u;
+    pitch->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
+    pitch->enabled = 1u;
+    amplitude->rate = 8u;
+    amplitude->depth = 16u;
+    amplitude->offset = FM_LFO_CONTROL_DEFAULT_OFFSET;
+    amplitude->enabled = 1u;
+    foundation_lfo_apply(FOUNDATION_LFO_PITCH);
+    foundation_lfo_apply(FOUNDATION_LFO_AMPLITUDE);
 }
 
 static uint8_t foundation_note_source_for(int note)
@@ -498,6 +554,32 @@ static void drain_encoders(void)
 {
     if (voice.credits_page)
         return;
+    if (foundation_lfo_page(voice.pages.active_id)) {
+        uint32_t index = foundation_lfo_index(voice.pages.active_id);
+        FmLfoControl *control = &voice.lfo_controls[index];
+        FmLfo *lfo = fm_lfo_bank_slot(&voice.lfos, index);
+        int32_t delta;
+
+        delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K1], plat_enc(EN_K1));
+        control->rate = (uint8_t)fm_control_clamp(
+            &foundation_lfo_7bit_control, (int32_t)control->rate + delta);
+        delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K2], plat_enc(EN_K2));
+        control->depth = (uint8_t)fm_control_clamp(
+            &foundation_lfo_7bit_control, (int32_t)control->depth + delta);
+        delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K3], plat_enc(EN_K3));
+        control->waveform = (uint8_t)fm_control_clamp(
+            &foundation_lfo_waveform_control,
+            (int32_t)control->waveform + delta);
+        delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[EN_K4], plat_enc(EN_K4));
+        control->offset = (uint8_t)fm_control_clamp(
+            &foundation_lfo_7bit_control, (int32_t)control->offset + delta);
+        fm_lfo_control_apply(control, lfo);
+        return;
+    }
     if (voice.pages.active_id == FOUNDATION_PAGE_MIDI_MANAGEMENT ||
         voice.pages.active_id == FOUNDATION_PAGE_MIDI_MONITOR ||
         voice.pages.active_id == FOUNDATION_PAGE_MIDI_INPUT) {
@@ -618,7 +700,39 @@ void app_init(void)
                 FOUNDATION_ARP_UP, arp_output);
     voice.note = -1;
     voice.note_source = FM_NOTE_SOURCE_COUNT;
+    foundation_lfo_init();
     foundation_input_init();
+}
+
+static uint32_t foundation_pitch_increment(void)
+{
+    int32_t delta_q16;
+    int64_t increment;
+
+    if (!voice.lfos.slots[FOUNDATION_LFO_PITCH].enabled)
+        return voice.phase_increment;
+    delta_q16 = (voice.lfo_values[FOUNDATION_LFO_PITCH] * 8192) /
+                FM_LFO_Q15_MAX;
+    increment = (int64_t)voice.phase_increment +
+        (((int64_t)voice.phase_increment * delta_q16) >> 16);
+    if (increment < 0)
+        increment = 0;
+    if (increment > 0xFFFFFFFFLL)
+        increment = 0xFFFFFFFFLL;
+    return (uint32_t)increment;
+}
+
+static uint32_t foundation_amplitude(uint32_t amplitude)
+{
+    int32_t delta_q16;
+    uint32_t scale;
+
+    if (!voice.lfos.slots[FOUNDATION_LFO_AMPLITUDE].enabled)
+        return amplitude;
+    delta_q16 = (voice.lfo_values[FOUNDATION_LFO_AMPLITUDE] * 16384) /
+                FM_LFO_Q15_MAX;
+    scale = (uint32_t)(65536 + delta_q16);
+    return (uint32_t)(((uint64_t)amplitude * scale) >> 16);
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -629,7 +743,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for (uint32_t i = 0; i < n; ++i) {
         int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
         saw -= poly_blep(voice.phase, voice.phase_increment);
-        voice.phase += voice.phase_increment;
+        voice.lfo_values[FOUNDATION_LFO_PITCH] =
+            fm_lfo_bank_sample(&voice.lfos, FOUNDATION_LFO_PITCH);
+        voice.lfo_values[FOUNDATION_LFO_AMPLITUDE] =
+            fm_lfo_bank_sample(&voice.lfos, FOUNDATION_LFO_AMPLITUDE);
+        voice.phase += foundation_pitch_increment();
 
         if (voice.gate)
             voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
@@ -637,6 +755,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
 
         uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
+        amplitude = foundation_amplitude(amplitude);
         int32_t sample = (saw * (int32_t)amplitude) >> 8;
         lr[2 * i] = sample;
         lr[2 * i + 1] = sample;
@@ -1040,6 +1159,41 @@ static void draw_foundation_stub_page(void)
     fm_standard_render_stub(&foundation_render_ops, &model);
 }
 
+static void draw_lfo_page(void)
+{
+    uint32_t index = foundation_lfo_index(voice.pages.active_id);
+    const FmLfoControl *control = &voice.lfo_controls[index];
+    char value[16];
+    const char *title = index == FOUNDATION_LFO_PITCH
+        ? "LFO 1 / PITCH" : "LFO 2 / AMPLITUDE";
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_rect(9, 8, 222, 224, C_DIM);
+    cv_rect(11, 10, 218, 220, C_BLACK);
+    cv_text(20, 28, &FONT_B, title, C_HI);
+    cv_text(174, 28, &FONT_XS, "LFO", C_GRAY);
+    cv_text(20, 62, &FONT_XS, "RATE", C_GRAY);
+    foundation_int_text(control->rate, value);
+    cv_text(20, 78, &FONT_B, value, C_HI);
+    cv_text(20, 112, &FONT_XS, "DEPTH", C_GRAY);
+    foundation_int_text(control->depth, value);
+    cv_text(20, 128, &FONT_B, value, C_HI);
+    cv_text(92, 112, &FONT_XS, "WAVE", C_GRAY);
+    cv_text(92, 128, &FONT_B,
+            control->waveform <= FM_LFO_SQUARE
+                ? foundation_lfo_waveform_name[control->waveform] : "?",
+            C_HI);
+    cv_text(164, 112, &FONT_XS, "OFFSET", C_GRAY);
+    foundation_int_text((int32_t)control->offset - 64, value);
+    cv_text(164, 128, &FONT_B, value, C_HI);
+    cv_text(20, 166, &FONT_XS, "K1 RATE  K2 DEPTH", C_GRAY);
+    cv_text(20, 184, &FONT_XS, "K3 WAVE  K4 OFFSET", C_GRAY);
+    cv_text(20, 214, &FONT_XS,
+            control->enabled ? "ACTIVE" : "OFF",
+            control->enabled ? C_HI : C_DIM);
+    cv_blit(0, 0);
+}
+
 static void draw_fx_page(void)
 {
     const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
@@ -1123,6 +1277,26 @@ static void draw_ui(void)
     signature = fm_display_signature_mix(signature, voice.cc_seen);
     signature = fm_display_signature_mix(signature, voice.cc_number);
     signature = fm_display_signature_mix(signature, voice.cc_value);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[0].rate);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[0].depth);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[0].waveform);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[0].offset);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[1].rate);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[1].depth);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[1].waveform);
+    signature = fm_display_signature_mix(signature,
+                                         voice.lfo_controls[1].offset);
+    signature = fm_display_signature_mix(signature,
+                                         (uint32_t)voice.lfo_values[0]);
+    signature = fm_display_signature_mix(signature,
+                                         (uint32_t)voice.lfo_values[1]);
     for (uint32_t role = 0; role < NE; ++role)
         signature = fm_display_signature_mix(
             signature, (uint32_t)voice.encoders[role]);
@@ -1148,6 +1322,10 @@ static void draw_ui(void)
     }
     if (voice.fx.active) {
         draw_fx_page();
+        return;
+    }
+    if (foundation_lfo_page(voice.pages.active_id)) {
+        draw_lfo_page();
         return;
     }
     if (voice.pages.active_id != FM_PAGE_NONE) {
@@ -1277,6 +1455,30 @@ int app_expect(const char *what, int *got)
         *got = voice.arp.type;
     else if (same_text(what, "arp_active"))
         *got = voice.arp.active;
+    else if (same_text(what, "lfo1_enabled"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].enabled;
+    else if (same_text(what, "lfo1_rate"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].rate;
+    else if (same_text(what, "lfo1_depth"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].depth;
+    else if (same_text(what, "lfo1_waveform"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].waveform;
+    else if (same_text(what, "lfo1_offset"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_PITCH].offset;
+    else if (same_text(what, "lfo2_enabled"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].enabled;
+    else if (same_text(what, "lfo2_rate"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].rate;
+    else if (same_text(what, "lfo2_depth"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].depth;
+    else if (same_text(what, "lfo2_waveform"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].waveform;
+    else if (same_text(what, "lfo2_offset"))
+        *got = voice.lfo_controls[FOUNDATION_LFO_AMPLITUDE].offset;
+    else if (same_text(what, "lfo1_value"))
+        *got = voice.lfo_values[FOUNDATION_LFO_PITCH];
+    else if (same_text(what, "lfo2_value"))
+        *got = voice.lfo_values[FOUNDATION_LFO_AMPLITUDE];
     else if (same_text(what, "arp_note"))
         *got = fm_arp_note(&voice.arp);
     else if (same_text(what, "arp_steps"))

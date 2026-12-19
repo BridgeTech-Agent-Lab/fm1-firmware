@@ -155,9 +155,33 @@ expect page 0
 tap LFO
 wait 30
 expect page 10
+expect lfo1_enabled 1
+expect lfo1_rate 5
+expect lfo1_depth 8
+turn K1 4
+turn K2 12
+turn K3 1
+turn K4 -4
+wait 30
+expect lfo1_rate 9
+expect lfo1_depth 20
+expect lfo1_waveform 1
+expect lfo1_offset 60
 tap LFO
 wait 30
 expect page 11
+expect lfo2_enabled 1
+expect lfo2_rate 8
+expect lfo2_depth 16
+turn K1 5
+turn K2 10
+turn K3 2
+turn K4 4
+wait 30
+expect lfo2_rate 13
+expect lfo2_depth 26
+expect lfo2_waveform 2
+expect lfo2_offset 68
 tap HOME
 wait 30
 expect page 0
