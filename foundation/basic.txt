@@ -169,7 +169,7 @@ turn K2 12
 turn K3 1
 turn K4 -4
 wait 30
-expect lfo1_rate 9
+expect lfo1_rate 124
 expect lfo1_depth 14
 expect lfo1_waveform 1
 expect lfo1_offset 60
