@@ -294,7 +294,9 @@ static inline void fm_standard_render_stub(
     fm_render_begin(ops);
     fm_standard_render_page_indicator(ops, model->page_number,
                                       model->page_count);
-    fm_render_text(ops, 8, 10, "FOUNDATION TEST PAGE", FM_RENDER_TITLE);
+    fm_render_text(ops, 8, 10,
+                   model->entry_name ? model->entry_name : "PAGE",
+                   FM_RENDER_TITLE);
     fm_render_text(ops, 176, 10, "HOME EXIT", FM_RENDER_LABEL);
     fm_render_text(ops, 8, 52, model->entry_name, FM_RENDER_HEADING);
     fm_render_text(ops, 8, 94, "INERT STUB FAMILY", FM_RENDER_LABEL);
