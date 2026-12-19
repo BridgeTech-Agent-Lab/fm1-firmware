@@ -36,7 +36,7 @@ typedef struct {
     FmDisplayState display;
     FmLedFrame leds;
     FmFxShell fx;
-    FmPageRouter pages;
+    FmPageController pages;
     FmInputPump input;
     uint8_t credits_page;
     uint8_t midi_channel;
@@ -424,27 +424,25 @@ static void drain_buttons(void)
         return;
     }
     if (voice.pages.active_id != FM_PAGE_NONE) {
-        uint8_t exit_button = fm_page_router_exit_button(
-            &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
-        performance_buttons = fm_page_router_performance_buttons(
+        performance_buttons = fm_page_controller_performance_buttons(
             &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
 
-        if (exit_button < 32u &&
-            (events.short_press & (1u << exit_button))) {
-            fm_page_router_exit(&voice.pages);
+        if (fm_page_controller_exit_if_pressed(
+                &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT,
+                events.short_press)) {
             fm_fx_shell_exit(&voice.fx);
             return;
         }
     }
     uint32_t page_pressed = events.pressed & ~(1u << B_EDIT);
-    uint8_t entry_button = fm_page_router_pressed_entry(
+    uint8_t entry_button = fm_page_controller_pressed_entry(
         foundation_pages, FOUNDATION_PAGE_COUNT, page_pressed);
     if (entry_button >= 32u &&
         (events.short_press & (1u << B_EDIT)))
         entry_button = B_EDIT;
     if (entry_button < 32u) {
         fm_fx_shell_exit(&voice.fx);
-        uint8_t page = fm_page_router_select(
+        uint8_t page = fm_page_controller_select(
             &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT,
             entry_button);
         if (page == FOUNDATION_PAGE_FX || page == FOUNDATION_PAGE_FX_2) {
@@ -576,14 +574,9 @@ static void update_lights(void)
         voice.note < base_note + NKEYS)
         midi_keys |= 1u << (voice.note - base_note);
     uint32_t bright_buttons = buttons;
-    uint8_t page_button = fm_page_router_entry_button(
-        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
-    if (page_button < NB)
-        bright_buttons |= 1u << page_button;
-    uint8_t exit_button = fm_page_router_exit_button(
-        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT);
-    if (exit_button < NB)
-        bright_buttons |= 1u << exit_button;
+    bright_buttons = fm_page_controller_led_buttons(
+        &voice.pages, foundation_pages, FOUNDATION_PAGE_COUNT,
+        bright_buttons);
     if (voice.credits_page)
         bright_buttons |= 1u << foundation_credits.exit_button;
     if (voice.credits_page) {
@@ -612,7 +605,7 @@ void app_init(void)
 
     voice = (FoundationOscillator){0};
     fm_persistence_init(&voice.persistence);
-    fm_page_router_init(&voice.pages);
+    fm_page_controller_init(&voice.pages);
     fm_fx_shell_init(&voice.fx);
     for (uint32_t index = 0; index < sizeof foundation_fx_descriptors /
                                   sizeof foundation_fx_descriptors[0]; ++index)

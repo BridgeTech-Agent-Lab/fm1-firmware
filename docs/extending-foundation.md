@@ -160,6 +160,13 @@ the page is visible. Repeated presses of the same entry button advance through
 that family and wrap; another entry button jumps to its first page. The active
 entry and exit buttons can be used directly by the product LED compositor.
 
+New products should prefer `FmPageController` and its
+`fm_page_controller_*()` helpers. The controller centralizes selecting a page
+from a pressed entry button, consuming the declared exit button, exposing the
+active performance-button mask, and adding entry/exit buttons to the bright LED
+mask. The lower-level `FmPageRouter` API remains available for compatibility
+and for products that need custom routing.
+
 The Foundation probe demonstrates the contract with two GLO pages: MIDI
 Management, MIDI Monitor, and MIDI Input. GLO cycles them, FX opens the FX
 family, and HOME exits any short page. The MIDI Input page uses SELECT for the

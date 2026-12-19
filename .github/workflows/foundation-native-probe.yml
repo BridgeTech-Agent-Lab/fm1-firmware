@@ -418,6 +418,9 @@ jobs:
           grep -Fq 'fm_input_pump_midi' foundation/framework/input.h
           test -s foundation/framework/page.h
           grep -Fq 'fm_page_router_select' foundation/framework/page.h
+          grep -Fq 'FmPageController' foundation/framework/page.h
+          grep -Fq 'fm_page_controller_exit_if_pressed' foundation/framework/page.h
+          grep -Fq 'fm_page_controller_led_buttons' foundation/framework/page.h
           test -s foundation/framework/credits.h
           grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
           grep -Fq 'FmNoteTracker' foundation/app.c
@@ -435,7 +438,10 @@ jobs:
           grep -Fq 'bright_buttons |= 1u << B_EDIT' foundation/app.c
           grep -Fq 'foundation_credits.version_label' foundation/app.c
           grep -Fq 'foundation_credits.exit_button' foundation/app.c
-          grep -Fq 'fm_page_router_exit_button' foundation/app.c
+          grep -Fq 'fm_page_controller_exit_if_pressed' foundation/app.c
+          grep -Fq 'FmPageController pages' foundation/app.c
+          grep -Fq 'fm_page_controller_select' foundation/app.c
+          grep -Fq 'fm_page_controller_performance_buttons' foundation/app.c
           test -s foundation/framework/midi.h
           test -s foundation/framework/arp.h
           grep -Fq 'draw_midi_page' foundation/app.c
@@ -455,7 +461,7 @@ jobs:
           grep -Fq 'expect arp_type 2' foundation/tests/basic.txt
           grep -Fq 'midi F8 00 00' foundation/tests/basic.txt
           grep -Fq 'midi FC 00 00' foundation/tests/basic.txt
-          grep -Fq 'fm_page_router_select' foundation/app.c
+          grep -Fq 'fm_page_controller_select' foundation/app.c
           grep -Fq 'FOUNDATION_PAGE_MIDI_MONITOR' foundation/app.c
           grep -Fq 'draw_midi_monitor_page' foundation/app.c
           grep -Fq 'FOUNDATION_PAGE_MIDI_INPUT' foundation/app.c

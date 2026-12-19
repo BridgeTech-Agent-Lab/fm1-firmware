@@ -14,6 +14,7 @@ int main(void)
         {5u, 9u, BUTTON_ENV, 7u, FM_PAGE_MODAL, 0u}
     };
     FmPageRouter router;
+    FmPageController controller;
 
     fm_page_router_init(&router);
     CHECK(FM_PAGE_MAX == 32u);
@@ -32,5 +33,19 @@ int main(void)
     CHECK(fm_page_router_performance_buttons(&router, pages, 5u) == 0u);
     fm_page_router_exit(&router);
     CHECK(router.active_id == FM_PAGE_NONE);
+
+    fm_page_controller_init(&controller);
+    CHECK(fm_page_controller_select_pressed(
+              &controller, pages, 5u, 1u << BUTTON_ENV) == 1u);
+    CHECK(fm_page_controller_performance_buttons(
+              &controller, pages, 5u) == 0x10u);
+    CHECK(fm_page_controller_led_buttons(
+              &controller, pages, 5u, 0u) ==
+          ((1u << BUTTON_ENV) | (1u << 7u)));
+    CHECK(!fm_page_controller_exit_if_pressed(
+              &controller, pages, 5u, 1u << BUTTON_ENV));
+    CHECK(fm_page_controller_exit_if_pressed(
+              &controller, pages, 5u, 1u << 7u));
+    CHECK(controller.active_id == FM_PAGE_NONE);
     return 0;
 }

@@ -51,6 +51,10 @@ are intentionally separate from product-specific sound design and UI.
 
 ## Reusable page and control contracts
 
+- [x] Add a higher-level page controller over the descriptor router. It
+  centralizes short-page entry selection, declared exit handling, performance
+  controls, and entry/exit LED composition while preserving the low-level
+  router for compatibility.
 - [x] Provide a modal-page input helper with explicit entry and exit controls,
   LED indication, and a product-declared list of performance controls that
   remain active on short-press pages. `framework/page.h` provides the fixed

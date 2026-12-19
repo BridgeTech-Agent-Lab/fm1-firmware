@@ -24,6 +24,11 @@ typedef struct {
     uint8_t active_id;
 } FmPageRouter;
 
+/* Higher-level product-facing page contract. The router remains the storage
+ * and compatibility layer; the controller adds event routing and LED
+ * composition so products do not repeat those policies in app.c. */
+typedef FmPageRouter FmPageController;
+
 static inline void fm_page_router_init(FmPageRouter *router)
 {
     if (router)
@@ -140,6 +145,92 @@ static inline uint32_t fm_page_router_performance_buttons(
         return 0u;
     page = fm_page_find(pages, count, router->active_id);
     return page ? page->performance_buttons : 0u;
+}
+
+static inline void fm_page_controller_init(FmPageController *controller)
+{
+    fm_page_router_init(controller);
+}
+
+static inline uint8_t fm_page_controller_select(
+    FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count, uint8_t button)
+{
+    return fm_page_router_select(controller, pages, count, button);
+}
+
+static inline void fm_page_controller_exit(FmPageController *controller)
+{
+    fm_page_router_exit(controller);
+}
+
+static inline uint8_t fm_page_controller_entry_button(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_entry_button(controller, pages, count);
+}
+
+static inline uint8_t fm_page_controller_exit_button(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_exit_button(controller, pages, count);
+}
+
+static inline uint32_t fm_page_controller_performance_buttons(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_performance_buttons(controller, pages, count);
+}
+
+static inline uint8_t fm_page_controller_pressed_entry(
+    const FmPageDescriptor *pages, uint32_t count, uint32_t pressed)
+{
+    return fm_page_router_pressed_entry(pages, count, pressed);
+}
+
+/* Return nonzero when the active page consumed its declared exit button. */
+static inline int fm_page_controller_exit_if_pressed(
+    FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count, uint32_t pressed)
+{
+    uint8_t button = fm_page_controller_exit_button(controller, pages, count);
+
+    if (button >= 32u || !(pressed & (1u << button)))
+        return 0;
+    fm_page_controller_exit(controller);
+    return 1;
+}
+
+/* Select the page family represented by a button press, or FM_PAGE_NONE when
+ * no registered short-page entry button was pressed. */
+static inline uint8_t fm_page_controller_select_pressed(
+    FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count, uint32_t pressed)
+{
+    uint8_t button = fm_page_controller_pressed_entry(pages, count, pressed);
+
+    if (button >= 32u)
+        return FM_PAGE_NONE;
+    return fm_page_controller_select(controller, pages, count, button);
+}
+
+/* Add the active page's entry and exit buttons to a product's bright-button
+ * mask. fm_led_compose() still applies the product's all-buttons mask. */
+static inline uint32_t fm_page_controller_led_buttons(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count, uint32_t bright_buttons)
+{
+    uint8_t entry = fm_page_controller_entry_button(controller, pages, count);
+    uint8_t exit = fm_page_controller_exit_button(controller, pages, count);
+
+    if (entry < 32u)
+        bright_buttons |= 1u << entry;
+    if (exit < 32u)
+        bright_buttons |= 1u << exit;
+    return bright_buttons;
 }
 
 #endif
