@@ -86,11 +86,17 @@ The pinned upstream foundation revision is:
 The current workflow is:
 
 - [`foundation-native-probe.yml`](.github/workflows/foundation-native-probe.yml)
+- [`foundation-web-candidate.yml`](.github/workflows/foundation-web-candidate.yml)
 
 The Foundation workflow checks out the pinned `fm1-base` repository recursively,
 overlays the Foundation application, builds the native `.fwsc`, runs host tests,
 verifies package identity and audio evidence, and creates a handoff candidate
 containing `README.md`, `SHA256SUMS`, and the firmware package at its root.
+
+The web workflow can be run manually against a published Foundation release.
+It verifies the release package and checksum, renders the version and package
+identity into the browser installer, and produces a deployable website
+candidate for end-to-end validation.
 
 With the repository's CI environment prepared, the target commands are:
 
