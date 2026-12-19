@@ -88,6 +88,17 @@ are intentionally separate from product-specific sound design and UI.
   remaining hardware timing measurement is explicitly identified as a bench
   task.
 
+## Reusable modulation
+
+- [x] Add a fixed-point LFO bank with up to 16 product-selected slots, sine,
+  triangle, rising/falling saw, and square waveforms, free-running rate,
+  depth, offset, polarity, reset, retrigger, and deterministic host tests.
+- [ ] Add product-owned modulation routes so LFOs can target synth and FX
+  parameters without overwriting stored/manual values. Products must define
+  range mapping, smoothing, and MIDI CC policy.
+- [ ] Add random/sample-and-hold LFO waveforms after a product demonstrates a
+  useful musical requirement.
+
 ## Assets, identity, and release readiness
 
 - [x] Standardize the raster asset pipeline: source images live under

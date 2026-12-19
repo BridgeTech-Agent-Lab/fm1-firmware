@@ -1,0 +1,67 @@
+# Foundation LFO Contract
+
+The Foundation LFO service provides reusable modulation sources. It produces
+normalized fixed-point signals and does not know which product parameter,
+voice, filter, or effect will consume them.
+
+## Capacity and state
+
+- The service supports up to 16 statically allocated LFO slots.
+- A product declares how many slots it activates.
+- Disabled slots do not advance or consume per-sample processing work.
+- No dynamic memory is used.
+
+Each slot owns a 32-bit wrapping phase accumulator, a precomputed phase
+increment, rate, waveform, depth, offset, polarity, enable state, and note
+retrigger policy.
+
+## Waveforms and output
+
+Foundation v1 provides sine, triangle, rising saw, falling saw, and square
+waveforms. The normalized output is bipolar Q1.15 (`-32768…32767`) unless a
+product selects unipolar output (`0…32767`). Depth and offset are applied by
+the service after waveform generation.
+
+Sine uses a fixed-point quarter-wave table. The other waveforms use bounded
+phase arithmetic. No floating-point operations are used in the sample path.
+
+## Rate and timing
+
+The free-running rate range is approximately `0.01…20 Hz`. Configuration
+converts Q16.16 Hertz to a Q0.32 phase increment outside the audio callback.
+The per-sample function only evaluates the waveform, applies depth/offset, and
+advances the phase.
+
+Products may sample an LFO at control rate for slow UI-only destinations, but
+audio-sensitive destinations should use the audio-rate sample function.
+
+Rate changes preserve phase. Reset and note retrigger set selected phases to
+zero. MIDI-clock-synchronized rates, random/sample-and-hold waveforms, and
+one-shot envelopes are intentionally deferred.
+
+## Product modulation contract
+
+Foundation does not define destinations. A product may route an LFO to an
+oscillator, filter, envelope, synth parameter, or FX parameter. The product
+owns destination mapping, modulation depth, legal ranges, smoothing, and
+persistence.
+
+The recommended value flow is:
+
+```text
+manual value + MIDI CC base value + LFO modulation
+→ product range clamp
+→ optional smoothing
+→ runtime parameter
+```
+
+LFO modulation must not overwrite the stored/manual value. Effects may opt
+into modulation individually; sensitive parameters such as resonance, bias,
+or feedback should declare conservative depth and smoothing requirements.
+
+## Testing and budgets
+
+The host test covers waveform endpoints, polarity, rate conversion, depth,
+offset, reset, retrigger, disabled slots, independent slots, and all 16
+capacity slots. Products must include active LFO count and update cadence in
+their resource-budget decisions.

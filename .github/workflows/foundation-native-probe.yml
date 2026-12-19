@@ -275,6 +275,11 @@ jobs:
             project/framework/render_test.c \
             -o /tmp/foundation-render-test
           /tmp/foundation-render-test
+          echo 'lfo_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/lfo_test.c \
+            -o /tmp/foundation-lfo-test
+          /tmp/foundation-lfo-test
 
       - name: Overlay only the minimal foundation application
         shell: bash
@@ -306,6 +311,7 @@ jobs:
           cp project/framework/render.h fm1-base/foundation/framework/render.h
           cp project/framework/page.h fm1-base/foundation/framework/page.h
           cp project/framework/credits.h fm1-base/foundation/framework/credits.h
+          cp project/framework/lfo.h fm1-base/foundation/framework/lfo.h
           cp project/foundation/basic.txt fm1-base/foundation/tests/basic.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -480,6 +486,9 @@ jobs:
           grep -Fq 'fm_standard_render_stub' foundation/framework/render.h
           test -s foundation/framework/credits.h
           grep -Fq 'fm_credits_descriptor_valid' foundation/framework/credits.h
+          test -s foundation/framework/lfo.h
+          grep -Fq 'FM_LFO_MAX = 16u' foundation/framework/lfo.h
+          grep -Fq 'fm_lfo_sample' foundation/framework/lfo.h
           grep -Fq 'FmNoteTracker' foundation/app.c
           grep -Fq '#include "framework/input.h"' foundation/app.c
           grep -Fq '#include "framework/render.h"' foundation/app.c

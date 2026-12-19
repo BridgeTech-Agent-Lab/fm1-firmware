@@ -57,6 +57,9 @@ The current Foundation includes:
 - an optional absolute MIDI CC-to-control router. Products declare their CC
   map and retain ownership of applying values, dirty-state tracking, and
   persistence;
+- a fixed-point LFO service with up to 16 product-selected slots, five
+  waveforms, free-running rate, depth, offset, polarity, reset, and
+  retrigger support;
 - a reusable Credits content descriptor showing the generated development or
   release package identity alongside Foundation attribution;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock
@@ -136,6 +139,7 @@ compatibility and recovery records belong with the product repository.
 | [`docs/foundation-todo.md`](docs/foundation-todo.md) | Reusable-work backlog from Foundation and product integrations |
 | [`docs/foundation-compatibility.md`](docs/foundation-compatibility.md) | Compatibility contract and validation boundary |
 | [`docs/foundation-compatibility.json`](docs/foundation-compatibility.json) | Machine-readable compatibility matrix |
+| [`docs/foundation-lfo-contract.md`](docs/foundation-lfo-contract.md) | Reusable LFO behavior and product integration contract |
 | [`templates/native-product/`](templates/native-product/) | Copyable product app and CI starter |
 | [`tools/create_native_product.py`](tools/create_native_product.py) | Generate a configured starter repository |
 | [`docs/migrations/`](docs/migrations/) | Historical product repository migrations |
