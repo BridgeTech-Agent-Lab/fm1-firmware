@@ -131,7 +131,7 @@ jobs:
           test -x "$starter/tools/deploy-web-assets.sh"
           grep -Fq 'site/web/vendor/fm1-base' \
             "$starter/.github/workflows/starter-check-web-candidate.yml"
-          grep -Fq 'starter-check-web-${{ github.run_number }}-candidate' \
+          grep -Fq 'name: starter-check-web-' \
             "$starter/.github/workflows/starter-check-web-candidate.yml"
           ! grep -R -Fq '__PRODUCT_' "$starter/.github"
           python3 -m py_compile tools/create_native_product.py
