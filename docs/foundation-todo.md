@@ -71,6 +71,10 @@ are intentionally separate from product-specific sound design and UI.
   clock/tempo controls, CC monitoring, source selection (ALL/OFF/USB/TRS),
   and future CC-to-parameter routing. Bluetooth remains reserved for a future
   Foundation generation rather than being presented as an unavailable option.
+- [x] Provide an optional absolute MIDI CC-to-parameter router. Products
+  declare CC-to-control routes; the helper scales inclusive `0–127` values,
+  leaves application/dirty-state policy product-owned, and reserves
+  channel-mode CCs for panic and transport behavior.
 - [x] Provide callback-driven standard renderers for Credits, MIDI, FX, and
   inert stub pages. Products supply typography, color, and optional decoration;
   the shared renderer owns the layout contract and field placement.

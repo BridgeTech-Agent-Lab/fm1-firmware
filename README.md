@@ -54,6 +54,9 @@ The current Foundation includes:
   products can exercise the complete short-page routing contract;
 - a reusable MIDI input-source policy with ALL, OFF, USB, and TRS/MIDI modes;
   Bluetooth remains intentionally deferred to a future Foundation generation;
+- an optional absolute MIDI CC-to-control router. Products declare their CC
+  map and retain ownership of applying values, dirty-state tracking, and
+  persistence;
 - a reusable Credits content descriptor showing the generated development or
   release package identity alongside Foundation attribution;
 - a clocked arpeggiator with adjustable 40–240 BPM internal timing, MIDI clock

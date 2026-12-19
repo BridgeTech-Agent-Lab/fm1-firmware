@@ -168,6 +168,17 @@ For bounded directional controls, `framework/led.h` provides
 octave travel, waveform parts, register selection, or opt out and retain its
 own LED policy.
 
+## Optional MIDI CC routing
+
+`framework/cc.h` provides `fm_midi_cc_route_value()` for products that want
+absolute MIDI CC control. Declare `FmMidiCcRoute` entries that connect CC
+numbers `0–119` to `FmControlDescriptor` IDs. The helper maps the incoming
+`0–127` value to the control's inclusive range and returns the ID/value pair.
+The input pump has already applied source and channel policy, while the
+product remains responsible for applying the value to its voice, marking
+settings dirty, and deciding whether it should be persisted. CC `120–127`
+remain reserved for channel-mode and panic behavior.
+
 ## Short-page router
 
 `framework/page.h` provides a fixed-size, descriptor-driven router for short

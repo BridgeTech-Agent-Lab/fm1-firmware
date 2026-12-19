@@ -114,6 +114,8 @@ jobs:
           grep -Fq '4860f8cd8ae671a8f69cccf279fbc1c2dc475680' \
             "$starter/THIRD_PARTY_NOTICES.md"
           test -s "$starter/framework/touch.h"
+          test -s "$starter/framework/cc.h"
+          grep -Fq 'fm_midi_cc_route_value' "$starter/framework/cc.h"
           test -s "$starter/framework/instrument.c"
           grep -Fq '#include "framework/instrument.c"' \
             "$starter/starter-check/app.c"
@@ -203,6 +205,11 @@ jobs:
             project/framework/control_test.c \
             -o /tmp/foundation-control-test
           /tmp/foundation-control-test
+          echo 'cc_test'
+          cc -std=c99 -Wall -Wextra -Werror -Iproject \
+            project/framework/cc_test.c \
+            -o /tmp/foundation-cc-test
+          /tmp/foundation-cc-test
           echo 'gesture_test'
           cc -std=c99 -Wall -Wextra -Werror -Iproject \
             project/framework/gesture_test.c \
@@ -282,6 +289,7 @@ jobs:
           cp project/foundation/ui/bricks_assets.h fm1-base/foundation/ui/bricks_assets.h
           mkdir -p fm1-base/foundation/framework
           cp project/framework/control.h fm1-base/foundation/framework/control.h
+          cp project/framework/cc.h fm1-base/foundation/framework/cc.h
           cp project/framework/arp.h fm1-base/foundation/framework/arp.h
           cp project/framework/display.h fm1-base/foundation/framework/display.h
           cp project/framework/encoder.h fm1-base/foundation/framework/encoder.h
@@ -444,6 +452,8 @@ jobs:
           grep -Fq 'foundation_splash_data_size' foundation/ui/foundation_splash_assets.h
           grep -Fq 'bricks_data_size' foundation/ui/bricks_assets.h
           test -s foundation/framework/control.h
+          test -s foundation/framework/cc.h
+          grep -Fq 'fm_midi_cc_route_value' foundation/framework/cc.h
           test -s foundation/framework/arp.h
           test -s foundation/framework/display.h
           test -s foundation/framework/encoder.h
